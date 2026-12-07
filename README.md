@@ -179,7 +179,7 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 
 - 切换后台不会自动暂停（可手动 `ESC`）
 - 长条音（hold）目前只在格式中预留 `type`，游玩端按 tap 处理
-- 编辑器暂无撤销 / 框选 / 批量移动 / 波形图
+- 编辑器已支持撤销 / 框选 / 复制粘贴 / 波形；批量移动与多选拖拽仍待补
 - Kcoin 目前只有获取途径，尚无消费出口
 - 单存档 `user://save.json`，暂不支持多存档槽
 - Android 发布包与桌面版仍在同步维护

@@ -179,7 +179,7 @@ Sponsorship is entirely optional and does not affect content, update frequency, 
 
 - The game does not auto-pause when sent to the background (press `ESC` manually)
 - Hold notes currently only reserve `type` in the format; gameplay treats them as taps
-- The editor has no undo / box select / batch move / waveform view yet
+- The editor now has undo / box select / copy-paste / waveform; batch move and multi-select dragging are still pending
 - Kcoin currently has sources but no sink
 - One save file at `user://save.json`; multiple slots are not supported yet
 - Android and desktop builds are still maintained in parallel
