@@ -621,7 +621,7 @@ func _build_hud() -> void:
 	hud_auto_label.visible = autoplay
 
 func _mute_text() -> String:
-	return "已静音" if bool(Game.settings.get("muted", false)) else "静音"
+	return Loc.t("已静音") if bool(Game.settings.get("muted", false)) else Loc.t("静音")
 
 func _toggle_mute() -> void:
 	Game.toggle_mute()
@@ -1059,7 +1059,7 @@ func _meta_text() -> String:
 		lv = str(" Lv.", int(float((diffs[diff] as Dictionary)["level"])))
 	return str(
 		diff.to_upper(), lv, " · BPM ", song.get("bpm", 120),
-		" · ", notes.size(), " 键 · ±",
+		" · ", notes.size(), " ", Loc.t("键"), " · ±",
 		int(windows.get("perfect_ms", 45)), "/", int(windows.get("good_ms", 100)), "ms",
 		" · x", "%.1f" % speed,
 	)

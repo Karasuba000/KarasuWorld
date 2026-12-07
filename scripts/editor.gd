@@ -369,7 +369,7 @@ func _build_side(side: VBoxContainer) -> void:
 	fx_type_option = OptionButton.new()
 	fx_type_option.add_theme_font_size_override("font_size", 13)
 	for t in FX_TYPES:
-		fx_type_option.add_item(str(t[1]))
+		fx_type_option.add_item(Loc.t(str(t[1])))
 	fx_type_option.selected = 0
 	fx_type_option.item_selected.connect(func(_i: int) -> void: _apply_fx_controls())
 	_row(fx_box, "类型", fx_type_option)
@@ -471,7 +471,7 @@ func _build_side(side: VBoxContainer) -> void:
 	hp_event_type.add_theme_font_size_override("font_size", 13)
 	var ev_types := ["add", "set", "drain", "max"]
 	for typ in ev_types:
-		hp_event_type.add_item(str(HP_EVENT_LABEL[typ]))
+		hp_event_type.add_item(Loc.t(str(HP_EVENT_LABEL[typ])))
 	ev_row.add_child(hp_event_type)
 	hp_event_value = _spin(-50.0, 200.0, 10.0, 0.5)
 	hp_event_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -515,7 +515,7 @@ func _refresh_hp_list() -> void:
 	for e in hp_events:
 		var typ := str(e["type"])
 		hp_event_list.add_item("%s   %s  %s" % [
-			_fmt_time(float(e["t"])), str(HP_EVENT_LABEL.get(typ, typ)), str(e["value"])])
+			_fmt_time(float(e["t"])), Loc.t(str(HP_EVENT_LABEL.get(typ, typ))), str(e["value"])])
 
 func _add_hp_event() -> void:
 	if hp_event_type == null:
@@ -596,7 +596,7 @@ func _section_title(parent: Node, text: String) -> void:
 	parent.add_child(line)
 
 func _diff_label(d: String) -> String:
-	return "%s Lv.%d" % [str(diff_names.get(d, str(d).to_upper())), int(levels.get(d, 3))]
+	return "%s Lv.%d" % [Loc.t(str(diff_names.get(d, str(d).to_upper()))), int(levels.get(d, 3))]
 
 func _build_diff_buttons() -> void:
 	if diff_row == null:
@@ -743,7 +743,7 @@ func _refresh_song_option() -> void:
 	song_option.clear()
 	for s in Game.songs:
 		var zi := str(s.get("karazip", ""))
-		var tag := "自制 · " if (str(s.get("source", "dir")) == "karazip" and not zi.begins_with("res://")) else "内置 · "
+		var tag := Loc.t("自制") + " · " if (str(s.get("source", "dir")) == "karazip" and not zi.begins_with("res://")) else Loc.t("内置") + " · "
 		song_option.add_item(tag + str(s.get("title", "未命名")))
 	if Game.songs.is_empty():
 		song_option.add_item("（无曲目）")
@@ -2229,22 +2229,22 @@ func _update_status() -> void:
 	var sel_txt := ""
 	if fx_sel >= 0 and fx_sel < fx_arr.size():
 		var e: Dictionary = fx_arr[fx_sel]
-		sel_txt = str(" · 选中 ", _fx_label(str(e["type"])), " @ ", _fmt_time(float(e["t"])),
+		sel_txt = str(" · ", Loc.t("选中"), " ", _fx_label(str(e["type"])), " @ ", _fmt_time(float(e["t"])),
 			" / ", "%.1fs" % float(e.get("duration", 0.4)))
 	status.text = str(
-		"编辑 ", diff.to_upper(), " · 音符 ", n,
-		" · 特效 ", fx_arr.size(),
-		" · 吸附 ", str(SNAP_OPTIONS[snap_idx][0]),
+		Loc.t("编辑"), " ", diff.to_upper(), " · ", Loc.t("音符"), " ", n,
+		" · ", Loc.t("特效"), " ", fx_arr.size(),
+		" · ", Loc.t("吸附"), " ", str(SNAP_OPTIONS[snap_idx][0]),
 		sel_txt,
-		" · ", "未保存" if dirty else "已保存",
-		" · ", draft_note if draft_note != "" else "无草稿",
+		" · ", Loc.t("未保存") if dirty else Loc.t("已保存"),
+		" · ", Loc.t(draft_note) if draft_note != "" else Loc.t("无草稿"),
 	)
 	if save_label != null:
 		if save_path == "":
-			save_label.text = "尚未保存"
+			save_label.text = Loc.t("尚未保存")
 			save_label.tooltip_text = ""
 		else:
-			save_label.text = "保存到 " + str(save_path).get_file()
+			save_label.text = Loc.t("保存到 ") + str(save_path).get_file()
 			save_label.tooltip_text = save_path
 
 func _update_footer() -> void:
@@ -2298,7 +2298,7 @@ func _toggle_autosave() -> void:
 func _update_autosave_btn() -> void:
 	if autosave_btn == null:
 		return
-	autosave_btn.text = "自动保存：开" if autosave_enabled else "自动保存：关"
+	autosave_btn.text = Loc.t("自动保存：开") if autosave_enabled else Loc.t("自动保存：关")
 	autosave_btn.add_theme_color_override("font_color", UIKit.ACCENT if autosave_enabled else UIKit.DIM)
 
 ## 每帧计数：有改动且空闲时才写草稿（播放/手动输入时不写，免得卡一下）
@@ -2483,15 +2483,15 @@ func _show_picker() -> void:
 
 	for pack in Game.CHAPTER_PACKS + [Game.PACK_CUSTOM, Game.PACK_SINGLES]:
 		var items: Array = Game.songs_of_pack(str(pack))
-		UIKit.label(list, str(Game.pack_title(str(pack)), "  ·  ", items.size(), " 首"), 12, UIKit.ACCENT)
+		UIKit.label(list, str(Loc.t(Game.pack_title(str(pack))), "  ·  ", items.size(), " ", Loc.t("首")), 12, UIKit.ACCENT)
 		if items.is_empty():
 			UIKit.tag(list, "（当前曲包暂无曲目）")
 			continue
 		for s in items:
 			var diff_n: int = ChartLoader.difficulty_list(s).size()
 			var b := UIKit.button(list, str(
-				str(s.get("title", "未命名")), "    ·    ", str(s.get("artist", "未知")),
-				"    ·    ", diff_n, " 难度    ·    ", roundi(float(s.get("duration", 0.0))), "s"),
+				Loc.t(str(s.get("title", "未命名"))), "    ·    ", Loc.t(str(s.get("artist", "未知"))),
+				"    ·    ", diff_n, " ", Loc.t("难度"), "    ·    ", roundi(float(s.get("duration", 0.0))), "s"),
 				Vector2(0, 46), 15)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2527,7 +2527,7 @@ func _show_diff_page(s: Dictionary) -> void:
 				nm = str(dd["name"])
 			if dd.has("level"):
 				lv = int(float(dd["level"]))
-		var b := UIKit.button(dh, "%s  Lv.%d" % [nm, lv], Vector2(200, 76), 18)
+		var b := UIKit.button(dh, "%s  Lv.%d" % [Loc.t(nm), lv], Vector2(200, 76), 18)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var diff_id: String = str(d)
 		var song_copy: Dictionary = s

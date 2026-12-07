@@ -16,7 +16,7 @@ const INPUT_LOCK := 0.7      ## 进场后短暂锁输入，防止上一次点击
 
 const ROLES := [
 	["总制作", "鸦羽"],
-	["编曲", "鸦羽"],
+	["编曲", "鸦羽 / 暮夜小黑cat"],
 	["AI 调教（素材）", "鸦羽"],
 	["代码搭建", "鸦羽"],
 	["技术指导", "鸦羽"],
@@ -30,6 +30,7 @@ const ROLES := [
 const THANKS := [
 	"星澄",
 	"鸦羽",
+	"暮夜小黑cat",
 	"爆炒耀耀",
 	"糖糖很",
 	"清风",
@@ -101,7 +102,7 @@ func _build_roll() -> void:
 	_add_spacer(58)
 
 	UIKit.label(roll, "乌 羽 世 界", 52, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_tag_c("W U Y U   ·   S T A F F   R O L L", 10, Color(UIKit.DIM, 0.85))
+	_tag_c("K A R A S U W O R L D   ·   S T A F F   R O L L", 10, Color(UIKit.DIM, 0.85))
 	_add_spacer(26)
 	_rule(180, Color(UIKit.LINE, 1.0), 1)
 	_add_spacer(62)
@@ -128,7 +129,7 @@ func _build_roll() -> void:
 	_tag_c("T H A N K   Y O U   F O R   P L A Y I N G", 10, Color(UIKit.DIM, 0.8))
 	_add_spacer(34)
 	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
-	_tag_c("乌羽世界  ·  " + ver, 10, Color(UIKit.DIM, 0.55))
+	_tag_c(Loc.t("乌羽世界") + "  ·  " + ver, 10, Color(UIKit.DIM, 0.55))
 	_add_spacer(160)
 
 func _finish_layout() -> void:
@@ -235,7 +236,7 @@ func _edge_rect(from_bottom: bool) -> TextureRect:
 	return tr
 
 func _build_hud() -> void:
-	var tag := UIKit.tag(self, "WUYU WORLD  /  STAFF ROLL", 9, Color(UIKit.DIM, 0.55))
+	var tag := UIKit.tag(self, "KARASUWORLD  /  STAFF ROLL", 9, Color(UIKit.DIM, 0.55))
 	tag.position = Vector2(30, 20)
 	tag.z_index = 20
 

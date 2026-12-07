@@ -2,9 +2,9 @@
 
 <div align="center">
 
-<img src="assets/icon.png" width="96" alt="Karasu World icon">
+<img src="assets/icon.png" width="96" alt="KarasuWorld icon">
 
-# Karasu World
+# KarasuWorld
 
 **4-key falling rhythm game · Godot 4.7.2**
 
@@ -20,7 +20,7 @@ Custom `karazip` song packs · built-in chart editor · gacha collection · hidd
 
 </div>
 
-![Karasu World · chapter map](docs/screenshots/01-map.png)
+![KarasuWorld · chapter map](docs/screenshots/01-map.png)
 
 ## Download and play
 
@@ -33,7 +33,7 @@ Custom `karazip` song packs · built-in chart editor · gacha collection · hidd
 
 ## What is this
 
-Karasu World is a solo-developed 4-key falling rhythm game project. Judgement, chart format, editor, song library, gacha, collectibles and the hidden stage all live in one Godot project, with no commercial rhythm-game framework underneath.
+KarasuWorld is a solo-developed 4-key falling rhythm game project. Judgement, chart format, editor, song library, gacha, collectibles and the hidden stage all live in one Godot project, with no commercial rhythm-game framework underneath.
 
 The project is currently in **v0.8.0 beta**: the core gameplay, three chapters of songs, chart editor, gacha and hidden boss are playable end to end; some systems are still being iterated. Known gaps are listed at the end.
 
@@ -168,7 +168,7 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 
 ## Support development
 
-Karasu World is maintained by one person. If you like the project and want to support future updates, you can buy me a coffee on Afdian:
+KarasuWorld is maintained by one person. If you like the project and want to support future updates, you can buy me a coffee on Afdian:
 
 - Afdian: <https://afdian.com/a/kskblzdjd114>
 - In game: Settings → Mystery Button → Support Us, then scan the QR code.

@@ -117,6 +117,15 @@ func _build_body() -> void:
 	UIKit.tag(left, "打击音由程序合成，起音短促，不易掩盖节拍", 11, UIKit.DIM)
 
 	var right := _scroll_panel(body, "游玩 / GAMEPLAY")
+	var lang_row := UIKit.hbox(right, 10)
+	UIKit.label(lang_row, "语言", 13, UIKit.DIM)
+	var b_zh := UIKit.button(lang_row, "中文", Vector2(96, 38), 14)
+	b_zh.pressed.connect(func() -> void: _set_language("zh"))
+	var b_en := UIKit.button(lang_row, "English", Vector2(110, 38), 14)
+	b_en.pressed.connect(func() -> void: _set_language("en"))
+	UIKit.set_button_active(b_zh, Loc.language == "zh")
+	UIKit.set_button_active(b_en, Loc.language == "en")
+
 	speed_slider = _slider_row(right, "下落速度", 50, 300, float(Game.settings.get("speed", 1.0)) * 100.0,
 		func(v: float) -> void:
 			speed_value.text = "x%.2f" % (v / 100.0)
@@ -280,19 +289,25 @@ func _build_footer() -> void:
 	toast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _sync_buttons() -> void:
-	sound_btn.text = "打击音：" + ("开" if bool(Game.settings.get("hit_sound", true)) else "关")
-	mute_btn.text = "静音：" + ("开" if bool(Game.settings.get("muted", false)) else "关")
-	slant_btn.text = "斜轨：" + ("开" if bool(Game.settings.get("slant", true)) else "关")
+	sound_btn.text = Loc.t("打击音：开" if bool(Game.settings.get("hit_sound", true)) else "打击音：关")
+	mute_btn.text = Loc.t("静音：开" if bool(Game.settings.get("muted", false)) else "静音：关")
+	slant_btn.text = Loc.t("斜轨：开" if bool(Game.settings.get("slant", true)) else "斜轨：关")
 	UIKit.set_button_active(sound_btn, bool(Game.settings.get("hit_sound", true)))
 	UIKit.set_button_active(mute_btn, bool(Game.settings.get("muted", false)))
 	UIKit.set_button_active(slant_btn, bool(Game.settings.get("slant", true)))
-	boss_anim_btn.text = "BOSS 头像：" + ("动态" if bool(Game.settings.get("boss_avatar_anim", false)) else "静态")
+	boss_anim_btn.text = Loc.t("BOSS 头像：动态" if bool(Game.settings.get("boss_avatar_anim", false)) else "BOSS 头像：静态")
 	if note_lite_btn != null:
-		note_lite_btn.text = "音符样式：" + ("节能长条" if bool(Game.settings.get("note_lite", false)) else "方块簇")
+		note_lite_btn.text = Loc.t("音符样式：节能长条" if bool(Game.settings.get("note_lite", false)) else "音符样式：方块簇")
 		UIKit.set_button_active(note_lite_btn, bool(Game.settings.get("note_lite", false)))
 	var cur := str(Game.settings.get("sfx_style", "wood"))
 	for key in style_buttons.keys():
 		UIKit.set_button_active(style_buttons[key], key == cur)
+
+func _set_language(lang: String) -> void:
+	if Loc.language == lang:
+		return
+	Loc.set_language(lang)
+	Game.goto_scene("res://scenes/settings.tscn")
 
 func _toggle(key: String) -> void:
 	var v := not bool(Game.settings.get(key, false))

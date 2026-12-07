@@ -1405,9 +1405,9 @@ func _draw_crash() -> void:
 
 	var dump := clampf((phase_t - 0.4) / 5.0, 0.0, 1.0)
 	var mb := dump * 4.6
-	term.draw_string(font, Vector2(pad, hgt - 108), "内核已中止  ·  正在写入内存转储", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.58, 0.52))
+	term.draw_string(font, Vector2(pad, hgt - 108), Loc.t("内核已中止  ·  正在写入内存转储"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.58, 0.52))
 	term.draw_string(font, Vector2(pad, hgt - 84), "MEMORY.DMP   %.1f MB / 4.6 MB      0x0000E1A7   KARAZIP_MOUNT_FAILED   ·   NT 10.0.26100 x64" % mb, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.72, 0.36, 0.32))
-	term.draw_string(font, Vector2(w - pad - 232, hgt - 84), "按任意键跳过等待", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.55, 0.26, 0.24))
+	term.draw_string(font, Vector2(w - pad - 232, hgt - 84), Loc.t("按任意键跳过等待"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.55, 0.26, 0.24))
 	_draw_block_bar(pad, hgt - 44.0, dump, 34, Color(0.95, 0.20, 0.16, 0.95))
 
 func _draw_reboot() -> void:
@@ -1472,7 +1472,7 @@ func _draw_reboot() -> void:
 			term.draw_string(font, Vector2(pad, by), str(bcd[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.46, 0.54, 0.52))
 			by += 21.0
 		var dots := ".".repeat(1 + int(t * 5.0) % 3)
-		term.draw_string(font, Vector2(pad, by + 18), "正在启动 Windows " + dots, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.80, 0.88, 0.85))
+		term.draw_string(font, Vector2(pad, by + 18), Loc.t("正在启动 Windows ") + dots, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.80, 0.88, 0.85))
 
 	# ---- 3. winload 5.30 ~ 8.30s ----
 	elif t < 8.30:
@@ -1486,7 +1486,7 @@ func _draw_reboot() -> void:
 				term.draw_rect(Rect2(lx + float(gx) * 22.0, ly + float(gy) * 22.0, 18, 18), pane, true)
 		term.draw_string(font, Vector2(w * 0.5 - 92.0, 502.0), "WUYU RHYTHM SYSTEM", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.62, 0.68, 0.66, 0.75))
 		term.draw_string(font, Vector2(w * 0.5 - 60.0, 522.0), "NT 10.0.26100  ·  x64", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.46, 0.52, 0.50, 0.7))
-		term.draw_string(font, Vector2(pad, 96), "Windows 启动加载程序   winload.efi    ·    NT 10.0.26100", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.52, 0.60, 0.58))
+		term.draw_string(font, Vector2(pad, 96), Loc.t("Windows 启动加载程序   winload.efi    ·    NT 10.0.26100"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.52, 0.60, 0.58))
 		var steps := [
 			["ntoskrnl.exe", 0.12],
 			["hal.dll", 0.24],
@@ -1509,11 +1509,11 @@ func _draw_reboot() -> void:
 			var done := p >= at
 			var dots := "  " + ".".repeat(int(clampf((p - (at - 0.16)) / 0.16, 0.0, 1.0) * 14.0 + 1.0))
 			var col := Color(UIKit.ACCENT, 0.92) if done else Color(0.50, 0.58, 0.56)
-			term.draw_string(font, Vector2(pad, sy), "加载  " + label + dots + ("  OK" if done else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+			term.draw_string(font, Vector2(pad, sy), str(Loc.t("加载"), "  ", Loc.t(label), dots, "  OK" if done else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
 			sy += 24.0
 		_draw_block_bar(pad, hgt - 168.0, p, 30, Color(UIKit.ACCENT, 0.95))
 		term.draw_string(font, Vector2(pad + 13.0 + 30.0 * 12.0 + 26.0, hgt - 136.0), "%d%%" % int(round(p * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.55, 0.62, 0.60))
-		term.draw_string(font, Vector2(pad, hgt - 96.0), "正在启动  ·  请不要关闭电源", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.40, 0.48, 0.46))
+		term.draw_string(font, Vector2(pad, hgt - 96.0), Loc.t("正在启动  ·  请不要关闭电源"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.40, 0.48, 0.46))
 
 	# ---- 4. 内核 / 会话 / 服务 8.30 ~ 13.20s ----
 	else:
@@ -1546,7 +1546,7 @@ func _draw_reboot() -> void:
 		_draw_block_bar(pad, hgt - 92.0, overall, 30, Color(UIKit.ACCENT, 0.95))
 		term.draw_string(font, Vector2(pad + 13.0 + 30.0 * 12.0 + 26.0, hgt - 60.0), "%d%%" % int(round(overall * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.55, 0.62, 0.60))
 		if phase_t > 12.80:
-			term.draw_string(font, Vector2(pad, hgt - 26.0), "桌面已就绪   ·   正在进入章节选择", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(UIKit.ACCENT, 0.85))
+			term.draw_string(font, Vector2(pad, hgt - 26.0), Loc.t("桌面已就绪   ·   正在进入章节选择"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(UIKit.ACCENT, 0.85))
 func _draw_loading() -> void:
 	var w := term.size.x
 	var hgt := term.size.y
@@ -1554,27 +1554,27 @@ func _draw_loading() -> void:
 	var font: Font = term_font if term_font != null else ThemeDB.fallback_font
 	var pack := Game.current_pack
 	var title := Game.pack_title(pack)
-	var sub := "本地曲库   ·   %d 首" % Game.songs_of_pack(pack).size()
+	var sub := str(Loc.t("本地曲库"), "   ·   ", Game.songs_of_pack(pack).size(), " ", Loc.t("首"))
 	if pack == Game.PACK_SINGLES:
-		sub = "试运营抽卡   ·   %d 首" % Game.songs_of_pack(pack).size()
+		sub = str(Loc.t("试运营抽卡"), "   ·   ", Game.songs_of_pack(pack).size(), " ", Loc.t("首"))
 	elif pack == Game.PACK_CUSTOM:
-		sub = "导入与自建   ·   %d 首" % Game.songs_of_pack(pack).size()
+		sub = str(Loc.t("导入与自建"), "   ·   ", Game.songs_of_pack(pack).size(), " ", Loc.t("首"))
 
 	term.draw_rect(Rect2(0, 0, w, hgt), Color(0, 0, 0, 1), true)
 	var cy := hgt * 0.46
-	term.draw_string(font, Vector2(pad, cy - 40), "载入  " + title, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(UIKit.TEXT, 0.95))
+	term.draw_string(font, Vector2(pad, cy - 40), str(Loc.t("载入"), "  ", Loc.t(title)), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(UIKit.TEXT, 0.95))
 	term.draw_string(font, Vector2(pad, cy - 8), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.42, 0.50, 0.48))
 	var prog := clampf(load_t / 1.30, 0.0, 1.0)
 	_draw_block_bar(pad, cy + 22.0, prog, 30, Color(UIKit.ACCENT, 0.95))
 	var pct_x := pad + 13.0 + 30.0 * 12.0 + 26.0
 	term.draw_string(font, Vector2(pct_x, cy + 54.0), "%d%%" % int(round(prog * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.55, 0.62, 0.60))
-	var step := "解压谱面"
+	var step := Loc.t("解压谱面")
 	if prog > 0.35:
-		step = "校验音频"
+		step = Loc.t("校验音频")
 	if prog > 0.72:
-		step = "对齐判定线"
+		step = Loc.t("对齐判定线")
 	term.draw_string(font, Vector2(pad, cy + 92.0), step + " …", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.42, 0.50, 0.48))
-	term.draw_string(font, Vector2(w - pad - 210, cy + 92.0), "正在载入 · 请勿关闭窗口", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.26, 0.33, 0.31))
+	term.draw_string(font, Vector2(w - pad - 210, cy + 92.0), Loc.t("正在载入 · 请勿关闭窗口"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.26, 0.33, 0.31))
 
 # ---------------- 结束与跳过 ----------------
 

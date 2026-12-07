@@ -21,9 +21,20 @@ const LANE_COLORS := [Color("#EAF6F8"), Color("#1FF0C0"), Color("#5AA8FF"), Colo
 const HOLD := Color("#FFC845")
 const HOLD_TAIL := Color("#FFFFFF")
 
+## class_name 脚本会在 autoload 注册前被全局类扫描编译，
+## 这里不能在编译期直接写 Loc，改为运行时从 /root 取。
+static func _loc(text: String) -> String:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return text
+	var loc: Node = tree.root.get_node_or_null("Loc")
+	if loc == null:
+		return text
+	return str(loc.call("t", text))
+
 static func label(parent: Node, text: String, size := 18, color := TEXT, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = _loc(text)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
@@ -32,7 +43,7 @@ static func label(parent: Node, text: String, size := 18, color := TEXT, align :
 
 ## 小号等宽感标签（用于编号、状态行）
 static func tag(parent: Node, text: String, size := 11, color := DIM) -> Label:
-	var l := label(parent, text.to_upper(), size, color)
+	var l := label(parent, _loc(text).to_upper(), size, color)
 	return l
 
 ## 用游戏内的「乱码」方块把一段文字整块盖死：黑底 + 红框方块，和第 5 关锁定曲目一致
@@ -48,7 +59,7 @@ static func redact_label(lbl: Label, key: String, density := 0.95) -> BossCorrup
 
 static func button(parent: Node, text: String, size := Vector2(260, 48), font_size := 18) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = _loc(text)
 	b.custom_minimum_size = size
 	b.add_theme_font_size_override("font_size", font_size)
 	_skin_button(b, false)
@@ -58,7 +69,7 @@ static func button(parent: Node, text: String, size := Vector2(260, 48), font_si
 ## 主操作按钮：强调色填充、黑字
 static func primary_button(parent: Node, text: String, size := Vector2(260, 52), font_size := 18) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = _loc(text)
 	b.custom_minimum_size = size
 	b.add_theme_font_size_override("font_size", font_size)
 	_skin_button(b, true)

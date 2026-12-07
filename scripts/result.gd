@@ -219,7 +219,7 @@ func _build_content() -> void:
 	var title_lbl := UIKit.label(center, str(rec.get("title", "")), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	if bool(rec.get("boss_hp", false)):
 		UIKit.redact_label(title_lbl, "boss_result_title", 1.0)
-	var diff_txt := str("难度 ", str(rec.get("diff", "")).to_upper())
+	var diff_txt := str(Loc.t("难度"), " ", str(rec.get("diff", "")).to_upper())
 	var r: Dictionary = rec["rec"]
 	UIKit.label(center, diff_txt, 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -235,10 +235,10 @@ func _build_content() -> void:
 	if not badges.is_empty():
 		UIKit.label(center, " · ".join(PackedStringArray(badges)), 18, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
-	UIKit.label(center, str("得分 ", r.get("score", 0)), 30, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	UIKit.label(center, str(Loc.t("得分"), " ", r.get("score", 0)), 30, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	UIKit.label(center, str(
-		"准确率 ", _pct(r.get("acc", 0.0)),
-		" · 最大连击 ", r.get("combo", 0),
+		Loc.t("准确率"), " ", _pct(r.get("acc", 0.0)),
+		" · ", Loc.t("最大连击"), " ", r.get("combo", 0),
 	), 18, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var counts: Dictionary = r.get("counts", {})
@@ -252,21 +252,21 @@ func _build_content() -> void:
 	if int(r.get("total", 0)) > 0:
 		var judge: Dictionary = r.get("judge", {})
 		UIKit.label(center, str(
-			"早 ", r.get("early", 0), " · 晚 ", r.get("late", 0),
-			" · 平均偏差 ", _signed(float(r.get("avg_delta", 0.0))), "ms",
+			Loc.t("早"), " ", r.get("early", 0), " · ", Loc.t("晚"), " ", r.get("late", 0),
+			" · ", Loc.t("平均偏差"), " ", _signed(float(r.get("avg_delta", 0.0))), "ms",
 		), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		if not judge.is_empty():
 			UIKit.label(center, str(
-				"判定窗口 ±", int(judge.get("perfect_ms", 45)), "/", int(judge.get("good_ms", 100)), "ms",
+				Loc.t("判定窗口"), " ±", int(judge.get("perfect_ms", 45)), "/", int(judge.get("good_ms", 100)), "ms",
 			), 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		if r.has("speed"):
 			var spd := float(r.get("speed", 1.0))
 			var off := float(r.get("offset_ms", 0.0))
 			var off_s := ("+" if off >= 0.0 else "") + str(int(round(off)))
 			UIKit.label(center, str(
-				"本局参数 · 下落 ", "%.2fx" % spd,
-				" · 偏移 ", off_s, "ms",
-				" · 倾斜 ", "开" if bool(r.get("slant", true)) else "关",
+				Loc.t("本局参数 · 下落"), " ", "%.2fx" % spd,
+				" · ", Loc.t("偏移"), " ", off_s, "ms",
+				" · ", Loc.t("倾斜"), " ", Loc.t("开") if bool(r.get("slant", true)) else Loc.t("关"),
 			), 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# 收集品 / Kcoin 结算
@@ -277,10 +277,10 @@ func _build_content() -> void:
 			var ce: Dictionary = Collect.entry(drop)
 			if Collect.is_void_entry(drop):
 				_add_corrupt_drop(center, drop)
-				UIKit.label(center, "请前往收集品页面最底层槽位查看。", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+				UIKit.label(center, Loc.t("请前往收集品页面最底层槽位查看。"), 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 			else:
-				UIKit.label(center, "获得收集品《%s》 · %s" % [str(ce.get("package_name", "卷宗")), str(ce.get("title", drop))], 17, UIKit.HOLD, HORIZONTAL_ALIGNMENT_CENTER)
-				UIKit.label(center, "前往收集品页面的卷宗中阅读，可获得 +1000 Kcoin。", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+				UIKit.label(center, str(Loc.t("获得收集品"), " · ", str(ce.get("title", drop)), " · ", str(ce.get("package_name", "卷宗"))), 17, UIKit.HOLD, HORIZONTAL_ALIGNMENT_CENTER)
+				UIKit.label(center, Loc.t("前往收集品页面的卷宗中阅读，可获得 +1000 Kcoin。"), 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		else:
 			var kc := int(reward.get("kcoin", 0))
 			UIKit.label(center, "Kcoin +%d" % kc, 18, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -425,7 +425,7 @@ func _build_timeline_block() -> void:
 	timeline_view.set_data(timeline_events, timeline_duration)
 	timeline_view.hover_changed.connect(_on_timeline_hover)
 	if timeline_events.is_empty():
-		timeline_detail.text = "本局暂无判定时间轴数据。"
+		timeline_detail.text = Loc.t("本局暂无判定时间轴数据。")
 
 func _build_credits_strip() -> void:
 	if not Game.credits_pending:
