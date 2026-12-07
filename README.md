@@ -23,7 +23,7 @@
 > **v0.8.0 测试版**：普通玩家不用克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.8.0-beta) 下载。
 >
 > - Windows 64 位：`KarasuWorld-v0.8.0-beta-win64.zip`，解压后双击 `乌羽世界.exe`
-> - Android 64 位：`乌羽世界-v0.8.0-beta.apk`，直接安装
+> - Android 64 位：`KarasuWorld-v0.8.0-beta-android.apk`，直接安装
 >
 > 这是测试版，可能仍有 bug；源码和开发说明见下方。
 
