@@ -52,6 +52,8 @@ const LANE_KEYS := {
 
 const DEFAULT_SETTINGS := {
 	"offset": 0.0,        # 判定偏移，毫秒
+	"visual_offset": 0.0, # 画面偏移，毫秒（只移动音符显示，不改判定）
+	"offset_profiles": {}, # 按设备保存的校准档案 {"Windows|Default": {...}}
 	"calibrated": false,
 	"muted": false,
 	"volume": 0.8,        # 主音量 0..1
@@ -65,6 +67,7 @@ const DEFAULT_SETTINGS := {
 	"editor_autosave": true,  # 谱面编辑器：自动保存草稿（关掉只认手动保存）
 	"boss_avatar_anim": false,  # 白穗关头像：false=预渲染静态图（省性能），true=每帧重绘方块
 	"note_lite": false,   # 音符样式：false=方块簇（带拖尾），true=节能长条（弱显卡用）
+	"perf_low": false,    # 低配模式：关背景地形与拖尾，减少后台线程和绘制
 	"language": "zh",     # 界面语言：zh / en（目前仅覆盖新界面）
 }
 
@@ -566,6 +569,39 @@ func export_error_log() -> String:
 func set_offset(v: float) -> void:
 	settings["offset"] = clampf(v, -250.0, 250.0)
 	save_game()
+
+func set_visual_offset(v: float) -> void:
+	settings["visual_offset"] = clampf(v, -200.0, 200.0)
+	save_game()
+
+func device_key() -> String:
+	return OS.get_name() + "|" + str(AudioServer.get_output_device())
+
+## 把当前判定/画面偏移存成“这台设备”的档案。
+func save_device_profile() -> void:
+	var profiles: Dictionary = settings.get("offset_profiles", {})
+	if not (profiles is Dictionary):
+		profiles = {}
+	profiles[device_key()] = {
+		"offset": float(settings.get("offset", 0.0)),
+		"visual_offset": float(settings.get("visual_offset", 0.0)),
+		"at": int(Time.get_unix_time_from_system()),
+	}
+	settings["offset_profiles"] = profiles
+	save_game()
+
+## 切到一台有档案的设备时，自动套用那台设备的偏移。
+func apply_device_profile() -> bool:
+	var profiles = settings.get("offset_profiles", {})
+	if not (profiles is Dictionary):
+		return false
+	var p = profiles.get(device_key(), null)
+	if not (p is Dictionary):
+		return false
+	settings["offset"] = clampf(float(p.get("offset", 0.0)), -250.0, 250.0)
+	settings["visual_offset"] = clampf(float(p.get("visual_offset", 0.0)), -200.0, 200.0)
+	settings["calibrated"] = true
+	return true
 
 func set_calibrated(v: bool) -> void:
 	settings["calibrated"] = v

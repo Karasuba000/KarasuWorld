@@ -815,7 +815,7 @@ func _build_preview_panel() -> void:
 	_add_preview_slider(v, "fade_out", "淡出", 0.0, 3.0, 0.1, "s")
 	_add_preview_slider(v, "length", "时长", 2.0, 15.0, 0.5, "s")
 	var fade_btn := CheckButton.new()
-	fade_btn.text = Loc.t("启用淡入 / 淡出")
+	fade_btn.text = Loc.t("menu.enable_fade_in_out")
 	fade_btn.focus_mode = Control.FOCUS_NONE
 	fade_btn.add_theme_font_size_override("font_size", 12)
 	fade_btn.toggled.connect(func(on: bool) -> void:
@@ -864,7 +864,7 @@ func _sync_preview_panel() -> void:
 	if not songs_in_pack.is_empty():
 		song = songs_in_pack[sel]
 	if preview_panel_song != null:
-		preview_panel_song.text = Loc.t(str(song.get("title", ""))) + ("  ·  " + Loc.t("白噪音预览") if Game.is_boss(song) and not Game.boss_any_cleared(song) else "  ·  " + Loc.t("曲目预览"))
+		preview_panel_song.text = Loc.t(str(song.get("title", ""))) + ("  ·  " + Loc.t("menu.white_noise_preview") if Game.is_boss(song) and not Game.boss_any_cleared(song) else "  ·  " + Loc.t("menu.track_preview"))
 	for key in preview_panel_sliders.keys():
 		if key == "fade":
 			(preview_panel_sliders[key] as CheckButton).set_pressed_no_signal(bool(preview_tune.get("fade", true)))
@@ -904,13 +904,13 @@ func _rebuild() -> void:
 		var cleared := is_boss and Game.boss_any_cleared(s)
 		var red := is_boss and not cleared
 		var meta := str(
-			Loc.t(str(s.get("artist", Loc.t("未知")))), "  ·  BPM ", s.get("bpm", 120),
-			"  ·  ", ChartLoader.difficulty_list(s).size(), " ", Loc.t("档")
+			Loc.t(str(s.get("artist", Loc.t("menu.unknown")))), "  ·  BPM ", s.get("bpm", 120),
+			"  ·  ", ChartLoader.difficulty_list(s).size(), " ", Loc.t("menu.diffs")
 		)
 		if is_boss:
-			meta = "SYSTEM  ·  BPM " + str(int(round(float(s.get("bpm", 128.0))))) + "  ·  ??? " + Loc.t("档")
+			meta = "SYSTEM  ·  BPM " + str(int(round(float(s.get("bpm", 128.0))))) + "  ·  ??? " + Loc.t("menu.diffs")
 		if locked:
-			meta = Loc.t("官方单曲  ·  抽卡解锁")
+			meta = Loc.t("menu.official_single_unlock_via_gacha")
 		var tag_text := "已通关" if cleared else ("魔王曲" if is_boss else ("内置" if is_builtin else "自制"))
 		if is_trial:
 			tag_text = "试运营"
@@ -1061,10 +1061,10 @@ func _set_cover_lock_text(locked: bool) -> void:
 	var title := cover_ph.get_child(0) as Label
 	var sub := cover_ph.get_child(1) as Label
 	if title != null:
-		title.text = Loc.t("未解锁") if locked else Loc.t("曲绘")
+		title.text = Loc.t("common.locked") if locked else Loc.t("menu.jacket")
 		title.add_theme_color_override("font_color", UIKit.GOLD if locked else UIKit.DIM)
 	if sub != null:
-		sub.text = Loc.t("抽卡解锁后显示曲绘。") if locked else Loc.t("本曲暂无曲绘，暂以占位图显示。")
+		sub.text = Loc.t("menu.jacket_unlocked_via_gacha") if locked else Loc.t("menu.no_jacket_for_this_track_yet_showing_a_p")
 
 func _apply_boss_panel_style() -> void:
 	if cover_panel == null:
@@ -1238,7 +1238,7 @@ func _refresh_start_state() -> void:
 			return
 		start_corrupt.visible = false
 		btn_start.disabled = false
-		btn_start.text = Loc.t("▶ 开始")
+		btn_start.text = Loc.t("menu.start")
 		if boss_red:
 			_style_start_red()
 		else:
@@ -1246,7 +1246,7 @@ func _refresh_start_state() -> void:
 		return
 	start_corrupt.visible = false
 	btn_start.disabled = false
-	btn_start.text = Loc.t("▶ 开始")
+	btn_start.text = Loc.t("menu.start")
 	UIKit._skin_button(btn_start, true)
 
 func _refresh_hint() -> void:
@@ -1256,19 +1256,19 @@ func _refresh_hint() -> void:
 		return
 	var song: Dictionary = songs_in_pack[sel]
 	if _is_locked_song(song):
-		hint_line.text = Loc.t("该官方单曲尚未解锁。请点击右下角「抽卡解锁」，或点击右上角「抽卡」进入卡池。")
+		hint_line.text = Loc.t("menu.this_official_single_is_locked_use_gacha")
 		return
 	if not Game.is_boss(song):
-		hint_line.text = Loc.t("请在底部选择难度；按空格键开始，按 ↑↓ 切换曲目。")
+		hint_line.text = Loc.t("menu.pick_a_difficulty_at_the_bottom_press_sp")
 		return
 	if not Game.boss_gate_open(song):
-		hint_line.text = Loc.t("当前处于封锁状态。本章 gate 曲目在任意难度达到 A 级或以上后，将解锁低/中难度。")
+		hint_line.text = Loc.t("menu.locked_clear_this_chapter_s_gate_track_a")
 	elif boss_cleared:
-		hint_line.text = Loc.t("已通关。全部难度已解锁，配色已恢复。")
+		hint_line.text = Loc.t("menu.cleared_all_difficulties_are_unlocked_an")
 	elif sel_diff != "" and Game.boss_diff_unlocked(song, sel_diff):
-		hint_line.text = Loc.t("低/中难度已解锁；通关中难度解锁高难度，通关高难度解锁特殊难度。达到 A 级或以上恢复原色。")
+		hint_line.text = Loc.t("menu.low_mid_unlocked_clear_mid_to_unlock_hig")
 	else:
-		hint_line.text = Loc.t("高/特殊难度仍处于封锁状态。请先将当前难度提升至 A 级或以上。")
+		hint_line.text = Loc.t("menu.high_special_are_still_locked_raise_the_")
 
 func _style_start_locked() -> void:
 	var sb := UIKit._sb(UIKit.PANEL, Color(BOSS_RED, 0.55), 0)
@@ -1466,7 +1466,7 @@ func _start() -> void:
 		return
 	_stop_preview()
 	if Game.is_boss(song) and (not Game.boss_gate_open(song) or not Game.boss_diff_unlocked(song, sel_diff)):
-		hint_line.text = Loc.t("当前处于封锁状态。请先通关本章 gate 曲目。")
+		hint_line.text = Loc.t("menu.locked_clear_this_chapter_s_gate_track_f")
 		return
 	# 首次进入魔王：先演假魔王开场。已经看过 / 假谱缺失就照旧直接进真魔王。
 	if Game.is_boss(song) and not Game.boss_intro_seen(song):

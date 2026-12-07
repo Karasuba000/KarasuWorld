@@ -129,7 +129,7 @@ func _build_roll() -> void:
 	_tag_c("T H A N K   Y O U   F O R   P L A Y I N G", 10, Color(UIKit.DIM, 0.8))
 	_add_spacer(34)
 	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
-	_tag_c(Loc.t("乌羽世界") + "  ·  " + ver, 10, Color(UIKit.DIM, 0.55))
+	_tag_c(Loc.t("common.karasuworld") + "  ·  " + ver, 10, Color(UIKit.DIM, 0.55))
 	_add_spacer(160)
 
 func _finish_layout() -> void:

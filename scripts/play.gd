@@ -274,6 +274,7 @@ var hud_acc: Label
 var mute_btn: Button
 var pause_btn: Button
 var pause_layer: Control
+var pause_rate_label: Label
 
 ## 进退场动画
 var intro_layer: Control
@@ -343,6 +344,11 @@ var slant := true
 var show_guides := false   ## 隐藏轨道：透视参考线，用来对齐判定线与轨道
 var offset := 0.0        ## 秒（内部计算用）
 var offset_ms := 0.0     ## 毫秒（设置/存档用）
+var visual_offset := 0.0      ## 秒：只移动音符画面，不改判定
+var visual_offset_ms := 0.0   ## 毫秒（设置/存档用）
+var practice := false
+var play_rate := 1.0          ## 练习模式播放倍率
+var perf_low := false
 var duration := 0.0
 var windows := {}
 var lane_touch: Array = []
@@ -434,9 +440,15 @@ func _ready() -> void:
 	fake_fail_misses = maxi(2, int(song.get("fake_fail_misses", FAKE_FAIL_MISSES)))
 	reveal_from_black = bool(Game.last_play.get("reveal_from_black", false))
 	from_editor = bool(Game.last_play.get("from_editor", false))
+	practice = bool(Game.last_play.get("practice", false))
+	play_rate = clampf(float(Game.last_play.get("practice_rate", 1.0)), 0.5, 1.0)
+	perf_low = bool(Game.settings.get("perf_low", false))
 	autoplay = Game.autoplay_on()
+	Game.apply_device_profile()
 	offset_ms = float(Game.settings.get("offset", 0.0))
 	offset = offset_ms / 1000.0
+	visual_offset_ms = float(Game.settings.get("visual_offset", 0.0))
+	visual_offset = visual_offset_ms / 1000.0
 	speed = clampf(float(Game.settings.get("speed", 1.0)), 0.5, 3.0)
 	slant = bool(Game.settings.get("slant", true))
 	duration = float(song.get("duration", 0.0))
@@ -513,10 +525,11 @@ func _build_background() -> void:
 	add_child(shade)
 	UIKit.grid_bg(self, 96, 0.02)
 
-	bg_terrain = SpectrumTerrain.new()
-	bg_terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_terrain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg_terrain)
+	if not perf_low:
+		bg_terrain = SpectrumTerrain.new()
+		bg_terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_terrain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bg_terrain)
 
 ## 同一时刻（±25ms）有 2 个以上音符 = 多押，渲染时加厚
 func _prepare_chords() -> void:
@@ -621,7 +634,7 @@ func _build_hud() -> void:
 	hud_auto_label.visible = autoplay
 
 func _mute_text() -> String:
-	return Loc.t("已静音") if bool(Game.settings.get("muted", false)) else Loc.t("静音")
+	return Loc.t("play.muted") if bool(Game.settings.get("muted", false)) else Loc.t("play.mute")
 
 func _toggle_mute() -> void:
 	Game.toggle_mute()
@@ -1059,7 +1072,7 @@ func _meta_text() -> String:
 		lv = str(" Lv.", int(float((diffs[diff] as Dictionary)["level"])))
 	return str(
 		diff.to_upper(), lv, " · BPM ", song.get("bpm", 120),
-		" · ", notes.size(), " ", Loc.t("键"), " · ±",
+		" · ", notes.size(), " ", Loc.t("play.notes"), " · ±",
 		int(windows.get("perfect_ms", 45)), "/", int(windows.get("good_ms", 100)), "ms",
 		" · x", "%.1f" % speed,
 	)
@@ -1440,6 +1453,11 @@ func _start_audio() -> void:
 		return
 	audio_offset = maxf(now, chart_lead)
 	audio.play()
+	audio.pitch_scale = play_rate
+	if sp2 != null:
+		sp2.pitch_scale = play_rate
+	if sp_noise != null:
+		sp_noise.pitch_scale = play_rate
 	audio_started = true
 	_splice_phase = "a"
 	_noise_started = false
@@ -1506,13 +1524,42 @@ func _build_pause_layer() -> void:
 	var b_resume := UIKit.primary_button(box, "继续", Vector2(260, 50), 17)
 	b_resume.pressed.connect(_resume)
 	var b_retry := UIKit.button(box, "重试本曲", Vector2(260, 46), 15)
-	b_retry.pressed.connect(func() -> void: Game.goto_scene("res://scenes/play.tscn"))
+	b_retry.pressed.connect(func() -> void: _restart_song(false))
+	UIKit.tag(box, "练习模式 · 慢速不写成绩", 11, UIKit.GOLD)
+	var rate_row := UIKit.hbox(box, 8)
+	for r in [0.5, 0.75, 1.0]:
+		var rb := UIKit.button(rate_row, "%.2fx" % r, Vector2(80, 38), 14)
+		rb.pressed.connect(func() -> void: _set_practice_rate(float(r)))
+	pause_rate_label = UIKit.label(box, "当前 %.2fx" % play_rate, 12, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	var b_seg := UIKit.button(box, "从头重开（保留速度）", Vector2(260, 42), 14)
+	b_seg.pressed.connect(func() -> void: _restart_song(true))
 	if from_editor:
 		UIKit.tag(box, "试玩模式 · 编辑进度将保存在草稿中，不会丢失。", 11, UIKit.GOLD)
 		var b_edit := UIKit.button(box, "返回编辑器", Vector2(260, 46), 15)
 		b_edit.pressed.connect(func() -> void: _back_to_editor())
 	var b_quit := UIKit.button(box, "退出至选曲", Vector2(260, 46), 15)
 	b_quit.pressed.connect(func() -> void: Game.goto_scene("res://scenes/menu.tscn"))
+
+func _set_practice_rate(r: float) -> void:
+	play_rate = clampf(r, 0.5, 1.0)
+	practice = true
+	Game.last_play["practice"] = true
+	Game.last_play["practice_rate"] = play_rate
+	if audio != null:
+		audio.pitch_scale = play_rate
+	if sp2 != null:
+		sp2.pitch_scale = play_rate
+	if sp_noise != null:
+		sp_noise.pitch_scale = play_rate
+	if pause_rate_label != null and is_instance_valid(pause_rate_label):
+		pause_rate_label.text = "当前 %.2fx" % play_rate
+
+func _restart_song(as_practice: bool) -> void:
+	if as_practice:
+		practice = true
+	Game.last_play["practice"] = practice
+	Game.last_play["practice_rate"] = play_rate
+	Game.goto_scene("res://scenes/play.tscn")
 
 ## 从试玩回编辑器：编辑内容在草稿包 user://_editor_draft.karazip 里，编辑器打开时自己接上
 func _back_to_editor() -> void:
@@ -1745,7 +1792,12 @@ func _boss_dead() -> void:
 	UIKit.label(v, "血 尽", 64, BOSS_RED, HORIZONTAL_ALIGNMENT_CENTER)
 	UIKit.label(v, "误按 %d 次 · 血条已归零" % forbidden_wrong, 18, Color(1, 1, 1, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
 	var b1 := UIKit.button(v, "重新开始", Vector2(220, 54), 18)
-	b1.pressed.connect(func() -> void: Game.goto_scene("res://scenes/play.tscn"))
+	b1.pressed.connect(func() -> void: _restart_song(false))
+	var bp := UIKit.button(v, "练习重开（0.75x）", Vector2(220, 54), 16)
+	bp.pressed.connect(func() -> void:
+		play_rate = 0.75 if not practice else play_rate
+		_restart_song(true)
+	)
 	var b2 := UIKit.button(v, "返回选曲", Vector2(220, 54), 18)
 	b2.pressed.connect(func() -> void: Game.goto_scene("res://scenes/menu.tscn"))
 
@@ -2123,12 +2175,14 @@ func _goto_result() -> void:
 		"catches_total": catches_total,
 		"catches_ok": catches_ok,
 		"dev": Game.autoplay_on(),
+		"practice": practice,
+		"rate": play_rate,
 	}
 	var sid := str(song.get("id", ""))
 	var prev_best := int(Game.best_score(sid, diff).get("score", 0))
 	rec["is_pb"] = score > prev_best
-	# 试玩不写成绩：临时包用的是正曲 id，记进去等于拿改过的谱面刷榜
-	if not from_editor:
+	# 试玩 / 练习不写成绩：临时包用的是正曲 id，记进去等于拿改过的谱面刷榜
+	if not from_editor and not practice:
 		Game.record_score(sid, diff, rec)
 		if not Game.autoplay_on():
 			AchLib.on_result(song, diff, rec)
@@ -2145,6 +2199,8 @@ func _goto_result() -> void:
 		"timeline": _build_timeline_events(),
 		"duration": maxf(duration, _last_note_time() + 1.0),
 		"boss_hp": boss_hp,
+		"practice": practice,
+		"rate": play_rate,
 	}
 	# 预埋上报接口：现在只生成 payload，不发送（Telemetry.ENABLED=false）
 	Telemetry.report_result(song, diff, rec, Game.last_result["timeline"])
@@ -2269,6 +2325,8 @@ func _hash01(seed: int, k: int) -> float:
 ## 拖尾：在音符经过的地方不断丢新的小方块，方块本身不移动，只缩小到 0
 ## 关掉节能模式才跑；上限 240 片，弱卡也不至于掉帧
 func _tick_note_trail(delta: float) -> void:
+	if perf_low:
+		return
 	if not boss_hp or note_lite or stage == null:
 		return
 	var alive: Array = []
@@ -2292,7 +2350,7 @@ func _tick_note_trail(delta: float) -> void:
 		var n: Dictionary = notes[idx]
 		if n["hit"] or bool(n.get("dim", false)):
 			continue
-		var jt := float(n["t"]) + offset
+		var jt := float(n["t"]) + offset + visual_offset
 		var y := _y_at(jt, now, line_y)
 		if y < -30.0 or y > line_y + 4.0:
 			continue
@@ -2508,14 +2566,15 @@ func _draw_stage() -> void:
 	# 音符：游玩中要画（开场留白就是让音符在这段时间从顶部落进来）；越过判定线的按「滑进判定线」处理
 	if state == "playing" and now > 0.0:
 		# 拖尾画在音符底下：先撒的方块在下面，音符压在最上面才读得出「位置」
-		_draw_note_trail()
+		if not perf_low:
+			_draw_note_trail()
 		for idx in notes.size():
 			var n: Dictionary = notes[idx]
 			var dimmed := bool(n.get("dim", false))
 			if n["hit"] and not dimmed:
 				continue
 			var typ := str(n.get("type", "tap"))
-			var jt := float(n["t"]) + offset
+			var jt := float(n["t"]) + offset + visual_offset
 			var y := _y_at(jt, now, line_y)
 			var lane := int(n["lane"])
 			var base_cx := lane * lane_w + lane_w / 2.0
@@ -2523,7 +2582,7 @@ func _draw_stage() -> void:
 
 			if typ == "hold":
 				var holding := bool(n.get("holding", false))
-				var end_t := float(n.get("end", n["t"])) + offset
+				var end_t := float(n.get("end", n["t"])) + offset + visual_offset
 				var tail_y := _y_at(end_t, now, line_y)
 				if holding:
 					y = line_y

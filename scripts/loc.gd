@@ -1,8 +1,9 @@
 extends Node
 
 ## 极简本地化表：文案放 assets/i18n/ui.json。
-## 老界面把中文原文直接当 key 用，en 表里按中文原文给译文；
-## 新界面继续用点号 key。查不到时原样返回，英文模式会记录缺失项。
+## 新界面一律用稳定点号 key（规则见 docs/i18n-keys.md）；
+## 中文原文当 key 仅作为旧 karazip 内容 / 第三方曲目 / 动态文本的兼容兜底，
+## UI 代码不得再依赖它。查不到时原样返回，英文模式会记录缺失项。
 
 const PATH := "res://assets/i18n/ui.json"
 
@@ -33,7 +34,7 @@ func t(key: String) -> String:
 	var lang_table: Dictionary = _table.get(language, {})
 	if lang_table.has(key):
 		return str(lang_table[key])
-	# 中文模式：中文原文就是译文，直接返回
+	# 兼容兜底：仅旧 karazip / 第三方曲目 / 运行时动态文本可能走这里；UI 文案不靠这条。
 	if language == "zh":
 		return key
 	# 英文模式：先记缺失，再回退中文表 / 原文

@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="乌羽世界"
-config/version="0.8.1"
+config/version="0.9.0"
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/image="res://assets/boot_splash.png"

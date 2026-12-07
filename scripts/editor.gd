@@ -9,7 +9,7 @@ const SNAP_OPTIONS := [
 	["1/1", 4.0], ["1/2", 2.0], ["1/4", 1.0],
 	["1/8", 0.5], ["1/16", 0.25], ["1/32", 0.125], ["1/64", 0.0625],
 ]
-const RULER_H := 26.0
+const RULER_H := 54.0      ## 刻度条：上半时间文字，下半波形
 const FX_TRACK_H := 42.0      ## 特效轨：时间轴下方单独一条，特效按「起止」画成条
 const LANE_H_MIN := 46.0
 const DEFAULT_PPS := 150.0
@@ -74,6 +74,10 @@ var audio_entry := ""
 var cover_bytes := PackedByteArray()
 var cover_entry := ""
 var duration := 0.0
+## 波形缓存：官方曲包预生成的峰值，编辑时直接读，不实时采集 PCM
+var wave_peaks := PackedFloat32Array()
+var wave_duration := 0.0
+var wave_loaded := false
 var playing := false
 var cursor_time := 0.0
 var view_start := 0.0
@@ -127,6 +131,15 @@ var h_bar: HScrollBar      ## 时间轴横向滚动条（手机端没有滚轮�
 var v_bar: VScrollBar      ## 轨道竖向滚动条（绘制比例放大后四条轨会超出画面）
 var _syncing_bars := false
 var select_all := false    ## 全选：Ctrl+A / 「全选」按钮，按 Delete 一键清空
+var box_selecting := false
+var box_start := Vector2.ZERO
+var box_end := Vector2.ZERO
+var sel_keys: Dictionary = {}
+var clip_notes: Array = []
+var undo_stack: Array = []
+var redo_stack: Array = []
+var _undo_last: Dictionary = {}
+var _undo_mark_ms := 0
 var status: Label
 var title_edit: LineEdit
 var artist_edit: LineEdit
@@ -213,6 +226,12 @@ func _build_ui() -> void:
 	var b_new := UIKit.button(head, "新建", Vector2(80, 40), 14)
 	b_new.tooltip_text = "从音频文件新建曲目（WAV / OGG / MP3）"
 	b_new.pressed.connect(func() -> void: file_dialog.popup_centered())
+	var b_undo := UIKit.button(head, "撤销", Vector2(64, 40), 13)
+	b_undo.tooltip_text = "撤销（Ctrl+Z）"
+	b_undo.pressed.connect(_undo)
+	var b_redo := UIKit.button(head, "重做", Vector2(64, 40), 13)
+	b_redo.tooltip_text = "重做（Ctrl+Y）"
+	b_redo.pressed.connect(_redo)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
@@ -743,7 +762,7 @@ func _refresh_song_option() -> void:
 	song_option.clear()
 	for s in Game.songs:
 		var zi := str(s.get("karazip", ""))
-		var tag := Loc.t("自制") + " · " if (str(s.get("source", "dir")) == "karazip" and not zi.begins_with("res://")) else Loc.t("内置") + " · "
+		var tag := Loc.t("editor.custom") + " · " if (str(s.get("source", "dir")) == "karazip" and not zi.begins_with("res://")) else Loc.t("editor.builtin") + " · "
 		song_option.add_item(tag + str(s.get("title", "未命名")))
 	if Game.songs.is_empty():
 		song_option.add_item("（无曲目）")
@@ -818,6 +837,7 @@ func load_song(s: Dictionary) -> bool:
 		_ensure_splice_audio()
 	if duration <= 0.0:
 		duration = audio_stream.get_length()
+	_load_wave_cache()
 
 	for d in diff_ids:
 		var raw := ChartLoader.load_chart_raw(song, str(d))
@@ -863,13 +883,50 @@ func load_song(s: Dictionary) -> bool:
 	_update_status()
 	_update_footer()
 	save_path = _default_save_path()
+	# 外部入口（白穗 / 向导恢复）直接 load_song 时，把顶栏下拉同步到当前曲目
+	if song_option != null and not is_special:
+		var want_id := str(song.get("id", ""))
+		for i in Game.songs.size():
+			if str((Game.songs[i] as Dictionary).get("id", "")) == want_id:
+				song_option.select(i)
+				break
 	# 隐藏曲目不在曲库里，顶栏直接标成它自己的名字
 	if is_special:
 		song_option.clear()
 		song_option.add_item("隐藏 · " + str(s.get("title", "白穗")))
 		song_option.disabled = true
 	_show_toast("已载入：" + str(s.get("title", "")), UIKit.ACCENT)
+	_reset_undo()
 	return true
+
+## 读取 assets/waveforms/<id>.json。只做只读缓存，不参与判定；
+## 时长与当前曲目差超过 1 秒就判为同名不同曲，宁可不画也不画错。
+func _load_wave_cache() -> void:
+	wave_peaks = PackedFloat32Array()
+	wave_duration = 0.0
+	wave_loaded = false
+	var id := str(song.get("id", "")).strip_edges()
+	if id == "" or id.contains("/") or id.contains("\\") or id.contains(".."):
+		return
+	var path := "res://assets/waveforms/%s.json" % id
+	if not FileAccess.file_exists(path):
+		return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (parsed is Dictionary):
+		return
+	var cache_dur := float(parsed.get("duration", 0.0))
+	if absf(cache_dur - duration) > 1.0:
+		return
+	var raw = parsed.get("peaks", [])
+	if not (raw is Array) or (raw as Array).is_empty():
+		return
+	var peaks := PackedFloat32Array()
+	peaks.resize((raw as Array).size())
+	for i in (raw as Array).size():
+		peaks[i] = clampf(float(raw[i]), 0.0, 1.0)
+	wave_peaks = peaks
+	wave_duration = cache_dur
+	wave_loaded = true
 
 func _default_save_path() -> String:
 	var id := str(song.get("id", "song")).strip_edges()
@@ -1128,6 +1185,163 @@ func _on_v_bar(v: float) -> void:
 	if canvas != null:
 		canvas.queue_redraw()
 
+func _snapshot() -> Dictionary:
+	return {
+		"notes": notes_by_diff.duplicate(true),
+		"fx": effects_by_diff.duplicate(true),
+		"hp": hp_events.duplicate(true),
+		"hp_cfg": hp_cfg.duplicate(true),
+	}
+
+func _reset_undo() -> void:
+	undo_stack.clear()
+	redo_stack.clear()
+	_undo_last = _snapshot()
+	_undo_mark_ms = 0
+
+## 所有谱面改动统一走这里：上一份快照进撤销栈。350ms 内的连续改动合并成一步（拖拽不会塞满栈）。
+func _mark_dirty() -> void:
+	if _undo_last.is_empty():
+		_undo_last = _snapshot()
+	elif Time.get_ticks_msec() - _undo_mark_ms > 350:
+		undo_stack.append(_undo_last)
+		if undo_stack.size() > 80:
+			undo_stack.pop_front()
+	_undo_last = _snapshot()
+	redo_stack.clear()
+	_undo_mark_ms = Time.get_ticks_msec()
+	dirty = true
+
+func _apply_snapshot(s: Dictionary) -> void:
+	notes_by_diff = (s.get("notes", {}) as Dictionary).duplicate(true)
+	effects_by_diff = (s.get("fx", {}) as Dictionary).duplicate(true)
+	hp_events = (s.get("hp", []) as Array).duplicate(true)
+	hp_cfg = (s.get("hp_cfg", {}) as Dictionary).duplicate(true)
+	fx_sel = -1
+	select_all = false
+	hold_pending.clear()
+	_refresh_hp_ui()
+	_queue_draw()
+	_update_status()
+	_update_footer()
+
+func _undo() -> void:
+	if undo_stack.is_empty():
+		_show_toast("没有可撤销的操作。", UIKit.DIM)
+		return
+	redo_stack.append(_snapshot())
+	_apply_snapshot(undo_stack.pop_back())
+	_undo_last = _snapshot()
+	_undo_mark_ms = Time.get_ticks_msec()
+	dirty = true
+	_show_toast("已撤销。", UIKit.ACCENT)
+
+func _redo() -> void:
+	if redo_stack.is_empty():
+		_show_toast("没有可重做的操作。", UIKit.DIM)
+		return
+	undo_stack.append(_snapshot())
+	_apply_snapshot(redo_stack.pop_back())
+	_undo_last = _snapshot()
+	_undo_mark_ms = Time.get_ticks_msec()
+	dirty = true
+	_show_toast("已重做。", UIKit.ACCENT)
+
+func _note_key(n: Dictionary) -> String:
+	return "%.6f|%d|%s|%.6f" % [
+		float(n.get("t", 0.0)), int(n.get("lane", 0)),
+		str(n.get("type", "tap")), float(n.get("end", 0.0)),
+	]
+
+func _selected_notes() -> Array:
+	var out: Array = []
+	for n in notes_by_diff.get(diff, []):
+		if sel_keys.has(_note_key(n)):
+			out.append(n)
+	return out
+
+func _delete_selected() -> void:
+	var arr: Array = notes_by_diff.get(diff, [])
+	if sel_keys.is_empty():
+		return
+	var before := arr.size()
+	arr.assign(arr.filter(func(n: Dictionary) -> bool: return not sel_keys.has(_note_key(n))))
+	sel_keys.clear()
+	box_selecting = false
+	_mark_dirty()
+	_queue_draw()
+	_update_status()
+	_update_footer()
+	_show_toast("已删除 %d 个选中音符。" % (before - arr.size()), UIKit.DANGER)
+
+func _copy_selected() -> void:
+	var picked := _selected_notes()
+	if picked.is_empty() and select_all:
+		picked = (notes_by_diff.get(diff, []) as Array).duplicate(true)
+	if picked.is_empty():
+		_show_toast("先框选或全选音符，再复制。", UIKit.DIM)
+		return
+	picked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
+	var base := float(picked[0]["t"])
+	clip_notes.clear()
+	for n in picked:
+		var c: Dictionary = n.duplicate(true)
+		c["t"] = float(c["t"]) - base
+		clip_notes.append(c)
+	_show_toast("已复制 %d 个音符。" % clip_notes.size(), UIKit.ACCENT)
+
+func _paste_clipboard() -> void:
+	if clip_notes.is_empty():
+		_show_toast("剪贴板为空。", UIKit.DIM)
+		return
+	var at := cursor_time
+	if cursor_time <= 0.01:
+		at = _snap_time(view_start)
+	var n_add := 0
+	for c in clip_notes:
+		var t := _snap_time(at + float(c.get("t", 0.0)))
+		var lane := int(c.get("lane", 0))
+		var typ := str(c.get("type", "tap"))
+		var end := _snap_time(at + float(c.get("end", 0.0))) if typ == "hold" else 0.0
+		if add_note(t, lane, typ, end):
+			n_add += 1
+	sel_keys.clear()
+	for c in clip_notes:
+		var t := _snap_time(at + float(c.get("t", 0.0)))
+		var lane := int(c.get("lane", 0))
+		var typ := str(c.get("type", "tap"))
+		var cend := _snap_time(at + float(c.get("end", 0.0))) if typ == "hold" else 0.0
+		sel_keys["%.6f|%d|%s|%.6f" % [t, lane, typ, cend]] = true
+	_queue_draw()
+	_update_status()
+	_update_footer()
+	_show_toast("已粘贴 %d 个音符。" % n_add, UIKit.ACCENT)
+
+func _finish_box_select() -> void:
+	var arr: Array = notes_by_diff.get(diff, [])
+	var x0 := minf(box_start.x, box_end.x)
+	var x1 := maxf(box_start.x, box_end.x)
+	var y0 := minf(box_start.y, box_end.y)
+	var y1 := maxf(box_start.y, box_end.y)
+	var t0 := view_start + x0 / pps
+	var t1 := view_start + x1 / pps
+	sel_keys.clear()
+	for n in arr:
+		var nx := (float(n["t"]) - view_start) * pps
+		var row := _lane_row_height()
+		var ny := RULER_H + FX_TRACK_H - scroll_y + int(n["lane"]) * row + row / 2.0
+		var hit := nx >= x0 - 5 and nx <= x1 + 5 and ny >= y0 - 8 and ny <= y1 + 8
+		if not hit and str(n.get("type", "tap")) == "hold":
+			var ex := (float(n.get("end", n["t"])) - view_start) * pps
+			hit = ex >= x0 - 5 and ex <= x1 + 5 and ny >= y0 - 8 and ny <= y1 + 8
+		if hit:
+			sel_keys[_note_key(n)] = true
+	select_all = false
+	box_selecting = false
+	_queue_draw()
+	_update_status()
+	_show_toast("已选中 %d 个音符（Ctrl+C 复制 / Delete 删除）。" % sel_keys.size(), UIKit.ACCENT)
+
 ## 全选（Ctrl+A / 按钮）：只标记，按 Delete 才真删
 func _select_all_notes() -> void:
 	var arr: Array = notes_by_diff.get(diff, [])
@@ -1135,6 +1349,7 @@ func _select_all_notes() -> void:
 		_show_toast("当前难度暂无音符。", UIKit.DIM)
 		return
 	select_all = true
+	sel_keys.clear()
 	_show_toast("已全选 %d 个音符，按 Delete 删除。" % arr.size(), UIKit.ACCENT)
 	_queue_draw()
 	_update_status()
@@ -1148,7 +1363,8 @@ func _delete_all_notes() -> void:
 	arr.clear()
 	hold_pending.clear()
 	select_all = false
-	dirty = true
+	sel_keys.clear()
+	_mark_dirty()
 	_show_toast("已清空 %d 个音符。" % n, UIKit.DANGER)
 	_queue_draw()
 	_update_status()
@@ -1180,6 +1396,43 @@ func _clamp_scroll() -> void:
 	var total := _lane_row_height() * 4.0
 	var visible := maxf(canvas.size.y - RULER_H - FX_TRACK_H, 0.0)
 	scroll_y = clampf(scroll_y, 0.0, maxf(total - visible, 0.0))
+
+func _draw_wave_band(w: float) -> void:
+	var center := 35.0
+	var half := 17.0
+	if wave_peaks.is_empty() or wave_duration <= 0.01:
+		if duration > 0.0:
+			canvas.draw_string(ThemeDB.fallback_font, Vector2(w - 126, 13),
+				Loc.t("editor.wave_missing"), HORIZONTAL_ALIGNMENT_RIGHT, 120, 10,
+				Color(UIKit.DIM, 0.55))
+		return
+	var n := wave_peaks.size()
+	var step := 2.0
+	var x := 0.0
+	while x <= w:
+		var t := view_start + x / pps
+		if t >= 0.0 and t <= wave_duration:
+			var idx := clampi(int(t / wave_duration * n), 0, n - 1)
+			var amp := clampf(pow(wave_peaks[idx], 0.62) * 1.05, 0.02, 1.0)
+			var col := Color("#5FD6C8", 0.52)
+			canvas.draw_line(Vector2(x, center - amp * half), Vector2(x, center + amp * half), col, step)
+		x += step
+	canvas.draw_line(Vector2(0, center), Vector2(w, center), Color("#5FD6C8", 0.16), 1.0)
+
+func _draw_portrait_wave(r: Rect2) -> void:
+	if wave_peaks.is_empty() or wave_duration <= 0.01:
+		return
+	var cx := r.position.x - 30.0
+	var n := wave_peaks.size()
+	var y := r.position.y
+	while y <= r.end.y:
+		var t := _v_time_at(y)
+		if t >= 0.0 and t <= wave_duration:
+			var idx := clampi(int(t / wave_duration * n), 0, n - 1)
+			var amp := maxf(wave_peaks[idx], 0.015) * 20.0
+			canvas.draw_line(Vector2(cx - amp, y), Vector2(cx + amp, y),
+				Color("#5FD6C8", 0.42), 2.0)
+		y += 2.0
 
 func _draw_timeline() -> void:
 	if portrait:
@@ -1243,6 +1496,9 @@ func _draw_timeline() -> void:
 				continue
 			var col: Color = UIKit.LANE_COLORS[lane]
 			var typ := str(n.get("type", "tap"))
+			if sel_keys.has(_note_key(n)):
+				canvas.draw_rect(Rect2(x - nw * 1.2, y - nh * 1.4, nw * 2.4, nh * 2.8),
+					Color(UIKit.ACCENT, 0.95), false, 1.5)
 			if select_all:
 				# 全选态：每颗音符外面套一个红框，一眼看出「这些都会被删」
 				canvas.draw_rect(Rect2(x - nw * 1.2, y - nh * 1.4, nw * 2.4, nh * 2.8),
@@ -1270,6 +1526,14 @@ func _draw_timeline() -> void:
 			else:
 				canvas.draw_rect(Rect2(x - nw / 2.0, y - nh / 2.0, nw, nh), col)
 				canvas.draw_rect(Rect2(x - nw / 2.0, y - nh / 2.0, nw * 0.3, nh), Color(1, 1, 1, 0.35))
+
+	# 框选矩形
+	if box_selecting:
+		var br := Rect2(
+			Vector2(minf(box_start.x, box_end.x), minf(box_start.y, box_end.y)),
+			Vector2(absf(box_end.x - box_start.x), absf(box_end.y - box_start.y)))
+		canvas.draw_rect(br, Color(UIKit.ACCENT, 0.10))
+		canvas.draw_rect(br, Color(UIKit.ACCENT, 0.85), false, 1.0)
 
 	# 长条拖拽预览 / 两次点击的已选头
 	if dragging and tool == "hold":
@@ -1323,9 +1587,10 @@ func _draw_timeline() -> void:
 
 	# 刻度条（盖住滚动出的轨道）
 	canvas.draw_rect(Rect2(0, 0, w, RULER_H), Color("#0B0F11"))
+	_draw_wave_band(w)
 	canvas.draw_line(Vector2(0, RULER_H), Vector2(w, RULER_H), Color(1, 1, 1, 0.15), 1.0)
 	for e in labels:
-		canvas.draw_string(ThemeDB.fallback_font, Vector2(float(e[0]) + 3, RULER_H - 8),
+		canvas.draw_string(ThemeDB.fallback_font, Vector2(float(e[0]) + 3, 13),
 			str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.DIM)
 
 	# 播放头
@@ -1395,6 +1660,7 @@ func _draw_portrait() -> void:
 		canvas.draw_string(ThemeDB.fallback_font, Vector2(lx + 6, top + 15), str(i + 1),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(UIKit.LANE_COLORS[i], 0.55))
 	canvas.draw_line(Vector2(r.end.x, top), Vector2(r.end.x, bot), Color(1, 1, 1, 0.10), 1.0)
+	_draw_portrait_wave(r)
 
 	# 拍线
 	var beat := _beat_len()
@@ -1567,7 +1833,7 @@ func _v_fx_delete(t: float) -> void:
 		if t >= float(e["t"]) - 0.03 and t <= float(e["t"]) + float(e.get("duration", 0.4)) + 0.03:
 			arr.remove_at(i)
 			fx_sel = -1
-			dirty = true
+			_mark_dirty()
 			_queue_draw()
 			_update_status()
 			return
@@ -1623,6 +1889,13 @@ func _on_canvas_input(ev: InputEvent) -> void:
 				if pos.y <= RULER_H + FX_TRACK_H:
 					_fx_press(pos)
 					return
+				if mb.shift_pressed:
+					box_selecting = true
+					box_start = pos
+					box_end = pos
+					sel_keys.clear()
+					_queue_draw()
+					return
 				select_all = false
 				if tool == "fx":
 					_add_effect(_snap_time(view_start + pos.x / pps))
@@ -1635,6 +1908,9 @@ func _on_canvas_input(ev: InputEvent) -> void:
 				else:
 					var lane := _lane_at(pos.y)
 					_place_note(_snap_time(view_start + pos.x / pps), lane)
+			elif box_selecting:
+				box_end = mb.position
+				_finish_box_select()
 			elif fx_drag != "":
 				_fx_release()
 			elif dragging and tool == "hold":
@@ -1669,6 +1945,9 @@ func _on_canvas_input(ev: InputEvent) -> void:
 		drag_current = mp
 		if fx_drag != "":
 			_fx_motion(mp)
+		elif box_selecting:
+			box_end = mp
+			_queue_draw()
 		elif dragging:
 			_queue_draw()
 
@@ -1746,7 +2025,7 @@ func _fx_motion(pos: Vector2) -> void:
 			e["t"] = nt
 			e["duration"] = clampf(tail - nt, 0.1, 12.0)
 	_sync_fx_controls(e)
-	dirty = true
+	_mark_dirty()
 	_queue_draw()
 	_update_footer()
 
@@ -1775,7 +2054,7 @@ func _fx_delete_at(x: float) -> void:
 	var arr: Array = effects_by_diff[diff]
 	arr.remove_at(int(hit[0]))
 	fx_sel = -1
-	dirty = true
+	_mark_dirty()
 	_queue_draw()
 	_update_status()
 
@@ -1811,7 +2090,7 @@ func _apply_fx_controls() -> void:
 		e["strength"] = clampf(float(fx_str_spin.value), 0.05, 1.0)
 	if str(e["type"]) in ["text", "dialogue", "notify"] and fx_text_edit != null:
 		e["text"] = fx_text_edit.text
-	dirty = true
+	_mark_dirty()
 	_queue_draw()
 
 func _zoom(delta: float) -> void:
@@ -1844,7 +2123,7 @@ func add_note(t: float, lane: int, type := "tap", end := 0.0) -> bool:
 				old["end"] = snappedf(maxf(end, t + 0.12), 0.001)
 			else:
 				old.erase("end")
-			dirty = true
+			_mark_dirty()
 			_update_footer()
 			return true
 	var note := {"t": snappedf(t, 0.001), "lane": lane, "type": type}
@@ -1855,7 +2134,7 @@ func add_note(t: float, lane: int, type := "tap", end := 0.0) -> bool:
 		if is_equal_approx(float(a["t"]), float(b["t"])):
 			return int(a["lane"]) < int(b["lane"])
 		return float(a["t"]) < float(b["t"]))
-	dirty = true
+	_mark_dirty()
 	_update_footer()
 	return true
 
@@ -1864,7 +2143,7 @@ func remove_note_at(t: float, lane: int) -> bool:
 	for i in arr.size():
 		if int(arr[i]["lane"]) == lane and absf(float(arr[i]["t"]) - t) < 0.001:
 			arr.remove_at(i)
-			dirty = true
+			_mark_dirty()
 			_update_footer()
 			return true
 	return false
@@ -1892,7 +2171,7 @@ func _toggle_forbidden_at(t: float, lane: int) -> void:
 				n.erase("forbidden")
 			else:
 				n["forbidden"] = true
-			dirty = true
+			_mark_dirty()
 			_update_footer()
 			_refresh_hp_list()
 			return
@@ -1903,7 +2182,7 @@ func _toggle_forbidden_at(t: float, lane: int) -> void:
 			n["type"] = "tap"
 			n.erase("end")
 			break
-	dirty = true
+	_mark_dirty()
 	_update_footer()
 
 # ---------------- 谱面特效 ----------------
@@ -1934,7 +2213,7 @@ func _add_effect(t: float, dur := -1.0) -> int:
 	arr.append(e_new)
 	arr.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
 	fx_sel = arr.find(e_new)
-	dirty = true
+	_mark_dirty()
 	_queue_draw()
 	_update_status()
 	return fx_sel
@@ -1950,7 +2229,7 @@ func _delete_effect_near(t: float) -> bool:
 			best = i
 	if best >= 0:
 		arr.remove_at(best)
-		dirty = true
+		_mark_dirty()
 		_queue_draw()
 		_update_status()
 		return true
@@ -1986,7 +2265,7 @@ func _delete_note_near(t: float, lane: int) -> void:
 			best = i
 	if best >= 0:
 		arr.remove_at(best)
-		dirty = true
+		_mark_dirty()
 		_queue_draw()
 		_update_status()
 		_update_footer()
@@ -2003,7 +2282,7 @@ func _delete_note_at_cursor() -> void:
 			best = i
 	if best >= 0:
 		arr.remove_at(best)
-		dirty = true
+		_mark_dirty()
 		_queue_draw()
 		_update_status()
 		_update_footer()
@@ -2029,21 +2308,38 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if k.keycode == KEY_SPACE:
 		_toggle_play()
 		accept_event()
+	elif k.keycode == KEY_Z and k.ctrl_pressed and k.shift_pressed:
+		_redo()
+		accept_event()
+	elif k.keycode == KEY_Z and k.ctrl_pressed:
+		_undo()
+		accept_event()
+	elif k.keycode == KEY_Y and k.ctrl_pressed:
+		_redo()
+		accept_event()
 	elif k.keycode == KEY_S and k.ctrl_pressed:
 		_on_save_pressed()
 		accept_event()
 	elif k.keycode == KEY_A and k.ctrl_pressed:
 		_select_all_notes()
 		accept_event()
+	elif k.keycode == KEY_C and k.ctrl_pressed:
+		_copy_selected()
+		accept_event()
+	elif k.keycode == KEY_V and k.ctrl_pressed:
+		_paste_clipboard()
+		accept_event()
 	elif k.keycode >= KEY_1 and k.keycode <= KEY_4:
 		_set_tool(["tap", "hold", "catch", "forbid"][k.keycode - KEY_1])
 	elif k.keycode == KEY_DELETE or k.keycode == KEY_BACKSPACE:
-		if select_all:
+		if not sel_keys.is_empty():
+			_delete_selected()
+		elif select_all:
 			_delete_all_notes()
 		elif fx_sel >= 0 and fx_sel < (effects_by_diff[diff] as Array).size():
 			(effects_by_diff[diff] as Array).remove_at(fx_sel)
 			fx_sel = -1
-			dirty = true
+			_mark_dirty()
 			_queue_draw()
 			_update_status()
 		else:
@@ -2056,7 +2352,7 @@ func _text_focused() -> bool:
 # ---------------- 保存 / 校验 ----------------
 
 func _touch() -> void:
-	dirty = true
+	_mark_dirty()
 
 func build_manifest() -> Dictionary:
 	var bpm := maxf(float(bpm_spin.value), 20.0) if bpm_spin != null else 120.0
@@ -2211,7 +2507,7 @@ func _on_audio_selected(path: String) -> void:
 		_ensure_audio_player()
 	audio.stream = st
 	save_path = _default_save_path()
-	dirty = true
+	_mark_dirty()
 	_build_diff_buttons()
 	_update_meta_fields()
 	_queue_draw()
@@ -2229,22 +2525,22 @@ func _update_status() -> void:
 	var sel_txt := ""
 	if fx_sel >= 0 and fx_sel < fx_arr.size():
 		var e: Dictionary = fx_arr[fx_sel]
-		sel_txt = str(" · ", Loc.t("选中"), " ", _fx_label(str(e["type"])), " @ ", _fmt_time(float(e["t"])),
+		sel_txt = str(" · ", Loc.t("editor.selected"), " ", _fx_label(str(e["type"])), " @ ", _fmt_time(float(e["t"])),
 			" / ", "%.1fs" % float(e.get("duration", 0.4)))
 	status.text = str(
-		Loc.t("编辑"), " ", diff.to_upper(), " · ", Loc.t("音符"), " ", n,
-		" · ", Loc.t("特效"), " ", fx_arr.size(),
-		" · ", Loc.t("吸附"), " ", str(SNAP_OPTIONS[snap_idx][0]),
+		Loc.t("editor.editing"), " ", diff.to_upper(), " · ", Loc.t("editor.notes"), " ", n,
+		" · ", Loc.t("editor.effects"), " ", fx_arr.size(),
+		" · ", Loc.t("editor.snap"), " ", str(SNAP_OPTIONS[snap_idx][0]),
 		sel_txt,
-		" · ", Loc.t("未保存") if dirty else Loc.t("已保存"),
-		" · ", Loc.t(draft_note) if draft_note != "" else Loc.t("无草稿"),
+		" · ", Loc.t("editor.unsaved") if dirty else Loc.t("editor.saved"),
+		" · ", Loc.t(draft_note) if draft_note != "" else Loc.t("editor.no_draft"),
 	)
 	if save_label != null:
 		if save_path == "":
-			save_label.text = Loc.t("尚未保存")
+			save_label.text = Loc.t("editor.not_saved")
 			save_label.tooltip_text = ""
 		else:
-			save_label.text = Loc.t("保存到 ") + str(save_path).get_file()
+			save_label.text = Loc.t("editor.save_to") + str(save_path).get_file()
 			save_label.tooltip_text = save_path
 
 func _update_footer() -> void:
@@ -2298,7 +2594,7 @@ func _toggle_autosave() -> void:
 func _update_autosave_btn() -> void:
 	if autosave_btn == null:
 		return
-	autosave_btn.text = Loc.t("自动保存：开") if autosave_enabled else Loc.t("自动保存：关")
+	autosave_btn.text = Loc.t("editor.autosave_on") if autosave_enabled else Loc.t("editor.autosave_off")
 	autosave_btn.add_theme_color_override("font_color", UIKit.ACCENT if autosave_enabled else UIKit.DIM)
 
 ## 每帧计数：有改动且空闲时才写草稿（播放/手动输入时不写，免得卡一下）
@@ -2409,7 +2705,7 @@ func _restore_draft() -> bool:
 		snap_option.selected = snap_idx
 	if scale_slider != null and not is_equal_approx(scale_slider.value, view_scale):
 		scale_slider.value = view_scale
-	dirty = true
+	_mark_dirty()
 	_clamp_scroll()
 	_update_meta_fields()
 	_update_status()
@@ -2483,7 +2779,7 @@ func _show_picker() -> void:
 
 	for pack in Game.CHAPTER_PACKS + [Game.PACK_CUSTOM, Game.PACK_SINGLES]:
 		var items: Array = Game.songs_of_pack(str(pack))
-		UIKit.label(list, str(Loc.t(Game.pack_title(str(pack))), "  ·  ", items.size(), " ", Loc.t("首")), 12, UIKit.ACCENT)
+		UIKit.label(list, str(Loc.t(Game.pack_title(str(pack))), "  ·  ", items.size(), " ", Loc.t("editor.track_unit")), 12, UIKit.ACCENT)
 		if items.is_empty():
 			UIKit.tag(list, "（当前曲包暂无曲目）")
 			continue
@@ -2491,7 +2787,7 @@ func _show_picker() -> void:
 			var diff_n: int = ChartLoader.difficulty_list(s).size()
 			var b := UIKit.button(list, str(
 				Loc.t(str(s.get("title", "未命名"))), "    ·    ", Loc.t(str(s.get("artist", "未知"))),
-				"    ·    ", diff_n, " ", Loc.t("难度"), "    ·    ", roundi(float(s.get("duration", 0.0))), "s"),
+				"    ·    ", diff_n, " ", Loc.t("editor.difficulty"), "    ·    ", roundi(float(s.get("duration", 0.0))), "s"),
 				Vector2(0, 46), 15)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2640,7 +2936,7 @@ func _confirm_new_diffs() -> void:
 	_update_meta_fields()
 	_update_footer()
 	_queue_draw()
-	dirty = true
+	_mark_dirty()
 	_wiz_close()
 	_show_toast("难度已确定：共 %d 档，从 %s 开始绘制。" % [count, diff_names[diff]], UIKit.ACCENT)
 

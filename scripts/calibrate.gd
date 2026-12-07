@@ -1,8 +1,8 @@
 extends Control
 
-## 延时校准（简化版）
-## 一次只做一件事：听到 10 声「嘀」就跟打 10 次 → 给出建议偏移 → 采用。
-## 手动微调作为备用放在下半屏，不再用「模式 A/B」这种术语。
+## 延时校准 2.0
+## 判定偏移（音频/输入）与画面偏移（音符显示）分开保存；当前设备单独记档。
+## 判定用 10 声「嘀」跟打取中位数；画面用手动滑杆微调，不改判定。
 
 const TICK_COUNT := 10
 const TICK_INTERVAL := 0.5
@@ -29,6 +29,8 @@ var start_btn: Button
 var dots: Array = []
 var slider: HSlider
 var slider_value: Label
+var visual_slider: HSlider
+var visual_value: Label
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -46,8 +48,8 @@ func _build_header() -> void:
 	head.offset_right = -40
 	head.offset_top = 32
 	head.offset_bottom = 72
-	UIKit.label(head, "延时校准", 30, UIKit.TEXT)
-	UIKit.tag(head, "判定时刻 = 谱面时间 + 偏移", 11, UIKit.DIM)
+	UIKit.label(head, "延时校准 2.0", 30, UIKit.TEXT)
+	UIKit.tag(head, "判定与画面分开校准", 11, UIKit.DIM)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -110,9 +112,13 @@ func _build_main() -> void:
 	b_reset.pressed.connect(func() -> void:
 		suggestion = 0.0
 		Game.set_setting("offset", 0.0)
+		Game.set_setting("visual_offset", 0.0)
 		Game.set_setting("calibrated", true)
+		Game.save_device_profile()
+		slider.value = 0.0
+		visual_slider.value = 0.0
 		_update_offset_label()
-		result_label.text = "偏移已归零。"
+		result_label.text = "本设备的判定与画面偏移已归零。"
 	)
 
 	hint_label = UIKit.label(col, "按键后，此处将显示每次偏差。", 13, UIKit.DIM)
@@ -142,22 +148,40 @@ func _build_main() -> void:
 	slider.value_changed.connect(func(v: float) -> void:
 		slider_value.text = "%+d ms" % int(v)
 	)
-	var b_try := UIKit.button(row, "试听", Vector2(90, 40), 14)
-	b_try.pressed.connect(func() -> void:
-		_stop_ticks()
-		_start_ticks(TICK_COUNT, TICK_INTERVAL)
-	)
 	var b_save := UIKit.button(row, "保存", Vector2(90, 40), 14)
 	b_save.pressed.connect(func() -> void:
 		Game.set_setting("offset", float(slider.value))
+		Game.set_setting("visual_offset", float(visual_slider.value))
 		Game.set_setting("calibrated", true)
+		Game.save_device_profile()
 		_update_offset_label()
-		result_label.text = "已保存：%+d ms" % int(slider.value)
+		result_label.text = "已保存本设备：判定 %+d ms / 画面 %+d ms" % [int(slider.value), int(visual_slider.value)]
 	)
+
+	var vrow := UIKit.hbox(man_box, 12)
+	UIKit.tag(vrow, "画面偏移", 12, UIKit.DIM)
+	visual_slider = HSlider.new()
+	visual_slider.min_value = -200
+	visual_slider.max_value = 200
+	visual_slider.step = 1
+	visual_slider.value = float(Game.settings.get("visual_offset", 0.0))
+	visual_slider.custom_minimum_size = Vector2(0, 32)
+	visual_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.style_slider(visual_slider)
+	vrow.add_child(visual_slider)
+	visual_value = UIKit.label(vrow, "%+d ms" % int(visual_slider.value), 15, UIKit.TEXT)
+	visual_value.custom_minimum_size = Vector2(80, 0)
+	visual_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	visual_slider.value_changed.connect(func(v: float) -> void:
+		visual_value.text = "%+d ms" % int(v)
+	)
+	UIKit.tag(vrow, "只移动音符显示，不改判定", 11, UIKit.DIM)
 
 func _update_offset_label() -> void:
 	var off := float(Game.settings.get("offset", 0.0))
-	offset_label.text = "当前偏移  %+d ms" % int(off)
+	var vis := float(Game.settings.get("visual_offset", 0.0))
+	offset_label.text = "判定  %+d ms   ·   画面  %+d ms" % [int(off), int(vis)]
+	offset_label.text += "\n设备  %s" % Game.device_key()
 	if not bool(Game.settings.get("calibrated", false)):
 		offset_label.text += "   ·   未校准"
 
@@ -259,6 +283,7 @@ func _finish() -> void:
 func _adopt() -> void:
 	Game.set_setting("offset", suggestion)
 	Game.set_setting("calibrated", true)
+	Game.save_device_profile()
 	slider.value = suggestion
 	slider_value.text = "%+d ms" % int(suggestion)
 	_update_offset_label()

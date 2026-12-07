@@ -9,10 +9,12 @@ var volume_slider: HSlider
 var hit_slider: HSlider
 var speed_slider: HSlider
 var offset_slider: HSlider
+var visual_slider: HSlider
 var volume_value: Label
 var hit_value: Label
 var speed_value: Label
 var offset_value: Label
+var visual_value: Label
 var slant_btn: Button
 var sound_btn: Button
 var mute_btn: Button
@@ -24,6 +26,7 @@ var style_buttons := {}
 var tool_row_btn: Button
 var boss_anim_btn: Button
 var note_lite_btn: Button
+var perf_low_btn: Button
 var toast: Label
 var preview: AudioStreamPlayer
 var _modal: Control
@@ -168,6 +171,17 @@ func _build_body() -> void:
 	)
 	offset_value = _last_value
 	offset_value.text = "%+d ms" % int(offset_slider.value)
+	offset_slider.drag_ended.connect(func(_changed: bool) -> void: Game.save_device_profile())
+
+	visual_slider = _slider_row(right, "画面偏移", -200, 200, float(Game.settings.get("visual_offset", 0.0)),
+		func(v: float) -> void:
+			visual_value.text = "%+d ms" % int(v)
+			Game.set_setting("visual_offset", v)
+	)
+	visual_value = _last_value
+	visual_value.text = "%+d ms" % int(visual_slider.value)
+	visual_slider.drag_ended.connect(func(_changed: bool) -> void: Game.save_device_profile())
+	UIKit.tag(right, "画面偏移只移动音符显示，不改判定；当前设备的校准会单独记档", 11, UIKit.DIM)
 
 	var cal_row := UIKit.hbox(right, 10)
 	var b_cal := UIKit.primary_button(cal_row, "打开校准向导", Vector2(220, 46), 16)
@@ -204,6 +218,11 @@ func _build_body() -> void:
 	note_lite_btn = UIKit.button(note_row, "音符样式：方块簇", Vector2(220, 42), 14)
 	note_lite_btn.pressed.connect(func() -> void: _toggle("note_lite"))
 	UIKit.tag(note_row, "方块簇：黑底红边并带拖尾；节能长条：扁平横条（适用于低性能显卡）", 11, UIKit.DIM)
+
+	var low_row := UIKit.hbox(right, 12)
+	perf_low_btn = UIKit.button(low_row, "低配模式：关", Vector2(220, 42), 14)
+	perf_low_btn.pressed.connect(func() -> void: _toggle("perf_low"))
+	UIKit.tag(low_row, "关闭背景频谱地形、拖尾方块与后台线程，适合核显 / 老手机", 11, UIKit.DIM)
 
 	UIKit.hairline(right)
 	var mystery_row := UIKit.hbox(right, 12)
@@ -289,16 +308,19 @@ func _build_footer() -> void:
 	toast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _sync_buttons() -> void:
-	sound_btn.text = Loc.t("打击音：开" if bool(Game.settings.get("hit_sound", true)) else "打击音：关")
-	mute_btn.text = Loc.t("静音：开" if bool(Game.settings.get("muted", false)) else "静音：关")
-	slant_btn.text = Loc.t("斜轨：开" if bool(Game.settings.get("slant", true)) else "斜轨：关")
+	sound_btn.text = Loc.t("settings.hit_sound_on") if bool(Game.settings.get("hit_sound", true)) else Loc.t("settings.hit_sound_off")
+	mute_btn.text = Loc.t("settings.muted_on") if bool(Game.settings.get("muted", false)) else Loc.t("settings.muted_off")
+	slant_btn.text = Loc.t("settings.slant_on") if bool(Game.settings.get("slant", true)) else Loc.t("settings.slant_off")
 	UIKit.set_button_active(sound_btn, bool(Game.settings.get("hit_sound", true)))
 	UIKit.set_button_active(mute_btn, bool(Game.settings.get("muted", false)))
 	UIKit.set_button_active(slant_btn, bool(Game.settings.get("slant", true)))
-	boss_anim_btn.text = Loc.t("BOSS 头像：动态" if bool(Game.settings.get("boss_avatar_anim", false)) else "BOSS 头像：静态")
+	boss_anim_btn.text = Loc.t("settings.boss_anim_on") if bool(Game.settings.get("boss_avatar_anim", false)) else Loc.t("settings.boss_anim_off")
 	if note_lite_btn != null:
-		note_lite_btn.text = Loc.t("音符样式：节能长条" if bool(Game.settings.get("note_lite", false)) else "音符样式：方块簇")
+		note_lite_btn.text = Loc.t("settings.note_lite_on") if bool(Game.settings.get("note_lite", false)) else Loc.t("settings.note_lite_off")
 		UIKit.set_button_active(note_lite_btn, bool(Game.settings.get("note_lite", false)))
+	if perf_low_btn != null:
+		perf_low_btn.text = Loc.t("settings.perf_low_on") if bool(Game.settings.get("perf_low", false)) else Loc.t("settings.perf_low_off")
+		UIKit.set_button_active(perf_low_btn, bool(Game.settings.get("perf_low", false)))
 	var cur := str(Game.settings.get("sfx_style", "wood"))
 	for key in style_buttons.keys():
 		UIKit.set_button_active(style_buttons[key], key == cur)
@@ -395,8 +417,8 @@ func _show_sponsor_confirm() -> void:
 	var row := UIKit.hbox(box, 12)
 	var b_yes := UIKit.button(row, Loc.t("mystery.yes"), Vector2(0, 46), 15)
 	b_yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# “是”不往下走，原样弹回同一个问题
-	b_yes.pressed.connect(_show_sponsor_confirm)
+	# “是”返回神秘小按钮主菜单，不再原地重弹同一个问题
+	b_yes.pressed.connect(_open_mystery)
 	var b_no := UIKit.primary_button(row, Loc.t("mystery.no"), Vector2(0, 46), 15)
 	b_no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_no.pressed.connect(_show_qr)
@@ -417,7 +439,7 @@ func _show_qr() -> void:
 	if tex != null:
 		var qr := TextureRect.new()
 		qr.texture = tex
-		qr.custom_minimum_size = Vector2(280, 280)
+		qr.custom_minimum_size = Vector2(288, 288)
 		qr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		qr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		qr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

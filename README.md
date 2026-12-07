@@ -12,11 +12,11 @@
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
-![Version](https://img.shields.io/badge/Version-0.8.1-FFB000)
+![Version](https://img.shields.io/badge/Version-0.9.0-FFB000)
 
 <sub>A 4-key falling rhythm game built with Godot 4.7.2 — custom karazip packs, in-game chart editor, gacha collection, and a hidden boss.</sub>
 
-**支持开发：** [爱发电](https://afdian.com/a/kskblzdjd114)
+**赞助渠道：** [爱发电 Afdian](https://afdian.com/a/kskblzdjd114)
 
 </div>
 
@@ -24,10 +24,10 @@
 
 ## 直接下载游玩
 
-> **v0.8.1 测试版**：普通玩家不用克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.8.1-beta) 下载。
+> **v0.9.0 测试版**：普通玩家不用克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.0-beta) 下载。
 >
-> - Windows 64 位：`KarasuWorld-v0.8.1-beta-win64.zip`，解压后双击 `乌羽世界.exe`
-> - Android 64 位：`KarasuWorld-v0.8.1-beta-android.apk`，直接安装
+> - Windows 64 位：`KarasuWorld-v0.9.0-beta-win64.zip`，解压后双击 `乌羽世界.exe`
+> - Android 64 位：`KarasuWorld-v0.9.0-beta-android.apk`，直接安装
 >
 > 这是测试版，可能仍有 bug；源码和开发说明见下方。
 
@@ -35,7 +35,7 @@
 
 《乌羽世界》是一个个人独立制作的 4 键下落式音游工程。判定、谱面格式、编辑器、曲库、抽卡、收集品和隐藏关卡都在同一套 Godot 工程里完成，不依赖商业音游框架。
 
-项目目前处于 **v0.8.1 测试版**：核心玩法、三章曲库、谱面编辑器、抽卡与隐藏 Boss 已可完整游玩；部分系统仍在迭代，已知缺口列在文末。
+项目目前处于 **v0.9.0 测试版**：核心玩法、三章曲库、谱面编辑器、抽卡与隐藏 Boss 已可完整游玩；部分系统仍在迭代，已知缺口列在文末。
 
 ## 亮点
 
@@ -166,14 +166,14 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 - 存档在 `user://save.json`，包含设置、成绩、收集品与 Kcoin；删除该文件即可重置。
 - 游戏不需要账号系统即可游玩。
 
-## 支持开发
+## 赞助渠道
 
-《乌羽世界》目前由个人独立维护。如果这个工程让你觉得有点意思，愿意支持后续更新，可以在爱发电请我喝一杯：
+《乌羽世界》目前由个人独立维护。如果这个工程让你觉得有点意思，愿意支持后续更新，可以到爱发电看看：
 
 - 爱发电主页：<https://afdian.com/a/kskblzdjd114>
-- 游戏内也可以走「设置 → 神秘小按钮 → 赞助我们」扫码。
+- 游戏内也可以走「设置 → 神秘小按钮 → 支持爱发电」扫码。
 
-赞助完全自愿，不影响游戏内容、更新频率或下载权限。
+支持完全自愿，不影响游戏内容、更新频率或下载权限。
 
 ## 已知缺口 / Roadmap
 
