@@ -212,12 +212,10 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 ## Known gaps / roadmap
 
 - The game does not auto-pause when sent to the background (use `ESC`)
-- Holds are reserved in the format but still play as taps
-- The editor has undo / box-select / copy-paste / waveform; batch move and multi-select dragging are still pending
-- Kcoin has sources but no sink
+- The editor supports box-select / copy-paste / delete, but batch move and multi-select dragging are not implemented
+- Kcoin is currently spent only on gacha; no other sink yet
 - One save file at `user://save.json`; multiple slots are not supported
-- Some legacy screens still use Chinese source keys instead of stable dotted keys
-- Android and desktop builds are still maintained in parallel
+- Some legacy screens still use Chinese source strings as keys; English display is unaffected, but not all keys have migrated to dotted keys
 
 ## Release history
 
