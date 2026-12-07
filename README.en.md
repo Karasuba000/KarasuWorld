@@ -29,75 +29,6 @@ Current build: **v0.9.0 beta**. Players do not need to clone the source — down
 
 On Windows, saves live in the system user directory; replacing `exe` / `pck` keeps them. On Android, saves live in the app-private directory; updating keeps them, uninstalling clears them.
 
-## Release history
-
-> Dates follow the package build time. Versions whose original packages were not retained are noted in the entry.
-
-### 0.9.0 · 2026-12-08
-
-- **Calibration 2.0**: timing offset and visual offset are separate. Visual offset moves note rendering only; profiles are stored per `OS + output device`.
-- **Practice mode**: 0.5x / 0.75x / 1.0x from the pause menu, plus a 0.75x retry on the fail screen. Practice and playtest runs never write scores.
-- **Editor speed**: undo/redo, Shift box-select, Ctrl+C/V, Delete, and a waveform preview on the timeline.
-- **Smaller builds**: Windows now uses the official export template (`exe` 172MB → 104MB); release audio is transcoded to 128k OGG while masters stay untouched.
-- **Low-spec mode**: disables the spectrum terrain and note trails without touching judgement.
-- **Localization**: new UI uses stable dotted keys with complete zh/en tables; legacy screens keep Chinese aliases for compatibility.
-- **Support entry**: README and in-game text both name Afdian; the QR uses the uncropped original image.
-
-### 0.8.1 · 2026-12-08
-
-- In-game Chinese/English switch covering boot, song select, gameplay, results, editor, achievements, collectibles, gacha and credits. English song titles are display-only; pack IDs and saves do not change.
-- Credits add arranger `暮夜小黑cat`; the English name is unified as `KarasuWorld`.
-- Combo HUD is centred: 1–4 combos hide the number, 5+ show it, and `AUTO PLAY` sits below.
-- Settings gains the “Mystery Button”: feedback entry and the Afdian QR.
-- Fixes Chinese text left behind on some screens after switching language.
-
-### 0.8.0 · 2026-12-07
-
-- Chapter 2 “Dusk” (8 songs) and Chapter 3 “Long Night” (12 songs), 20 songs total.
-- Five English tracks are boss songs with EZ / HD / IN / EX charts; clearing the final boss of each chapter triggers the ending.
-- Three achievements: “你掉进陷阱了”, “子弹时间” and “kskbl”.
-- Two or more simultaneous presses draw a red outline on the key panel.
-- Fall speed cap raised to 3.0x; the account page gains a short bio.
-
-### 0.7.5.1 · 2026-12-06
-
-- Fixed the hidden stage “白穗 / 血日观测” being completely silent when the export contained only imported audio caches and no source files.
-- Hit sounds muted by the same cause are fixed as well.
-- `0.7.5` is the pre-fix build; `0.7.5.1` includes the audio fix. Original 0.7.2–0.7.5 packages were not retained.
-
-### 0.7.1 · 2026-12-04
-
-- The install note is identical to 0.7.0; treated as a repack / revised build with no separately listed changes.
-- Keeps the 0.7.0 account, judgement timeline, credits and built-in Chapter 1 songs.
-
-### 0.7.0 · 2026-12-04
-
-- Custom startup sound added to the intro; returning to chapter select keeps the original prompt sound.
-- New account system: opened from the top-left of song select, names up to 32 characters, local image upload for the avatar.
-- Results panel gains a judgement timeline on the right: every hit / Good / Miss by time, with avatar and ID above it.
-- New credits: viewable any time from Settings; after the first Black Wings clear, the results screen automatically continues into the clear card and STAFF ROLL.
-- All five Chapter 1 songs, including the Black Wings boss, are built into the package and no longer depend on an external folder.
-- Account data lives separately in `user://account.json`; the telemetry interface is present but disabled by default.
-
-### 0.6.6 · 2026-12-04
-
-- Boot flow now plays on every launch: Furrinist logo → photosensitivity warning → chapter select.
-- Added a boot splash and the `boot_user_start` sound; the old title scene is replaced by the boot flow.
-
-### 0.6.5 · 2026-12-04
-
-- Package size drops from about 184.7MB to 92.7MB.
-- Adds Frost and Black Mountain covers; the song pack list is adjusted.
-
-### 0.6.4 · 2026-12-03
-
-- Maintenance update; the resource list is basically unchanged from 0.6.3, and no detailed fix note was retained.
-
-### 0.6.3 · 2026-12-02
-
-- Earliest 0.6 package retained locally. By this build it already had a first-launch boot flow, tutorial, achievements, calibration, collectibles, settings, results, the chart editor and `karazip` loading.
-- 0.6.0–0.6.2 packages were not found and are not listed.
-
 ## What this is
 
 KarasuWorld is a 4-key falling rhythm game with its own judgement, chart format, editor, song library, gacha, collectibles and hidden stage. It runs on stock Godot 4.7.2 and does not depend on a commercial rhythm-game framework or an external account service.
@@ -287,6 +218,75 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 - One save file at `user://save.json`; multiple slots are not supported
 - Some legacy screens still use Chinese source keys instead of stable dotted keys
 - Android and desktop builds are still maintained in parallel
+
+## Release history
+
+> Dates follow the package build time. Old versions are recorded here but their installers are not published; versions whose original packages were not retained are noted in the entry.
+
+### 0.9.0 · 2026-12-08
+
+- **Calibration 2.0**: timing offset and visual offset are separate. Visual offset moves note rendering only; profiles are stored per `OS + output device`.
+- **Practice mode**: 0.5x / 0.75x / 1.0x from the pause menu, plus a 0.75x retry on the fail screen. Practice and playtest runs never write scores.
+- **Editor speed**: undo/redo, Shift box-select, Ctrl+C/V, Delete, and a waveform preview on the timeline.
+- **Smaller builds**: Windows now uses the official export template (`exe` 172MB → 104MB); release audio is transcoded to 128k OGG while masters stay untouched.
+- **Low-spec mode**: disables the spectrum terrain and note trails without touching judgement.
+- **Localization**: new UI uses stable dotted keys with complete zh/en tables; legacy screens keep Chinese aliases for compatibility.
+- **Support entry**: README and in-game text both name Afdian; the QR uses the uncropped original image.
+
+### 0.8.1 · 2026-12-08
+
+- In-game Chinese/English switch covering boot, song select, gameplay, results, editor, achievements, collectibles, gacha and credits. English song titles are display-only; pack IDs and saves do not change.
+- Credits add arranger `暮夜小黑cat`; the English name is unified as `KarasuWorld`.
+- Combo HUD is centred: 1–4 combos hide the number, 5+ show it, and `AUTO PLAY` sits below.
+- Settings gains the “Mystery Button”: feedback entry and the Afdian QR.
+- Fixes Chinese text left behind on some screens after switching language.
+
+### 0.8.0 · 2026-12-07
+
+- Chapter 2 “Dusk” (8 songs) and Chapter 3 “Long Night” (12 songs), 20 songs total.
+- Five English tracks are boss songs with EZ / HD / IN / EX charts; clearing the final boss of each chapter triggers the ending.
+- Three achievements: “你掉进陷阱了”, “子弹时间” and “kskbl”.
+- Two or more simultaneous presses draw a red outline on the key panel.
+- Fall speed cap raised to 3.0x; the account page gains a short bio.
+
+### 0.7.5.1 · 2026-12-06
+
+- Fixed the hidden stage “白穗 / 血日观测” being completely silent when the export contained only imported audio caches and no source files.
+- Hit sounds muted by the same cause are fixed as well.
+- `0.7.5` is the pre-fix build; `0.7.5.1` includes the audio fix. Original 0.7.2–0.7.5 packages were not retained.
+
+### 0.7.1 · 2026-12-04
+
+- The install note is identical to 0.7.0; treated as a repack / revised build with no separately listed changes.
+- Keeps the 0.7.0 account, judgement timeline, credits and built-in Chapter 1 songs.
+
+### 0.7.0 · 2026-12-04
+
+- Custom startup sound added to the intro; returning to chapter select keeps the original prompt sound.
+- New account system: opened from the top-left of song select, names up to 32 characters, local image upload for the avatar.
+- Results panel gains a judgement timeline on the right: every hit / Good / Miss by time, with avatar and ID above it.
+- New credits: viewable any time from Settings; after the first Black Wings clear, the results screen automatically continues into the clear card and STAFF ROLL.
+- All five Chapter 1 songs, including the Black Wings boss, are built into the package and no longer depend on an external folder.
+- Account data lives separately in `user://account.json`; the telemetry interface is present but disabled by default.
+
+### 0.6.6 · 2026-12-04
+
+- Boot flow now plays on every launch: Furrinist logo → photosensitivity warning → chapter select.
+- Added a boot splash and the `boot_user_start` sound; the old title scene is replaced by the boot flow.
+
+### 0.6.5 · 2026-12-04
+
+- Package size drops from about 184.7MB to 92.7MB.
+- Adds Frost and Black Mountain covers; the song pack list is adjusted.
+
+### 0.6.4 · 2026-12-03
+
+- Maintenance update; the resource list is basically unchanged from 0.6.3, and no detailed fix note was retained.
+
+### 0.6.3 · 2026-12-02
+
+- Earliest 0.6 package retained locally. By this build it already had a first-launch boot flow, tutorial, achievements, calibration, collectibles, settings, results, the chart editor and `karazip` loading.
+- 0.6.0–0.6.2 packages were not found and are not listed.
 
 ## Credits
 
