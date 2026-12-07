@@ -3,6 +3,7 @@ extends Control
 ## 设置：音频 / 游玩 / 偏移校准入口（校准从主界面移到这里）
 
 const AchLib := preload("res://scripts/ach.gd")
+const QR_PATH := "res://assets/ui/afdian_qr.png"
 
 var volume_slider: HSlider
 var hit_slider: HSlider
@@ -25,6 +26,7 @@ var boss_anim_btn: Button
 var note_lite_btn: Button
 var toast: Label
 var preview: AudioStreamPlayer
+var _modal: Control
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -194,6 +196,12 @@ func _build_body() -> void:
 	note_lite_btn.pressed.connect(func() -> void: _toggle("note_lite"))
 	UIKit.tag(note_row, "方块簇：黑底红边并带拖尾；节能长条：扁平横条（适用于低性能显卡）", 11, UIKit.DIM)
 
+	UIKit.hairline(right)
+	var mystery_row := UIKit.hbox(right, 12)
+	var b_mystery := UIKit.button(mystery_row, Loc.t("mystery.title"), Vector2(210, 46), 15)
+	b_mystery.pressed.connect(_open_mystery)
+	UIKit.tag(mystery_row, Loc.t("mystery.hint"), 11, UIKit.DIM)
+
 func _panel(parent: Node, title: String) -> VBoxContainer:
 	var p := UIKit.panel(parent)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -306,11 +314,116 @@ func _play_preview() -> void:
 		preview.volume_db = linear_to_db(maxf(float(Game.settings.get("hit_volume", 0.7)) * float(Game.settings.get("volume", 0.8)), 0.0001))
 		preview.play()
 
+## ---------- 神秘小按钮 ----------
+
+func _clear_modal() -> void:
+	if _modal != null and is_instance_valid(_modal):
+		_modal.queue_free()
+	_modal = null
+
+func _modal_box(width := 560.0) -> VBoxContainer:
+	_clear_modal()
+	_modal = Control.new()
+	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_modal)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.78)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modal.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal.add_child(center)
+
+	var panel := UIKit.panel(center)
+	panel.custom_minimum_size = Vector2(width, 0)
+	var box := UIKit.vbox(panel, 14)
+	return box
+
+func _open_mystery() -> void:
+	var box := _modal_box()
+	UIKit.tag(box, Loc.t("mystery.tag"), 11, UIKit.ACCENT)
+	UIKit.label(box, Loc.t("mystery.title"), 26, UIKit.TEXT)
+	UIKit.hairline(box)
+	UIKit.tag(box, Loc.t("mystery.hint"), 12, UIKit.DIM)
+
+	var b_feedback := UIKit.button(box, Loc.t("mystery.feedback"), Vector2(0, 46), 15)
+	b_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_feedback.pressed.connect(func() -> void: _show_message(Loc.t("mystery.feedback_todo")))
+
+	var b_sponsor := UIKit.primary_button(box, Loc.t("mystery.sponsor"), Vector2(0, 46), 15)
+	b_sponsor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_sponsor.pressed.connect(_show_sponsor_confirm)
+
+	var b_close := UIKit.button(box, Loc.t("mystery.close"), Vector2(0, 40), 14)
+	b_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_close.pressed.connect(_clear_modal)
+
+func _show_message(text: String) -> void:
+	var box := _modal_box()
+	UIKit.label(box, text, 20, UIKit.TEXT)
+	UIKit.hairline(box)
+	var b_ok := UIKit.primary_button(box, Loc.t("mystery.ok"), Vector2(0, 44), 15)
+	b_ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_ok.pressed.connect(_open_mystery)
+
+func _show_sponsor_confirm() -> void:
+	var box := _modal_box()
+	UIKit.tag(box, Loc.t("mystery.tag"), 11, UIKit.ACCENT)
+	UIKit.label(box, Loc.t("mystery.sponsor_confirm"), 24, UIKit.TEXT)
+	UIKit.hairline(box)
+
+	var row := UIKit.hbox(box, 12)
+	var b_yes := UIKit.button(row, Loc.t("mystery.yes"), Vector2(0, 46), 15)
+	b_yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# “是”不往下走，原样弹回同一个问题
+	b_yes.pressed.connect(_show_sponsor_confirm)
+	var b_no := UIKit.primary_button(row, Loc.t("mystery.no"), Vector2(0, 46), 15)
+	b_no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_no.pressed.connect(_show_qr)
+
+func _show_qr() -> void:
+	var box := _modal_box(600.0)
+	UIKit.tag(box, Loc.t("mystery.tag"), 11, UIKit.ACCENT)
+	UIKit.label(box, Loc.t("mystery.qr_title"), 26, UIKit.TEXT)
+	UIKit.hairline(box)
+
+	var tex: Texture2D = null
+	if ResourceLoader.exists(QR_PATH):
+		tex = load(QR_PATH)
+	if tex == null:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(QR_PATH))
+		if img != null:
+			tex = ImageTexture.create_from_image(img)
+	if tex != null:
+		var qr := TextureRect.new()
+		qr.texture = tex
+		qr.custom_minimum_size = Vector2(280, 280)
+		qr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		qr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		qr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		qr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(qr)
+	else:
+		UIKit.tag(box, Loc.t("mystery.qr_missing"), 12, UIKit.DANGER)
+
+	UIKit.tag(box, Loc.t("mystery.qr_hint"), 12, UIKit.DIM)
+	var b_close := UIKit.button(box, Loc.t("mystery.close"), Vector2(0, 40), 14)
+	b_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_close.pressed.connect(_clear_modal)
+
 ## 返回来源：从章节地图进来就回地图，从选曲进来就回选曲
 func _on_back() -> void:
 	Game.goto_scene(Game.go_back_scene())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_on_back()
+		if _modal != null and is_instance_valid(_modal):
+			_clear_modal()
+		else:
+			_on_back()
 		accept_event()

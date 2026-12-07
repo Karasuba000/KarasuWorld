@@ -1,0 +1,34 @@
+{
+  "zh": {
+    "mystery.title": "神秘小按钮",
+    "mystery.tag": "SECRET / ？？？",
+    "mystery.hint": "别乱按。真的。",
+    "mystery.feedback": "反馈",
+    "mystery.sponsor": "赞助我们",
+    "mystery.feedback_todo": "这个功能还没做，以后再说吧。",
+    "mystery.sponsor_confirm": "你这家伙，是不是点错了？",
+    "mystery.yes": "是",
+    "mystery.no": "否",
+    "mystery.qr_title": "赞助我们",
+    "mystery.qr_hint": "扫码支持《乌羽世界》。\n谢谢你愿意看到这里。",
+    "mystery.qr_missing": "二维码图片缺失。",
+    "mystery.close": "关闭",
+    "mystery.ok": "好的"
+  },
+  "en": {
+    "mystery.title": "Mystery Button",
+    "mystery.tag": "SECRET / ???",
+    "mystery.hint": "Do not press it. Seriously.",
+    "mystery.feedback": "Feedback",
+    "mystery.sponsor": "Support Us",
+    "mystery.feedback_todo": "This feature is not ready yet. Maybe later.",
+    "mystery.sponsor_confirm": "You absolutely sure you didn't misclick?",
+    "mystery.yes": "Yes",
+    "mystery.no": "No",
+    "mystery.qr_title": "Support Us",
+    "mystery.qr_hint": "Scan to support Karasu World.\nThanks for making it this far.",
+    "mystery.qr_missing": "QR image is missing.",
+    "mystery.close": "Close",
+    "mystery.ok": "OK"
+  }
+}

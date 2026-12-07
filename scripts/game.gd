@@ -65,6 +65,7 @@ const DEFAULT_SETTINGS := {
 	"editor_autosave": true,  # 谱面编辑器：自动保存草稿（关掉只认手动保存）
 	"boss_avatar_anim": false,  # 白穗关头像：false=预渲染静态图（省性能），true=每帧重绘方块
 	"note_lite": false,   # 音符样式：false=方块簇（带拖尾），true=节能长条（弱显卡用）
+	"language": "zh",     # 界面语言：zh / en（目前仅覆盖新界面）
 }
 
 var settings := DEFAULT_SETTINGS.duplicate(true)

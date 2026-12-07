@@ -17,6 +17,7 @@ config/icon="res://assets/icon.png"
 [autoload]
 
 Game="*res://scripts/game.gd"
+Loc="*res://scripts/loc.gd"
 AchToast="*res://scripts/ach_toast.gd"
 Telemetry="*res://scripts/telemetry.gd"
 
