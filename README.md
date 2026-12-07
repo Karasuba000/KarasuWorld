@@ -131,6 +131,8 @@ godot --headless --path . --script res://tests/smoke_run.gd
 python tools/karazip.py validate <包路径>
 ```
 
+发布前的完整检查记录见 [`docs/GitHub发布检查.md`](docs/GitHub发布检查.md)。
+
 ## 构建与导出
 
 仓库不包含本机的导出预设和签名材料。首次导出前：
