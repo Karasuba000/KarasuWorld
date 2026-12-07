@@ -29,7 +29,9 @@ Current build: **v0.9.0 beta**. Players do not need to clone the source — down
 
 On Windows, saves live in the system user directory; replacing `exe` / `pck` keeps them. On Android, saves live in the app-private directory; updating keeps them, uninstalling clears them.
 
-## What's new in 0.9.0
+## Release history
+
+### 0.9.0 · 2026-12-08
 
 - **Calibration 2.0**: timing offset and visual offset are separate. Visual offset moves note rendering only; profiles are stored per `OS + output device`.
 - **Practice mode**: 0.5x / 0.75x / 1.0x from the pause menu, plus a 0.75x retry on the fail screen. Practice and playtest runs never write scores.
@@ -38,6 +40,26 @@ On Windows, saves live in the system user directory; replacing `exe` / `pck` kee
 - **Low-spec mode**: disables the spectrum terrain and note trails without touching judgement.
 - **Localization**: new UI uses stable dotted keys with complete zh/en tables; legacy screens keep Chinese aliases for compatibility.
 - **Support entry**: README and in-game text both name Afdian; the QR uses the uncropped original image.
+
+### 0.8.1 · 2026-12-08
+
+- In-game Chinese/English switch covering boot, song select, gameplay, results, editor, achievements, collectibles, gacha and credits. English song titles are display-only; pack IDs and saves do not change.
+- Credits add arranger `暮夜小黑cat`; the English name is unified as `KarasuWorld`.
+- Combo HUD is centred: 1–4 combos hide the number, 5+ show it, and `AUTO PLAY` sits below.
+- Settings gains the “Mystery Button”: feedback entry and the Afdian QR.
+- Fixes Chinese text left behind on some screens after switching language.
+
+### 0.8.0 · 2026-12-08
+
+- Chapter 2 “Dusk” (8 songs) and Chapter 3 “Long Night” (12 songs), 20 songs total.
+- Five English tracks are boss songs with EZ / HD / IN / EX charts; clearing the final boss of each chapter triggers the ending.
+- Three achievements: “你掉进陷阱了”, “子弹时间” and “kskbl”.
+- Two or more simultaneous presses draw a red outline on the key panel.
+- Fall speed cap raised to 3.0x; the account page gains a short bio.
+
+### Before 0.8.0
+
+Early internal builds were not tagged and no verifiable release archives remain, so no version numbers are invented here. The current project and the 0.8.0 README confirm these were already in place before 0.8.0: judgement v3, `karazip` packs, song import, the chart editor, gacha with a 50-pull pity, the triangular chapter map, the hidden boss, the ending sequence and the headless smoke test.
 
 ## What this is
 
