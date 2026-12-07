@@ -13,7 +13,9 @@
     "mystery.qr_hint": "扫码支持《乌羽世界》。\n谢谢你愿意看到这里。",
     "mystery.qr_missing": "二维码图片缺失。",
     "mystery.close": "关闭",
-    "mystery.ok": "好的"
+    "mystery.ok": "好的",
+    "hud.combo": "COMBO",
+    "hud.auto_play": "AUTO PLAY"
   },
   "en": {
     "mystery.title": "Mystery Button",
@@ -29,6 +31,8 @@
     "mystery.qr_hint": "Scan to support Karasu World.\nThanks for making it this far.",
     "mystery.qr_missing": "QR image is missing.",
     "mystery.close": "Close",
-    "mystery.ok": "OK"
+    "mystery.ok": "OK",
+    "hud.combo": "COMBO",
+    "hud.auto_play": "AUTO PLAY"
   }
 }

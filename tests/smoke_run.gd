@@ -191,6 +191,30 @@ func _run() -> void:
 		var play1 = load("res://scenes/play.tscn").instantiate()
 		root.add_child(play1)
 		_check("play 目录曲目实例化", play1.get_script() != null and (play1.get("notes") as Array).size() > 0)
+		var hc := play1.get("hud_combo") as Label
+		var hcl := play1.get("hud_combo_label") as Label
+		var ha := play1.get("hud_auto_label") as Label
+		_check("HUD 连击节点存在", hc != null and hcl != null and ha != null)
+		if hc != null and hcl != null and ha != null:
+			play1.set("combo", 4)
+			play1.call("_refresh_hud")
+			_check("HUD 连击 4 不显示数字", absf(hc.modulate.a) < 0.01)
+			_check("HUD 连击 4 不显示 COMBO", absf(hcl.modulate.a) < 0.01)
+			play1.set("combo", 5)
+			play1.call("_refresh_hud")
+			_check("HUD 连击 5 显示数字", hc.text == "5" and absf(hc.modulate.a - 1.0) < 0.01)
+			_check("HUD 连击 5 显示 COMBO", hcl.text == "COMBO" and absf(hcl.modulate.a - 1.0) < 0.01)
+			_check("HUD 数字字号最大", hc.get_theme_font_size("font_size") > hcl.get_theme_font_size("font_size"))
+			_check("HUD 数字在 COMBO 上方", hc.get_index() < hcl.get_index())
+			_check("HUD COMBO 在 AUTO PLAY 上方", hcl.get_index() < ha.get_index())
+			var cb := hc.get_parent() as Control
+			_check("HUD 连击块水平居中",
+				cb != null and is_zero_approx(cb.anchor_left) and is_equal_approx(cb.anchor_right, 1.0)
+				and is_zero_approx(cb.offset_left) and is_zero_approx(cb.offset_right)
+				and hc.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER)
+			play1.set("autoplay", true)
+			play1.call("_refresh_hud")
+			_check("HUD 自动游玩显示 AUTO PLAY", ha.visible)
 		play1.queue_free()
 
 	if not zsong.is_empty():

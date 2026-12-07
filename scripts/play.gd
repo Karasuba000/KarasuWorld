@@ -268,6 +268,8 @@ var stage: Control
 var bg_terrain: SpectrumTerrain
 var hud_score: Label
 var hud_combo: Label
+var hud_combo_label: Label
+var hud_auto_label: Label
 var hud_acc: Label
 var mute_btn: Button
 var pause_btn: Button
@@ -572,7 +574,6 @@ func _build_hud() -> void:
 	top.add_child(spacer)
 
 	var mid := UIKit.vbox(top, 0)
-	hud_combo = UIKit.label(mid, "", 28, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	hud_acc = UIKit.label(mid, "", 12, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var spacer2 := Control.new()
@@ -595,6 +596,29 @@ func _build_hud() -> void:
 	top_line.offset_bottom = 71
 	top_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top_line)
+
+	# COMBO 独立成块，固定在屏幕正上方偏下；不跟顶栏左右两边的宽度抢位置
+	var combo_box := UIKit.vbox(self, -6)
+	combo_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	combo_box.offset_left = 0
+	combo_box.offset_right = 0
+	combo_box.offset_top = 92
+	combo_box.offset_bottom = 224
+	combo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_combo = UIKit.label(combo_box, "", 76, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	hud_combo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud_combo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_combo_label = UIKit.label(combo_box, Loc.t("hud.combo"), 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	hud_combo_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud_combo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_auto_label = UIKit.label(combo_box, Loc.t("hud.auto_play"), 11, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	hud_auto_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud_auto_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 初始状态：还没产生连击，数字与 COMBO 都不显示；AUTO PLAY 按当前模式
+	hud_combo.text = "0"
+	hud_combo.modulate.a = 0.0
+	hud_combo_label.modulate.a = 0.0
+	hud_auto_label.visible = autoplay
 
 func _mute_text() -> String:
 	return "已静音" if bool(Game.settings.get("muted", false)) else "静音"
@@ -2039,8 +2063,17 @@ func _force_miss_rest() -> void:
 func _refresh_hud() -> void:
 	if hud_score != null:
 		hud_score.text = str(score)
+	# 连击 1–4 不显示，从第 5 连开始出现；用透明度隐藏，保留占位高度，
+	# 否则 AUTO PLAY 会在连击出现/断开时上下跳。
+	var show_combo := combo >= 5
 	if hud_combo != null:
-		hud_combo.text = str(combo, " COMBO") if combo > 1 else ""
+		hud_combo.text = str(combo) if show_combo else "0"
+		hud_combo.modulate.a = 1.0 if show_combo else 0.0
+	if hud_combo_label != null:
+		hud_combo_label.text = Loc.t("hud.combo")
+		hud_combo_label.modulate.a = 1.0 if show_combo else 0.0
+	if hud_auto_label != null:
+		hud_auto_label.visible = autoplay
 	if hud_acc != null:
 		var total := _resolved()
 		var acc := Judge.accuracy(int(counts["perfect"]), int(counts["good"]), total)
