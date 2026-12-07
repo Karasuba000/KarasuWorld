@@ -1,0 +1,868 @@
+===== account.gd =====
+46: var back := UIKit.button(top, "← 返回选歌", Vector2(126, 38), 14)
+48: UIKit.label(top, "账号", 28, UIKit.TEXT)
+81: avatar_initial = UIKit.label(avatar_frame, "旅", 54, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+89: avatar_button.tooltip_text = "选择图片作为头像"
+101: var upload := UIKit.button(left, "上传头像", Vector2(220, 44), 15)
+103: UIKit.label(left, "建议使用正方形图片，系统将自动裁切并保存至本机。", 11, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+109: UIKit.label(right, "名称", 13, UIKit.DIM)
+114: name_edit.placeholder_text = "输入名称"
+139: UIKit.label(bio_head, "简介", 13, UIKit.DIM)
+148: bio_edit.placeholder_text = "填写简介（最多 80 字）"
+168: UIKit.label(right, "简介仅保存在本机账号文件中，不会联网同步。", 11, Color(UIKit.DIM, 0.9))
+170: UIKit.label(right, "玩家 ID 在首次启动时生成，并与名称一同显示在结算时间轴上方。", 12, Color(UIKit.DIM, 0.9))
+172: UIKit.label(right, "账号仅保存在本机 user://account.json，清空存档或更换游戏版本不会影响该文件。", 12, UIKit.DIM)
+173: UIKit.label(right, "名称上限为 32 个字符；头像将裁切为正方形并保存至 user://account/avatar.png。", 12, UIKit.DIM)
+180: var save := UIKit.primary_button(buttons, "保存账号", Vector2(190, 48), 17)
+182: var back2 := UIKit.button(buttons, "返回选歌", Vector2(150, 48), 15)
+191: file_dialog.add_filter("*.png,*.jpg,*.jpeg,*.webp", "图片")
+192: file_dialog.title = "选择头像图片"
+229: _show_toast("头像已更新")
+231: _show_toast("无法读取该图片，请改用 PNG / JPG / WebP 格式。")
+247: _show_toast("账号已保存")
+===== ach_toast.gd =====
+94: tg.text = "　未知记录" if hidden else "%s　·　%s" % [str(data.get("tag", "")), AchLib.rarity_cn(rar)]
+===== ach.gd =====
+12: "first_beat": {"name": "接入", "tag": "FIRST CONTACT", "r": 0, "hidden": false},
+13: "first_clear": {"name": "羽化", "tag": "FIRST CLEAR", "r": 0, "hidden": false},
+14: "fc": {"name": "第一次真正对准", "tag": "FULL COMBO", "r": 1, "hidden": false},
+15: "chapter_collector": {"name": "残响收集者", "tag": "CHAPTER I", "r": 1, "hidden": false},
+16: "one_song_all": {"name": "单曲全档", "tag": "ONE SONG, ALL KEYS", "r": 1, "hidden": false},
+17: "all_clear": {"name": "乌羽全集", "tag": "ALL CLEAR", "r": 3, "hidden": false},
+18: "ap": {"name": "零误差", "tag": "ALL PERFECT", "r": 2, "hidden": false},
+19: "nomiss": {"name": "无声之羽", "tag": "ZERO MISS", "r": 1, "hidden": false},
+20: "good0": {"name": "每一片都接住", "tag": "NO GOOD, NO MISS", "r": 2, "hidden": false},
+21: "hold": {"name": "不断的手", "tag": "HOLD THE LINE", "r": 1, "hidden": false},
+22: "ap_twice": {"name": "不靠运气", "tag": "TWICE IN A ROW", "r": 2, "hidden": false},
+23: "pb_three": {"name": "三次之后", "tag": "NEW RECORD x3", "r": 0, "hidden": false},
+24: "one_song_ap": {"name": "全档 AP", "tag": "FOUR KEYS AP", "r": 2, "hidden": false},
+25: "ms8": {"name": "毫秒之下", "tag": "UNDER 8 MS", "r": 3, "hidden": false},
+26: "hard_clear": {"name": "逆羽", "tag": "HARD CLEAR", "r": 0, "hidden": false},
+27: "ex_clear": {"name": "断羽", "tag": "EXPERT CLEAR", "r": 1, "hidden": false},
+28: "ex_fc": {"name": "在断口上站立", "tag": "EXPERT FC", "r": 2, "hidden": false},
+29: "ex_ap": {"name": "不可再现", "tag": "EXPERT AP", "r": 3, "hidden": false},
+30: "two_hands": {"name": "两副手", "tag": "BOTH HANDS", "r": 2, "hidden": false},
+31: "boot_watch": {"name": "让它跑完", "tag": "LET IT BOOT", "r": 1, "hidden": false},
+32: "calib": {"name": "校准", "tag": "CALIBRATED", "r": 0, "hidden": false},
+33: "midnight": {"name": "凌晨的判定线", "tag": "03:00 AM", "r": 1, "hidden": false},
+34: "three_day": {"name": "三日不辍", "tag": "THREE DAYS", "r": 2, "hidden": false},
+35: "muted_ap": {"name": "静音之外", "tag": "SILENT AP", "r": 2, "hidden": false},
+36: "clean": {"name": "不借外力", "tag": "NO ASSIST", "r": 3, "hidden": false},
+37: "idle": {"name": "多余的一个人", "tag": "STILL HERE", "r": 0, "hidden": true},
+38: "boot_key": {"name": "它没有重启", "tag": "DON'T TOUCH", "r": 2, "hidden": true},
+39: "echo": {"name": "回声", "tag": "ECHO", "r": 0, "hidden": true},
+40: "empty_chart": {"name": "空谱面", "tag": "EMPTY CHART", "r": 1, "hidden": true},
+41: "daylight": {"name": "白昼的乌羽", "tag": "DAYLIGHT", "r": 1, "hidden": true},
+42: "last_train": {"name": "末班", "tag": "LAST TRAIN", "r": 2, "hidden": true},
+43: "all_ap": {"name": "乌羽之冠", "tag": "ALL AP", "r": 3, "hidden": false},
+44: "cycle": {"name": "回环", "tag": "TEN RUNS", "r": 0, "hidden": false},
+45: "day10": {"name": "不眠", "tag": "TEN A DAY", "r": 1, "hidden": false},
+46: "speed_run": {"name": "加速", "tag": "OVERCLOCK", "r": 0, "hidden": false},
+47: "trap_in": {"name": "你掉进陷阱了", "tag": "IN · F RANK", "r": 1, "hidden": false},
+48: "bullet_time": {"name": "子弹时间", "tag": "0.5x · NEW BEST", "r": 2, "hidden": false},
+80: 4: return "炫彩"
+81: 3: return "红"
+82: 2: return "黄"
+83: 1: return "紫"
+84: return "蓝"
+===== achievements.gd =====
+30: UIKit.label(head, "成就", 30, UIKit.TEXT)
+37: for item in [["all", "全部"], ["got", "已解锁"], ["locked", "未解锁"]]:
+47: var b_back := UIKit.button(head, "返回", Vector2(96, 38), 14)
+79: toast = UIKit.tag(self, "已解锁的成就会在曲目结算时提示；此处仅用于查看存档记录。", 11, UIKit.DIM)
+107: count_lbl.text = "已解锁 %d / %d" % [got.size(), total]
+118: UIKit.label(grid, "暂无成就记录。", 16, UIKit.DIM)
+187: UIKit.tag(box, "未解锁", 11, Color(UIKit.DIM, 0.8))
+===== boot.gd =====
+219: UIKit.tag(top, "乌羽世界", 13, UIKit.TEXT)
+220: UIKit.tag(top, "4K 下落音游", 11, UIKit.DIM)
+226: UIKit.tag(top, "尚未校准 · 请先前往「设置」完成校准", 11, UIKit.GOLD)
+291: var b_set := UIKit.button(bottom, "设置", Vector2(92, 32), 13)
+293: var b_tut := UIKit.button(bottom, "新手教程", Vector2(104, 32), 13)
+294: b_tut.tooltip_text = "四键入门独立练习关，不计成绩。"
+296: var b_ach := UIKit.button(bottom, "成就", Vector2(76, 32), 13)
+297: b_ach.tooltip_text = "查看已解锁的成就"
+299: var b_col := UIKit.button(bottom, "收集品", Vector2(88, 32), 13)
+300: b_col.tooltip_text = "《龙陨》档案：阅读已收录条目可领取 Kcoin。"
+303: var b_ed := UIKit.button(bottom, "谱面编辑器", Vector2(112, 32), 13)
+310: UIKit.tag(bottom, "拖动平移 · 滚轮 / 双指缩放", 11, UIKit.DIM)
+312: b_out.tooltip_text = "缩小网格"
+315: b_in.tooltip_text = "放大网格"
+317: var b_home := UIKit.button(bottom, "居中", Vector2(58, 32), 12)
+318: b_home.tooltip_text = "将第一章移至屏幕中央，并恢复默认大小"
+508: _toast("已回到屏幕中央，大小已恢复默认。")
+589: _text_at(ctr + Vector2(0, -edge * 0.30), "第 一 章", f1, UIKit.TEXT, true)
+590: _text_at(ctr + Vector2(0, -edge * 0.06), "残 响", f2, UIKit.ACCENT, false)
+591: _text_at(ctr + Vector2(0, edge * 0.22), "点 击 进 入 游 戏", f2 * 0.95, UIKit.ACCENT if hot else Color(UIKit.ACCENT, 0.75), false)
+592: _text_at(ctr + Vector2(0, edge * 0.44), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER).size(), f2 * 0.82, UIKit.DIM, false)
+596: _text_at(ctr + Vector2(0, -edge * 0.28), "第 二 章", g1, UIKit.TEXT, true)
+597: _text_at(ctr + Vector2(0, -edge * 0.06), "薄 暮", g2, UIKit.ACCENT, false)
+598: _text_at(ctr + Vector2(0, edge * 0.20), "点 击 进 入", g2 * 0.95, UIKit.ACCENT if hot else Color(UIKit.ACCENT, 0.75), false)
+599: _text_at(ctr + Vector2(0, edge * 0.40), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER2).size(), g2 * 0.82, UIKit.DIM, false)
+603: _text_at(ctr + Vector2(0, -edge * 0.28), "第 三 章", h1, UIKit.TEXT, true)
+604: _text_at(ctr + Vector2(0, -edge * 0.06), "长 夜", h2, UIKit.ACCENT, false)
+605: _text_at(ctr + Vector2(0, edge * 0.20), "点 击 进 入", h2 * 0.95, UIKit.ACCENT if hot else Color(UIKit.ACCENT, 0.75), false)
+606: _text_at(ctr + Vector2(0, edge * 0.40), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER3).size(), h2 * 0.82, UIKit.DIM, false)
+610: _text_at(ctr + Vector2(0, -edge * 0.10), "单曲精选集", f1, UIKit.TEXT, true)
+611: _text_at(ctr + Vector2(0, edge * 0.16), "试运营 · %d 首" % Game.songs_of_pack(Game.PACK_SINGLES).size(), f2, UIKit.ACCENT, false)
+615: _text_at(ctr + Vector2(0, -edge * 0.10), "谱面编辑器", fc1, UIKit.TEXT if hot else Color(UIKit.TEXT, 0.86), true)
+616: _text_at(ctr + Vector2(0, edge * 0.16), "编谱 · 导入", fc2, Color(UIKit.ACCENT, 0.72), false)
+716: _toast("本章尚未开放，请先游玩第一章。")
+720: return "开机演示：%s" % ("每次进入" if on else "仅首次启动")
+730: _toast("演示模式已开启")
+732: _toast("演示模式已关闭")
+754: UIKit.label(box, "本机诊断", 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+755: UIKit.tag(box, "不联网 · 不上传 · 仅本机", 10, UIKit.DIM)
+764: dev_kc_btn.tooltip_text = "每次点击向存档增加 10,000 Kcoin，用于抽卡测试。"
+766: var b_perfect := UIKit.button(box, "一键满分（写入全部曲目）", Vector2(300, 40), 14)
+768: dev_clear_btn = UIKit.button(box, "清空存档", Vector2(300, 40), 14)
+770: var b_log := UIKit.button(box, "导出错误日志", Vector2(300, 40), 14)
+772: var b_close := UIKit.button(box, "关闭", Vector2(300, 36), 13)
+786: dev_demo_btn.text = "开机演示：%s" % ("每次进入" if int(_boot_flag_read().get("demo", 0)) == 1 else "仅首次启动")
+788: dev_auto_btn.text = "全自动游玩：%s" % ("开" if Game.autoplay_on() else "关")
+790: dev_boss_btn.text = "解锁魔王曲：%s" % ("已解锁" if Game.dev_boss_unlocked() else "未解锁")
+792: dev_kc_btn.text = "增加 Kcoin +%d（当前 %d）" % [DEV_KC_GRANT, Game.kcoin]
+794: dev_clear_btn.text = "清空存档"
+796: dev_status.text = "成绩 %d 条 · 曲库 %d 首" % [Game.scores.size(), Game.songs.size()]
+810: dev_status.text = "全自动游玩已%s：进入曲目后将自动完成。" % ("开启" if Game.autoplay_on() else "关闭")
+818: dev_status.text = ("魔王曲已解锁：将跳过章节门槛与难度链，不写入成绩。" if on else "魔王曲已恢复锁定")
+825: dev_status.text = "Kcoin +%d · 当前 %d" % [DEV_KC_GRANT, Game.kcoin]
+830: dev_status.text = "已写入 %d 档满分成绩" % n
+838: dev_clear_btn.text = "再次点击确认清空（3 秒内）"
+844: dev_status.text = "存档已清空：成绩、设置与启动标记均已重置。"
+849: dev_status.text = "已导出 %s（全文已复制到剪贴板）。" % path.get_file()
+950: article_text.text = "[center][font_size=44][color=#e8f2ee]光敏性癫痫[/color][/font_size]\n[font_size=11][color=#7d968f]PHOTOSENSITIVE EPILEPSY[/color][/font_size][/center]\n\n[font_size=18][color=#c2d0cc]光敏性癫痫是反射性癫痫的一种。闪烁的灯光、快速切换的画面、高对比条纹与电子屏幕，都可能成为触发因素。常见敏感频段集中在每秒 10–20 次闪烁；屏幕距离越近、环境越暗、观看时间越长，风险越高。[/color][/font_size]\n\n[font_size=18][color=#c2d0cc]发作前，部分人会先出现视物模糊、色觉异常或短暂失神；随后可能出现眼睑抽动、肢体肌阵挛，严重时发展为全面性强直阵挛发作。多数人在刺激停止后逐渐缓解。[/color][/font_size]\n\n[font_size=18][color=#c2d0cc]如果身边有人发作：移开闪光源，保持环境安静，让其侧卧、松开衣领；不要按压肢体，也不要往口中塞任何东西。持续超过五分钟或反复发作时，立即呼救。[/color][/font_size]\n\n[font_size=18][color=#c2d0cc]1997 年，日本动画《精灵宝可梦》第 38 集因高频红蓝闪烁，导致数百名儿童出现光敏性癫痫样症状。此后，动画与游戏行业开始加入闪烁频率与画面亮度规范。[/color][/font_size]\n\n[font_size=18][color=#d8b46a]本作包含高强度闪烁与快速画面变化。\n请在光线充足的环境下游玩，并适当休息。[/color][/font_size]"
+954: foot.text = "资料整理 · 公开医学资料 / 1997 年日本放送事件记录"
+1408: term.draw_string(font, Vector2(pad, hgt - 108), "内核已中止  ·  正在写入内存转储", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.58, 0.52))
+1410: term.draw_string(font, Vector2(w - pad - 232, hgt - 84), "按任意键跳过等待", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.55, 0.26, 0.24))
+1475: term.draw_string(font, Vector2(pad, by + 18), "正在启动 Windows " + dots, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.80, 0.88, 0.85))
+1489: term.draw_string(font, Vector2(pad, 96), "Windows 启动加载程序   winload.efi    ·    NT 10.0.26100", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.52, 0.60, 0.58))
+1498: ["BOOT_START 驱动 (12)", 0.74],
+1499: ["SYSTEM 注册表配置单元 (4716 KB)", 0.84],
+1500: ["CLFS 日志重放", 0.92],
+1501: ["控制权移交 ntoskrnl.exe", 1.00],
+1512: term.draw_string(font, Vector2(pad, sy), "加载  " + label + dots + ("  OK" if done else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+1516: term.draw_string(font, Vector2(pad, hgt - 96.0), "正在启动  ·  请不要关闭电源", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.40, 0.48, 0.46))
+1534: "[    0.015912] WUYU          :  karazip 挂载 ch.01 + singles, 只读",
+1549: term.draw_string(font, Vector2(pad, hgt - 26.0), "桌面已就绪   ·   正在进入章节选择", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(UIKit.ACCENT, 0.85))
+1557: var sub := "本地曲库   ·   %d 首" % Game.songs_of_pack(pack).size()
+1559: sub = "试运营抽卡   ·   %d 首" % Game.songs_of_pack(pack).size()
+1561: sub = "导入与自建   ·   %d 首" % Game.songs_of_pack(pack).size()
+1565: term.draw_string(font, Vector2(pad, cy - 40), "载入  " + title, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(UIKit.TEXT, 0.95))
+1571: var step := "解压谱面"
+1573: step = "校验音频"
+1575: step = "对齐判定线"
+1577: term.draw_string(font, Vector2(w - pad - 210, cy + 92.0), "正在载入 · 请勿关闭窗口", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.26, 0.33, 0.31))
+===== boss_baishui.gd =====
+183: _speaker.text = "白穗"
+207: _title.text = "日耀干扰"
+219: _meta.text = "%s · BPM %d · 隐藏关 · 白穗 / 血日观测" % [DIFF, int(BPM)]
+327: {"t": 0.8, "s": "……你来了。"},
+328: {"t": l * 0.06, "s": "不用看我。这里的字是给我自己看的。"},
+329: {"t": l * 0.18, "s": "我在数。数到第十一穗，天就红了。"},
+330: {"t": l * 0.28, "s": "给。"},
+331: {"t": l * 0.42, "s": "别停。你一停，就得我自己数了。"},
+332: {"t": l * 0.56, "s": "三米。你还差三米。"},
+333: {"t": l * 0.70, "s": "丰收。丰收。丰收。"},
+334: {"t": l * 0.86, "s": "抬头。"},
+335: {"t": l * 0.95, "s": "……你抬头了。"},
+351: _fail("你抬头了。三米之内不该抬头。")
+405: _popup("结 穗", Color(1, 0.188, 0.251, 0.95))
+443: _fail("数完了。")
+457: return "D F J K 击打普通音符 · 请勿触碰白穗 · ESC 退出"
+459: return "判定窗口减半 · 白穗更密集 · 请勿触碰"
+461: return "抬头。什么都不要按。"
+462: return "D F J K 击打普通音符 · 请勿触碰白穗 · ESC 退出"
+479: _hud.text = "接住 %d/%d（%.0f%%）· 结穗 %d · %05.1fs / %.0fs" % [_hit_normal, _seen_normal, rate, _grains, _t, _len]
+481: _gauge_lbl.text = "数至 %s" % _to_farm(_gauge)
+483: _gauge_lbl.text = "数至 %.1f%%" % _gauge
+487: var ch := ["丰", "收", "丰", "收", "满", "仓"]
+547: _cover.text = "数 完 了\n\n%s\n\n结穗 %d · 接住 %d/%d\nESC 离开" % [reason, _grains, _hit_normal, _seen_normal]
+558: _fail("接住率 %.0f%%，差得太远。" % (rate * 100.0))
+564: _cover.text = "你 没 数 完\n\n白穗停在第九粒\n\n接住 %d/%d（%.0f%%）· 结穗 %d\nESC 离开" % [_hit_normal, _seen_normal, rate * 100.0, _grains]
+===== calibrate.gd =====
+49: UIKit.label(head, "延时校准", 30, UIKit.TEXT)
+50: UIKit.tag(head, "判定时刻 = 谱面时间 + 偏移", 11, UIKit.DIM)
+54: var b_back := UIKit.button(head, "返回设置", Vector2(130, 42), 15)
+82: var intro := UIKit.label(col, "请佩戴耳机，听到「嘀」声后按任意键（D / F / J / K 均可），共 10 次。", 16, UIKit.TEXT)
+104: start_btn = UIKit.primary_button(btn_row, "开始（10 拍）", Vector2(220, 54), 17)
+106: adopt_btn = UIKit.button(btn_row, "采用建议值", Vector2(180, 54), 16)
+109: var b_reset := UIKit.button(btn_row, "归零", Vector2(110, 54), 15)
+115: result_label.text = "偏移已归零。"
+118: hint_label = UIKit.label(col, "按键后，此处将显示每次偏差。", 13, UIKit.DIM)
+127: UIKit.tag(man_box, "手动微调 / FINE TUNE", 11, UIKit.DIM)
+145: var b_try := UIKit.button(row, "试听", Vector2(90, 40), 14)
+150: var b_save := UIKit.button(row, "保存", Vector2(90, 40), 14)
+155: result_label.text = "已保存：%+d ms" % int(slider.value)
+160: offset_label.text = "当前偏移  %+d ms" % int(off)
+162: offset_label.text += "   ·   未校准"
+216: hint_label.text = "跟随「嘀」声按键，请勿着急。"
+220: start_btn.text = "重新开始"
+245: hint_label.text = "第 %d 次：%+d ms" % [tapped, int(tap_ms - best)]
+254: result_label.text = "建议偏移 %+d ms（10 次的中位数）" % int(suggestion)
+255: hint_label.text = "点击「采用建议值」写入设置，也可在下方手动微调。"
+265: result_label.text = "已采用 %+d ms，可返回设置或直接开始游玩。" % int(suggestion)
+===== chart_loader.gd =====
+5: ## 音符格式 {"t": 秒（相对音频起点）, "lane": 0..3, "type": "tap"}
+34: return {"ok": false, "notes": [], "bpm": float(song.get("bpm", 120.0)), "offset": 0.0, "error": "难度不存在"}
+40: return {"ok": false, "notes": [], "bpm": float(song.get("bpm", 120.0)), "offset": 0.0, "error": "谱面缺失: " + path}
+43: return {"ok": false, "notes": [], "bpm": float(song.get("bpm", 120.0)), "offset": 0.0, "error": "谱面为空"}
+46: return {"ok": false, "notes": [], "bpm": float(song.get("bpm", 120.0)), "offset": 0.0, "error": "谱面 JSON 非法"}
+63: push_warning("谱面加载失败: %s (%s)" % [diff, str(raw["error"])])
+84: ## {"t": 秒, "type": "shake|flash|zoom|blackout|rotate|glitch|flip|notify|text|vignette",
+154: ## hp_events: [{"t": 秒, "type": "add|set|drain|max", "value": 数值}]
+246: push_warning("谱面写入失败: " + path)
+===== collect.gd =====
+38: push_warning("收集品目录缺失: " + DATA_PATH)
+78: return str(package(VOID_PACKAGE).get("slot_label", "虚无碎片"))
+165: var src_name := str(src.get("name", "《龙陨》"))
+171: return "读完《%s》%s 后开封" % [src_name, vlabel]
+172: return "尚未开封"
+===== collectibles.gd =====
+59: title_lbl = UIKit.label(head, "收集品", 30, UIKit.TEXT)
+67: back_btn = UIKit.button(head, "返回", Vector2(96, 38), 14)
+126: pkg_track_btn = UIKit.button(row, "设为追读", Vector2(110, 34), 13)
+204: var b_close := UIKit.primary_button(row, "合上", Vector2(140, 44), 16)
+260: title_lbl.text = "收集品"
+261: back_btn.text = "返回"
+271: back_btn.text = "卷宗架"
+294: _show_toast("已设为追读 · 后续收集品将归入此处")
+308: count_lbl.text = "已收录 %d / %d" % [Collect.owned_count(), Collect.total()]
+312: UIKit.label(head, "卷宗架", 18, UIKit.TEXT)
+317: UIKit.tag(head, "追读中 · 《%s》" % tname, 11, UIKit.ACCENT)
+319: var hint := "选择一个卷宗设为追读，普通曲目掉落的收集品将归入该卷宗。\n通关魔王曲后，将按难度把碎片收入最底层槽位。"
+369: UIKit.tag(top, "已收入 %d 片" % got, 11, UIKit.DIM)
+375: var hint := UIKit.label(box, "历代魔王残响 · 只显示已收入的部分", 11, Color(UIKit.DIM, 0.58))
+396: push_warning("白穗曲目缺失: res://songs/_boss_riyue")
+436: UIKit.tag(top, "追读中", 11, UIKit.ACCENT)
+451: UIKit.tag(bottom, "未开封 · " + Collect.package_hint(pid), 10, Color(UIKit.DIM, 0.8))
+453: UIKit.tag(bottom, "已读完", 11, UIKit.DIM)
+455: UIKit.tag(bottom, "可读", 11, UIKit.ACCENT)
+475: count_lbl.text = "已收录 %d / %d" % [Collect.owned_count(), Collect.total()]
+484: pkg_progress.text = "已收入 %d 片" % got
+498: pkg_track_btn.text = "追读中" if tracking else "设为追读"
+516: var vtag := "已收录 %d / %d" % [vgot, es.size()]
+520: UIKit.tag(vhead, "读完", 11, UIKit.ACCENT)
+540: UIKit.label(box, "空槽位。", 20, Color(UIKit.TEXT, 0.78))
+541: UIKit.label(box, "通关魔王曲后，此处将增加一片。", 12, UIKit.DIM)
+572: var title := str(e.get("title", id)) if is_owned else "缺页"
+593: sub = "未收录 · 曲目掉落"
+602: UIKit.tag(row, "已收入", 11, UIKit.DIM)
+604: var state_txt := "已阅读" if paid else "待阅读 · +1000 Kc"
+609: UIKit.tag(row, "缺页", 11, Color(UIKit.DIM, 0.65))
+===== credits.gd =====
+18: ["总制作", "鸦羽"],
+19: ["编曲", "鸦羽"],
+20: ["AI 调教（素材）", "鸦羽"],
+21: ["代码搭建", "鸦羽"],
+22: ["技术指导", "鸦羽"],
+23: ["冒烟测试", "鸦羽"],
+24: ["难度定级", "鸦羽"],
+25: ["谱面制作", "鸦羽"],
+26: ["文案编写", "鸦羽"],
+27: ["绘画", "爆炒耀耀"],
+31: "星澄",
+32: "鸦羽",
+33: "爆炒耀耀",
+34: "糖糖很",
+35: "清风",
+36: "琴都弹断了（喵喵喵）",
+37: "龙学长",
+38: "待晴幸来",
+103: UIKit.label(roll, "乌 羽 世 界", 52, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+109: _section("C R E D I T S", "制作人员名单")
+116: _section("S P E C I A L   T H A N K S", "感谢名单")
+121: _tag_c("以及正在玩这款游戏的——", 14, Color(UIKit.DIM, 0.95))
+123: you_label = UIKit.label(roll, "你", 104, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+127: UIKit.label(roll, "感谢游玩", 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+131: _tag_c("乌羽世界  ·  " + ver, 10, Color(UIKit.DIM, 0.55))
+250: skip_btn = UIKit.button(self, "跳过  ›", Vector2(112, 38), 14)
+316: UIKit.label(v, "第一章 · 通关", 18, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+317: UIKit.label(v, "感谢你走到这里", 13, Color(UIKit.DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+===== editor.gd =====
+33: ["shake", "震撼"], ["flash", "闪白"], ["zoom", "缩放"], ["rotate", "旋转"],
+34: ["blackout", "黑场"], ["glitch", "花屏"], ["flip", "翻转"], ["invert", "反色"],
+35: ["camera", "镜头平移"], ["bass_drop", "低音坠"], ["dialogue", "对话框"],
+36: ["text", "大字"], ["notify", "通知"], ["vignette", "暗角"], ["window", "窗口抖动"],
+37: ["edge", "边缘红光"],
+41: ["start", "起始", 0.0, 200.0, 100.0, 1.0],
+42: ["max", "上限", 1.0, 200.0, 100.0, 1.0],
+43: ["hit", "命中回血", 0.0, 5.0, 0.45, 0.05],
+44: ["miss", "漏掉扣血", -20.0, 0.0, -2.2, 0.1],
+45: ["forbidden_press", "误按扣血", -60.0, 0.0, -12.0, 1.0],
+46: ["forbidden_pass", "放过扣血", -20.0, 0.0, -0.6, 0.1],
+47: ["drain", "流失 / 秒", 0.0, 3.0, 0.12, 0.02],
+48: ["edge_strength", "红光强度", 0.02, 1.0, 0.38, 0.02],
+49: ["edge_duration", "红光淡出", 0.1, 8.0, 2.4, 0.1],
+51: const HP_EVENT_LABEL := {"add": "加/减", "set": "强制到", "drain": "流失", "max": "上限"}
+85: var diff_names := {"ez": "EZ 轻松", "hd": "HD 疾走", "in": "IN 狂想"}
+207: UIKit.label(head, "谱面编辑器", 24, UIKit.TEXT)
+213: var b_new := UIKit.button(head, "新建", Vector2(80, 40), 14)
+214: b_new.tooltip_text = "从音频文件新建曲目（WAV / OGG / MP3）"
+219: var b_play := UIKit.button(head, "试听", Vector2(76, 40), 14)
+220: b_play.tooltip_text = "播放 / 暂停（空格键）"
+222: var b_test := UIKit.button(head, "试玩", Vector2(76, 40), 14)
+223: b_test.tooltip_text = "生成临时曲包并进入当前谱面试玩（暂停后可返回编辑器）"
+225: autosave_btn = UIKit.button(head, "自动存 开", Vector2(96, 40), 13)
+226: autosave_btn.tooltip_text = "编辑期间每 15 秒将当前谱面写入草稿；关闭后仅可手动保存（Ctrl+S）"
+229: var b_save := UIKit.button(head, "保存", Vector2(76, 40), 14)
+230: b_save.tooltip_text = "保存（Ctrl+S）；修改内置曲目时可选择「覆盖原曲 / 另存至自定义曲目」"
+232: var b_back := UIKit.button(head, "返回", Vector2(76, 40), 14)
+291: file_dialog.add_filter("*.wav,*.ogg,*.mp3", "音频文件")
+292: file_dialog.title = "选择音频文件（wav / ogg / mp3）"
+311: _section_title(box, "难度")
+324: _row(box, "等级", level_option)
+326: _section_title(box, "工具")
+328: for t in [["tap", "点按"], ["hold", "长条"], ["catch", "黄键"], ["forbid", "禁键"], ["fx", "特效"]]:
+339: var b_sel_all := UIKit.button(bulk_row, "全选", Vector2(0, 32), 13)
+342: b_sel_all.tooltip_text = "全选当前难度的全部音符（Ctrl+A），再按 Delete 删除。"
+344: var b_del_all := UIKit.button(bulk_row, "删除全部", Vector2(0, 32), 13)
+347: b_del_all.tooltip_text = "清空当前难度的全部音符（不可撤销，请先保存）。"
+355: view_btn.tooltip_text = "将时间轴切换为竖排（四轨向下滚动），接近游玩界面。"
+360: rec_btn.tooltip_text = "边听边按：按 DFJK / 方向键放置音符，长按生成长条（黄键不录入）。"
+364: fx_btn = UIKit.button(box, "特效设置 ▸", Vector2(0, 34), 13)
+375: _row(fx_box, "类型", fx_type_option)
+380: fx_text_edit.text = "乌羽世界"
+381: _row(fx_box, "文字", fx_text_edit)
+385: _row(fx_box, "持续(秒)", fx_dur_spin)
+388: _row(fx_box, "强度", fx_str_spin)
+390: "在下方特效轨上按住并拖拽可绘制持续时长；拖动条身可移动，拖动两端可调整时长，右键删除。",
+394: _section_title(box, "视图")
+405: _row(box, "吸附", snap_option)
+409: var dl := UIKit.label(draw_row, "绘制", 13, UIKit.DIM)
+431: info_btn = UIKit.button(box, "谱面信息 ▸", Vector2(0, 34), 13)
+437: _row(info_box, "曲名", title_edit)
+439: _row(info_box, "作者", artist_edit)
+446: _row(info_box, "下落秒", approach_spin)
+461: _section_title(hp_section, "血日关 · 数值与事件")
+479: var b_ev_add := UIKit.button(ev_row, "加", Vector2(56, 32), 13)
+486: var b_ev_del := UIKit.button(hp_section, "删除选中事件", Vector2(0, 32), 13)
+489: "事件将添加至播放头：add 加/减、set 强制设为指定血量、drain 修改每秒流失、max 修改上限。\n边缘红光对应特效轨中的「边缘红光」，强度与时长控制淡入淡出。",
+493: UIKit.label(box, "左键放置 / 右键删除 / 长条可拖拽或连续点击两次\n空格键试听 · Ctrl+滚轮缩放 · Shift+滚轮上下移动", 12, UIKit.DIM)
+563: _show_toast("无可写回的谱面路径。", UIKit.DANGER)
+571: _show_toast("写入失败：" + path, UIKit.DANGER)
+576: _show_toast("已写回 %s · %d 键 / %d 血事件" % [path.get_file(), (notes_by_diff[diff] as Array).size(), hp_events.size()], UIKit.ACCENT)
+583: info_btn.text = "谱面信息 " + ("▾" if info_box.visible else "▸")
+587: fx_btn.text = "特效设置 " + ("▾" if fx_box.visible else "▸")
+625: return "竖屏预览：开" if portrait else "竖屏预览：关"
+628: return "手动输入：开" if recording else "手动输入：关"
+647: _show_toast("手动输入：开启 —— 播放中按 DFJK / 方向键放置音符，按住可生成长条（黄键不录入）。", UIKit.ACCENT)
+746: var tag := "自制 · " if (str(s.get("source", "dir")) == "karazip" and not zi.begins_with("res://")) else "内置 · "
+747: song_option.add_item(tag + str(s.get("title", "未命名")))
+749: song_option.add_item("（无曲目）")
+796: _show_toast("曲包读取失败：" + str(read["error"]), UIKit.DANGER)
+812: _show_toast("音频加载失败：" + audio_entry, UIKit.DANGER)
+869: song_option.add_item("隐藏 · " + str(s.get("title", "白穗")))
+871: _show_toast("已载入：" + str(s.get("title", "")), UIKit.ACCENT)
+980: _show_toast("无可播放的音频。", UIKit.GOLD)
+1135: _show_toast("当前难度暂无音符。", UIKit.DIM)
+1138: _show_toast("已全选 %d 个音符，按 Delete 删除。" % arr.size(), UIKit.ACCENT)
+1145: _show_toast("当前难度暂无音符。", UIKit.DIM)
+1152: _show_toast("已清空 %d 个音符。" % n, UIKit.DANGER)
+1373: "左键点击放置音符", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UIKit.DIM, 0.6))
+1485: canvas.draw_string(ThemeDB.fallback_font, Vector2(r.position.x, top - 6), "● 手动输入",
+1489: "点击 / 按键放置音符", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UIKit.DIM, 0.7))
+1933: e_new["text"] = fx_text_edit.text if fx_text_edit != null else "乌羽世界"
+2076: "title": str(song.get("title", "未命名")),
+2106: _show_toast("缺少音频，无法保存。", UIKit.DANGER)
+2117: _show_toast("保存失败：" + str(res["error"]), UIKit.DANGER)
+2121: _show_toast("曲包已写出，但校验失败：" + "；".join(PackedStringArray((check["errors"] as Array).slice(0, 2))), UIKit.DANGER)
+2133: save_label.text = "已保存：" + out.get_file()
+2135: _show_toast("已保存 " + out.get_file(), UIKit.ACCENT)
+2150: _show_toast("试玩加载失败。", UIKit.DANGER)
+2156: _show_toast("缺少音频，无法试玩。", UIKit.DANGER)
+2160: _show_toast("试玩包生成失败，请检查音频与 BPM，或先手动保存。", UIKit.DANGER)
+2164: _show_toast("试玩包读取失败。", UIKit.DANGER)
+2173: _show_toast("仅支持 WAV / OGG / MP3 格式。", UIKit.DANGER)
+2180: _show_toast("音频解码失败：" + path.get_file(), UIKit.DANGER)
+2232: sel_txt = str(" · 选中 ", _fx_label(str(e["type"])), " @ ", _fmt_time(float(e["t"])),
+2235: "编辑 ", diff.to_upper(), " · 音符 ", n,
+2236: " · 特效 ", fx_arr.size(),
+2237: " · 吸附 ", str(SNAP_OPTIONS[snap_idx][0]),
+2239: " · ", "未保存" if dirty else "已保存",
+2240: " · ", draft_note if draft_note != "" else "无草稿",
+2244: save_label.text = "尚未保存"
+2247: save_label.text = "保存到 " + str(save_path).get_file()
+2263: parts.append("禁键 %d" % forb)
+2264: parts.append("血事件 %d" % hp_events.size())
+2293: _show_toast("自动保存：开启 —— 改动后每 15 秒写入一次草稿。", UIKit.ACCENT)
+2295: _show_toast("自动保存：关闭 —— 仅支持 Ctrl+S 或「保存」，退出前请手动保存。", UIKit.GOLD)
+2301: autosave_btn.text = "自动存 开" if autosave_enabled else "自动存 关"
+2351: draft_note = "草稿 " + Time.get_time_string_from_system().substr(0, 5)
+2371: _show_toast("草稿包读取失败，已丢弃", UIKit.DANGER)
+2418: var when := "上次编辑"
+2420: when = "试玩前的编辑"
+2422: when = "离开前的编辑"
+2423: _show_toast("已恢复" + when + "（草稿尚未写入正式曲库，请及时保存）", UIKit.GOLD)
+2473: UIKit.label(wiz_body, "开始编辑", 30, UIKit.TEXT)
+2474: UIKit.label(wiz_body, "请选择已有曲目，或导入音频新建曲目，然后选择难度。", 14, UIKit.DIM)
+2486: UIKit.label(list, str(Game.pack_title(str(pack)), "  ·  ", items.size(), " 首"), 12, UIKit.ACCENT)
+2488: UIKit.tag(list, "（当前曲包暂无曲目）")
+2493: str(s.get("title", "未命名")), "    ·    ", str(s.get("artist", "未知")),
+2494: "    ·    ", diff_n, " 难度    ·    ", roundi(float(s.get("duration", 0.0))), "s"),
+2502: var b_new := UIKit.primary_button(foot, "新建（导入音频）", Vector2(240, 50), 16)
+2507: var b_back := UIKit.button(foot, "返回曲包", Vector2(132, 46), 14)
+2513: UIKit.label(wiz_body, str(s.get("title", "未命名")), 28, UIKit.TEXT)
+2515: str(s.get("artist", "未知")), " · ", str(s.get("bpm", 120)), " BPM · ",
+2517: UIKit.label(wiz_body, "选择一个难度进入时间轴。修改内置曲目不会影响原包，保存时可选择覆盖或另存。", 13, UIKit.DIM)
+2540: var b_back := UIKit.button(foot, "返回选择", Vector2(132, 44), 14)
+2543: const DIFF_NAMES_FALLBACK := {"ez": "EZ 轻松", "hd": "HD 疾走", "in": "IN 狂想"}
+2550: _show_toast("开始编辑：" + str(s.get("title", "")) + " · " + str(diff_names.get(d, d)), UIKit.ACCENT)
+2557: UIKit.tag(wiz_body, "选择 WAV / OGG / MP3 音频，返回后设置难度数量与等级。", 12, UIKit.GOLD)
+2564: UIKit.label(wiz_body, "新建曲目", 28, UIKit.TEXT)
+2566: str(song.get("title", "未命名")), " · 时长 ", "%.1f" % duration, " 秒 · BPM ",
+2568: UIKit.label(wiz_body, "难度可自行设置：档数、名称与等级。保存后将按此配置生成谱面。", 13, UIKit.DIM)
+2571: UIKit.label(cnt_row, "难度数量", 14, UIKit.DIM)
+2574: new_diff_count.add_item("1 档")
+2575: new_diff_count.add_item("2 档")
+2576: new_diff_count.add_item("3 档")
+2581: UIKit.tag(cnt_row, "顺序依次为 EZ → HD → IN，名称可自行设定。", 11, UIKit.DIM)
+2585: UIKit.label(row, "第 %d 档" % (i + 1), 13, UIKit.DIM)
+2599: var b_ok := UIKit.primary_button(foot, "开始编辑", Vector2(220, 52), 17)
+2604: var b_back := UIKit.button(foot, "重新选择音频", Vector2(140, 46), 14)
+2645: _show_toast("难度已确定：共 %d 档，从 %s 开始绘制。" % [count, diff_names[diff]], UIKit.ACCENT)
+2661: UIKit.label(wiz_body, "保存方式", 28, UIKit.TEXT)
+2662: UIKit.label(wiz_body, "该曲目来自 " + str(source_path).get_file() + "。请选择覆盖原包或另存为新文件。", 13, UIKit.DIM)
+2665: var b_ow := UIKit.primary_button(wiz_body, "覆盖原包", Vector2(0, 50), 16)
+2668: b_ow.tooltip_text = "" if overwrite_ok else "导出环境下内置包为只读，仅可另存。"
+2671: UIKit.tag(wiz_body, "当前为导出环境，内置包只读，仅可另存至自定义曲目。", 11, UIKit.GOLD)
+2673: var b_as := UIKit.button(wiz_body, "另存到自定义曲目", Vector2(0, 50), 16)
+2681: var b_cancel := UIKit.button(wiz_body, "取消", Vector2(0, 44), 14)
+===== ending.gd =====
+121: dlg_name.text = "白穗"
+247: var full := "……你该回到你们的世界了。"
+===== gacha_test.gd =====
+112: title.text = "GACHA / 十连结果"
+113: hint.text = "点击继续 · 可跳过并查看全部结果"
+115: title.text = "GACHA / 抽取结果"
+116: hint.text = "抽卡演出"
+147: title = _make_label("GACHA / 抽卡演出", Vector2(42, 30), Vector2(520, 30), 16, Color(TEXT, 0.62))
+152: rarity_label = _make_label("稀有度 / 金", Vector2(900, 30), Vector2(340, 30), 14, Color(GOLD, 0.9))
+155: item_label = _make_label("单曲", Vector2(540, 300), Vector2(200, 80), 28, TEXT)
+163: subtitle = _make_label("获得单曲《The blooming》", Vector2(140, 640), Vector2(1000, 44), 24, Color(TEXT, 0.96))
+169: hint = _make_label("1 金 / 2 紫 / 3 蓝 / R 重播 / ESC 退出", Vector2(42, 690), Vector2(620, 22), 12, Color(DIM, 0.75))
+173: _skip_btn = UIKit.button(self, "跳过 · 查看全部结果", Vector2(186, 34), 13)
+212: hint.text = "点击或按空格键继续"
+250: hint.text = "点击或按空格键继续"
+323: return "点击查看本次结果 · %d / %d" % [i, n]
+324: return "点击继续 · %d / %d" % [i, n]
+373: hint.text = "点击或按空格键返回大厅"
+400: UIKit.label(box, "十连结果", 28, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+401: UIKit.label(box, "本次获得", 12, DIM, HORIZONTAL_ALIGNMENT_CENTER)
+409: var stats := "金 %d   ·   紫 %d   ·   蓝 %d   ·   残页 +%d" % [counts["gold"], counts["purple"], counts["blue"], fragments_got]
+435: UIKit.label(head, str(r.get("slot", "物品")), 13, col)
+436: var line := UIKit.label(v, str(r.get("display", "获得未知物品")), 11, Color(TEXT, 0.92))
+441: var extra := "首次获得"
+443: extra = "重复获得 · 残页 +%d" % frag
+445: extra = "残页 +%d" % frag
+448: UIKit.label(box, "点击或按空格键返回大厅", 13, Color(DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+507: var rarity_cn := "金"
+509: rarity_cn = "紫"
+511: rarity_cn = "蓝"
+513: rarity_label.text = "%02d / %02d  ·  稀有度 / %s" % [_ten_index() + 1, _ten_results.size(), rarity_cn]
+515: rarity_label.text = "稀有度 / " + rarity_cn
+521: item_label.text = str(r.get("slot", "物品"))
+522: subtitle.text = str(r.get("display", "获得未知物品"))
+524: item_label.text = str(_pending.get("slot", "物品"))
+525: subtitle.text = str(_pending.get("display", "获得未知物品"))
+529: item_label.text = "单曲"
+530: subtitle.text = "获得单曲《The blooming》"
+532: item_label.text = "残页"
+533: subtitle.text = "获得残页 ×5"
+535: item_label.text = "收集品"
+536: subtitle.text = "获得收集品《龙陨 · 上》"
+===== gacha.gd =====
+53: UIKit.label(head, "单曲精选集", 27, UIKit.TEXT)
+54: UIKit.label(head, "SINGLES · 试运营抽卡", 14, UIKit.DIM)
+59: fragment_label = UIKit.label(head, "残页  0", 13, UIKit.DIM)
+60: var back := UIKit.button(head, "返回选曲", Vector2(100, 40), 14)
+73: UIKit.label(v, "本期卡池", 20, UIKit.TEXT)
+74: UIKit.label(v, "6 首官方单曲 · 初始全部锁定", 12, UIKit.DIM)
+77: var note := UIKit.label(v, "自定义与导入曲目不在本卡池内，统一归入「自定义曲目」曲包。", 12, UIKit.DIM)
+89: UIKit.label(v, "试运营抽卡", 22, UIKit.TEXT)
+90: UIKit.label(v, "金 3% · 单曲   /   紫 15% · 收集品   /   蓝 82% · 残页 ×5", 14, UIKit.TEXT)
+91: UIKit.label(v, "%d 抽内必出未拥有单曲；每 10 抽至少 1 紫或金。" % Game.gacha_pity_max(), 12, UIKit.DIM)
+92: UIKit.label(v, "100 残页可兑换 1 个未拥有的收集品。", 12, UIKit.DIM)
+96: btn_single = _pull_button(btns, "单抽", UIKit.GOLD)
+98: btn_ten = _pull_button(btns, "十连", UIKit.ACCENT)
+100: btn_exchange = _pull_button(btns, "残页兑换", PURPLE)
+111: UIKit.label(rv, "抽取记录", 16, UIKit.TEXT)
+154: fragment_label.text = "残页  %d" % Game.fragments
+158: pity_label.text = "保底进度  %d / %d  ·  下一抽必为金色" % [Game.gacha_pity, max_pity]
+161: pity_label.text = "保底进度  %d / %d  ·  距保底还有 %d 抽" % [Game.gacha_pity, max_pity, max_pity - Game.gacha_pity]
+186: UIKit.label(v, str(song.get("title", "未命名")), 16, UIKit.TEXT if owned else Color(UIKit.TEXT, 0.62))
+187: UIKit.label(v, "已解锁" if owned else "未解锁 · 可通过抽卡获得", 11, UIKit.DIM)
+188: UIKit.label(h, "已持有" if owned else "未解锁", 12, UIKit.ACCENT if owned else UIKit.GOLD)
+192: btn_single.text = "单抽  %d" % cost1
+193: btn_ten.text = "十连  %d" % cost10
+196: btn_exchange.text = "残页兑换 100"
+201: status_label.text = "卡池为空，请检查 content/songs/singles 与 trial_pool.json。"
+203: status_label.text = "Kcoin 不足。请在章节中游玩曲目获取 Kcoin 后再进行抽卡。"
+205: status_label.text = "单抽播放完整 8 秒演出；十连沿用同一开场，进入法阵后点击推进 10 次，亦可跳过并直接查看结算。"
+213: UIKit.label(result_grid, "暂无抽卡记录。", 13, UIKit.DIM)
+228: UIKit.label(h, str(r.get("slot", "残页")), 12, col)
+250: _set_status(str(res.get("error", "抽卡失败，请稍后重试。")), RED)
+256: _set_status("抽卡结果为空。", RED)
+270: _set_status(str(res.get("error", "抽卡失败，请稍后重试。")), RED)
+275: _set_status("十连抽结果为空。", RED)
+310: _set_status(str(res.get("error", "兑换失败，请稍后重试。")), RED)
+316: _set_status(str(res.get("display", "兑换完成")), PURPLE)
+===== game.gd =====
+71: var account := {"id": "", "name": "旅人", "avatar": "", "bio": ""}
+105: ## 编辑器入口意图：""=弹选择向导 / "new"=直接开新建导入音频
+215: push_warning("无法写入存档: " + SAVE_PATH)
+238: account["name"] = loaded_name.strip_edges().left(32) if loaded_name.strip_edges() != "" else "旅人"
+246: push_warning("无法写入账号: " + ACCOUNT_PATH)
+259: return n if n != "" else "旅人"
+269: account["name"] = n if n != "" else "旅人"
+529: L.append("=== 乌羽世界 · 诊断日志 ===")
+530: L.append("生成时间  " + now_stamp)
+531: L.append("引擎版本  " + str(Engine.get_version_info().get("string", "?")))
+532: L.append("运行系统  " + OS.get_name() + " / " + OS.get_version())
+533: L.append("设备型号  " + OS.get_model_name())
+534: L.append("窗口尺寸  %d x %d" % [int(DisplayServer.window_get_size().x), int(DisplayServer.window_get_size().y)])
+535: L.append("语言 / 区域  " + OS.get_locale())
+536: L.append("存档文件  " + ProjectSettings.globalize_path(SAVE_PATH))
+539: L.append("存档大小  %d 字节" % sf.get_length())
+541: L.append("成绩条数  %d" % scores.size())
+542: L.append("曲库数量  %d" % songs.size())
+543: L.append("开机标记  seen=%d demo=%d  ·  自动游玩=%d" % [int(boot["seen"]), int(boot["demo"]), int(dev.get("autoplay", 0))])
+545: L.append("---- 运行日志尾部（最多 400 行） ----")
+556: L.append("（未找到 godot.log，可能为首次启动或日志已清除。）")
+699: return "单曲精选集"
+701: return "自定义曲目"
+703: return "第二章 · 薄暮"
+705: return "第三章 · 长夜"
+706: return "第一章 · 残响"
+710: return "SINGLES · 试运营抽卡"
+712: return "CUSTOM · 导入与自建曲目"
+791: return {"ok": false, "error": "卡池中没有可抽取的官方单曲。", "cost": 0, "results": []}
+794: return {"ok": false, "error": "Kcoin 不足，尚缺 %d。" % (cost - kcoin), "cost": cost, "results": []}
+820: return {"ok": false, "error": "残页不足，尚缺 %d。" % (100 - fragments)}
+823: return {"ok": false, "error": "收集品已全部集齐，残页将予以保留。"}
+833: "slot": "收集品",
+837: "display": "兑换收集品《%s》" % title,
+868: var dup_title := str(dup.get("title", "未知曲目"))
+874: out["slot"] = "单曲"
+875: out["display"] = "获得单曲《%s》（重复获得 · 残页 ×100）" % dup_title
+879: var title := str(pick.get("title", "未知曲目"))
+884: out["slot"] = "单曲"
+885: out["display"] = "获得单曲《%s》" % title
+894: out["slot"] = "收集品"
+896: out["display"] = "获得残页 ×20（收集品已集齐）"
+899: var dup_title := str(dup_entry.get("title", dup_entry.get("id", "收集品")))
+902: out["display"] = "获得收集品《%s》（重复获得 · 残页 ×20）" % dup_title
+911: out["slot"] = "收集品"
+912: out["display"] = "获得收集品《%s》" % title
+916: out["slot"] = "残页"
+917: out["display"] = "获得残页 ×5"
+953: push_warning("song.json 解析失败: " + path)
+971: return {"ok": false, "path": "", "error": "不是有效的 karazip 文件。"}
+975: return {"ok": false, "path": "", "error": "曲包校验失败：" + "；".join(errs.slice(0, 3))}
+982: return {"ok": false, "path": "", "error": "无法写入曲库目录。"}
+1112: out["pack"] = "隐藏章节"
+===== hit_fx.gd =====
+8: const GLOW_ALPHA := 0.15       ## 发光峰值透明度（保持"看得见但不刺眼"）
+===== judge.gd =====
+59: ## 早/晚标签：命中偏早为 "early"，偏晚为 "late"，正中为 ""
+===== karazip.gd =====
+16: ##     "id": "song_id", "title": "曲名", "artist": "作者",
+48: out["error"] = "无法打开压缩包（错误码 %d）。" % err
+66: out["error"] = "无法打开压缩包（错误码 %d）。" % err
+78: out["error"] = "缺少 manifest.json。"
+82: out["error"] = "manifest.json 不是合法的 JSON。"
+86: out["error"] = "不是有效的 karazip 曲包（format=%s）。" % str(man.get("format", "空"))
+89: out["error"] = "曲包版本 %d 高于本程序支持的版本 %d。" % [int(man.get("version", 0)), VERSION]
+100: push_warning("karazip 读取失败: " + path + " · " + str(read["error"]))
+104: push_warning("karazip manifest 缺少 song: " + path)
+235: errors.append("文件不存在：" + path)
+240: errors.append("无法打开压缩包。")
+257: errors.append("manifest 缺少 song 对象。")
+265: errors.append("song.%s 缺失。" % key)
+267: errors.append("song.difficulties 缺失或为空。")
+269: warnings.append("bpm 非正数，编辑器网格将不可用")
+271: warnings.append("duration 非正数")
+276: errors.append("音频缺失：" + audio_entry)
+278: errors.append("音频格式不受支持：" + audio_entry)
+281: warnings.append("cover 声明的文件不存在：" + cover)
+289: errors.append("difficulties.%s 不是对象" % diff)
+293: errors.append("difficulties.%s.chart 缺失" % diff)
+296: errors.append("谱面缺失：" + chart_entry)
+316: out["errors"].append("谱面为空：" + diff)
+320: out["errors"].append("谱面 JSON 非法：" + diff)
+324: out["errors"].append("谱面 format 非法：" + diff)
+327: out["errors"].append("谱面 notes 不是数组：" + diff)
+348: out["warnings"].append("谱面未按时间排序: " + diff)
+351: out["errors"].append("谱面 %s 有 %d 个非法音符" % [diff, problems])
+365: return {"ok": false, "error": "无法创建曲包（错误码 %d）。" % err, "path": out_path}
+391: return {"ok": false, "error": "缺少 song.json：" + meta_path}
+394: return {"ok": false, "error": "song.json 解析失败。"}
+399: return {"ok": false, "error": "音频缺失：" + audio_rel}
+408: return {"ok": false, "error": "谱面缺失：" + chart_rel}
+===== menu.gd =====
+102: title.text = "榄旂帇娈嬪搷" if redacted else str(data.get("title", "未命名"))
+119: var tag_color: Color = data.get("tag_color", UIKit.GOLD if str(data.get("tag", "")) == "自制" else UIKit.DIM)
+368: var btn_gacha := UIKit.button(head, "抽卡", Vector2(80, 42), 15)
+369: btn_gacha.tooltip_text = "试运营单曲池：使用 Kcoin 抽取官方单曲。"
+372: var btn_custom := UIKit.button(head, "自定义", Vector2(80, 42), 15)
+373: btn_custom.tooltip_text = "切换至自定义曲目：导入与自建曲目均在此处。"
+377: var btn_new := UIKit.button(head, "新建曲目", Vector2(100, 42), 15)
+378: btn_new.tooltip_text = "选择本地音频，设定难度与等级后进入编辑器制作谱面。"
+384: var btn_import := UIKit.button(head, "导入曲包", Vector2(100, 42), 15)
+385: btn_import.tooltip_text = "选择外部曲包文件，导入后即可游玩。"
+388: var btn_edit := UIKit.button(head, "编辑器", Vector2(88, 42), 15)
+394: var btn_official := UIKit.button(head, "官方单曲", Vector2(96, 42), 15)
+395: btn_official.tooltip_text = "返回单曲精选集：官方试运营曲目可在该处抽卡解锁。"
+398: var btn_ach := UIKit.button(head, "成就", Vector2(72, 42), 15)
+399: btn_ach.tooltip_text = "查看已解锁的成就。"
+402: var btn_col := UIKit.button(head, "收集品", Vector2(88, 42), 15)
+403: btn_col.tooltip_text = "《龙陨》档案图鉴"
+407: var btn_all_col := UIKit.button(head, "全收集", Vector2(80, 42), 15)
+408: btn_all_col.tooltip_text = "一键收录全部卷宗与虚无碎片。"
+411: var btn_set := UIKit.button(head, "设置", Vector2(76, 42), 15)
+414: var btn_back := UIKit.button(head, "章节选择", Vector2(104, 42), 15)
+474: UIKit.label(cover_ph, "曲绘", 30, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+475: UIKit.label(cover_ph, "本曲暂无曲绘，暂以占位图显示。", 13, Color(UIKit.DIM, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
+494: badge.tooltip_text = "点击查看该曲目在此难度下的历史最高纪录。"
+528: btn_start = UIKit.primary_button(bottom, "▶ 开始", Vector2(96, 50), 17)
+530: btn_start.tooltip_text = "也可按空格键或回车键开始。"
+552: import_dialog.add_filter("*.karazip", "曲包")
+553: import_dialog.title = "选择曲包（导入后归入自定义曲目）"
+812: UIKit.label(v, "开发者版：调整本次试听的起点和淡入淡出，参数按曲目保存。", 11, UIKit.DIM)
+813: _add_preview_slider(v, "start", "起点", 0.0, 60.0, 0.1, "s")
+814: _add_preview_slider(v, "fade_in", "淡入", 0.0, 3.0, 0.1, "s")
+815: _add_preview_slider(v, "fade_out", "淡出", 0.0, 3.0, 0.1, "s")
+816: _add_preview_slider(v, "length", "时长", 2.0, 15.0, 0.5, "s")
+818: fade_btn.text = "启用淡入 / 淡出"
+828: var replay := UIKit.button(foot, "重新试听", Vector2(142, 34), 12)
+830: var close := UIKit.button(foot, "收起", Vector2(102, 34), 12)
+867: preview_panel_song.text = str(song.get("title", "")) + ("  ·  白噪音预览" if Game.is_boss(song) and not Game.boss_any_cleared(song) else "  ·  曲目预览")
+907: s.get("artist", "未知"), "  ·  BPM ", s.get("bpm", 120),
+908: "  ·  ", ChartLoader.difficulty_list(s).size(), " 档"
+911: meta = "SYSTEM  ·  BPM " + str(int(round(float(s.get("bpm", 128.0))))) + "  ·  ??? 档"
+913: meta = "官方单曲  ·  抽卡解锁"
+914: var tag_text := "已通关" if cleared else ("魔王曲" if is_boss else ("内置" if is_builtin else "自制"))
+916: tag_text = "试运营"
+918: tag_text = "未解锁" if locked else "已解锁"
+920: "title": str(s.get("title", "未命名")),
+924: "tag_color": BOSS_RED if red else (UIKit.GOLD if locked else (UIKit.ACCENT if single_pack else (UIKit.ACCENT if is_trial else (UIKit.GOLD if tag_text == "自制" else UIKit.DIM)))),
+933: "title": "暂无曲目" if Game.current_pack == Game.PACK_CUSTOM else "卡池为空",
+934: "meta": "请使用右上角「新建曲目」或「导入曲包」添加曲目。" if Game.current_pack == Game.PACK_CUSTOM else "检查 content/songs/singles",
+975: hint_line.text = "当前曲包暂无曲目，请使用右上角「新建曲目」或「导入曲包」添加。" if Game.current_pack == Game.PACK_CUSTOM else "当前曲包暂无曲目。"
+1064: title.text = "未解锁" if locked else "曲绘"
+1067: sub.text = "抽卡解锁后显示曲绘。" if locked else "本曲暂无曲绘，暂以占位图显示。"
+1223: btn_start.text = "抽卡解锁"
+1241: btn_start.text = "▶ 开始"
+1249: btn_start.text = "▶ 开始"
+1259: hint_line.text = "该官方单曲尚未解锁。请点击右下角「抽卡解锁」，或点击右上角「抽卡」进入卡池。"
+1262: hint_line.text = "请在底部选择难度；按空格键开始，按 ↑↓ 切换曲目。"
+1265: hint_line.text = "当前处于封锁状态。本章 gate 曲目在任意难度达到 A 级或以上后，将解锁低/中难度。"
+1267: hint_line.text = "已通关。全部难度已解锁，配色已恢复。"
+1269: hint_line.text = "低/中难度已解锁；通关中难度解锁高难度，通关高难度解锁特殊难度。达到 A 级或以上恢复原色。"
+1271: hint_line.text = "高/特殊难度仍处于封锁状态。请先将当前难度提升至 A 级或以上。"
+1347: badge.tooltip_text = "本曲暂无纪录，完成一局后将在此显示。"
+1355: "历史最高：", label, " · ", int(float(best.get("score", 0))), "（点击查看详情）"
+1362: profile_chip.tooltip_text = "账号 · 点击修改名称与头像"
+1410: profile_initial = UIKit.label(avatar_box, "旅", 17, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+1469: hint_line.text = "当前处于封锁状态。请先通关本章 gate 曲目。"
+1578: UIKit.label(record_box, "历史最高纪录", 21, UIKit.ACCENT)
+1583: UIKit.label(record_box, "暂无纪录。完成一局后，此处将显示最高分。", 15, UIKit.DIM)
+1590: _record_line("准确率", "%.2f%%" % (float(best.get("acc", 0.0)) * 100.0))
+1591: _record_line("最大连击", "%d / %d" % [int(float(best.get("combo", 0))), int(float(best.get("total", 0)))])
+1601: _record_line("成就", " · ".join(note))
+1604: UIKit.label(record_box, "纪录按最高分保存，仅当超过旧纪录时更新。", 12, UIKit.DIM)
+1609: var close := UIKit.button(foot, "关闭", Vector2(120, 40), 15)
+1686: _show_toast("已导入：" + str(res["path"]).get_file() + "，已归入自定义曲目。")
+1689: _show_toast("导入失败：无法读取该曲包，文件可能不完整。", UIKit.DANGER)
+1695: _show_toast("已收齐收集品：%d / %d（本次新增 %d）" % [got, total, added])
+1699: btn.text = "全收集"
+===== play.gd =====
+399: _empty_error("未选择曲目")
+449: _empty_error("谱面为空或缺失")
+457: # 否则谱面从 0 秒开始，一开局最前面的音符已经在半路上，看着像"从中间冒出来"
+482: var b := UIKit.button(v, "返回选曲", Vector2(240, 56), 18)
+553: pause_btn.tooltip_text = "暂停"
+564: var title_lbl := UIKit.label(left, str(song.get("title", "未命名")), 24, UIKit.TEXT)
+600: return "已静音" if bool(Game.settings.get("muted", false)) else "静音"
+784: _spawn_text(str(e.get("text", "乌羽世界")))
+1038: " · ", notes.size(), " 键 · ±",
+1124: UIKit.tag(box, "TRACK / 谱面", 11, UIKit.ACCENT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+1125: UIKit.label(box, str(song.get("title", "未命名")), 46, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+1131: UIKit.label(box, "准备开始", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+1176: ## 便宜的"高斯感"模糊：逐次减半缩到 1/8（每次只降 2 倍，斜线不会被采成台阶），
+1335: ## 这样三轨切换时不会因为"整段重新计时"而错开判定位
+1433: ## 免得恢复后某条轨道一直停在"按住"
+1480: UIKit.tag(box, "PAUSED / 已暂停", 11, UIKit.ACCENT)
+1481: UIKit.label(box, "暂停", 44, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+1482: var b_resume := UIKit.primary_button(box, "继续", Vector2(260, 50), 17)
+1484: var b_retry := UIKit.button(box, "重试本曲", Vector2(260, 46), 15)
+1487: UIKit.tag(box, "试玩模式 · 编辑进度将保存在草稿中，不会丢失。", 11, UIKit.GOLD)
+1488: var b_edit := UIKit.button(box, "返回编辑器", Vector2(260, 46), 15)
+1490: var b_quit := UIKit.button(box, "退出至选曲", Vector2(260, 46), 15)
+1721: UIKit.label(v, "血 尽", 64, BOSS_RED, HORIZONTAL_ALIGNMENT_CENTER)
+1722: UIKit.label(v, "误按 %d 次 · 血条已归零" % forbidden_wrong, 18, Color(1, 1, 1, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
+1723: var b1 := UIKit.button(v, "重新开始", Vector2(220, 54), 18)
+1725: var b2 := UIKit.button(v, "返回选曲", Vector2(220, 54), 18)
+1742: # 黄键只检测"是否按住"，不参与点按
+1885: push_warning("假魔王结束后找不到真魔王: " + next_id)
+1929: ## 黄键：不检测点按，只看经过时是否按住（"接住"）
+2109: "title": str(song.get("title", "未命名")),
+===== result.gd =====
+222: var diff_txt := str("难度 ", str(rec.get("diff", "")).to_upper())
+238: UIKit.label(center, str("得分 ", r.get("score", 0)), 30, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+240: "准确率 ", _pct(r.get("acc", 0.0)),
+241: " · 最大连击 ", r.get("combo", 0),
+255: "早 ", r.get("early", 0), " · 晚 ", r.get("late", 0),
+256: " · 平均偏差 ", _signed(float(r.get("avg_delta", 0.0))), "ms",
+260: "判定窗口 ±", int(judge.get("perfect_ms", 45)), "/", int(judge.get("good_ms", 100)), "ms",
+267: "本局参数 · 下落 ", "%.2fx" % spd,
+268: " · 偏移 ", off_s, "ms",
+269: " · 倾斜 ", "开" if bool(r.get("slant", true)) else "关",
+280: UIKit.label(center, "请前往收集品页面最底层槽位查看。", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+282: UIKit.label(center, "获得收集品《%s》 · %s" % [str(ce.get("package_name", "卷宗")), str(ce.get("title", drop))], 17, UIKit.HOLD, HORIZONTAL_ALIGNMENT_CENTER)
+283: UIKit.label(center, "前往收集品页面的卷宗中阅读，可获得 +1000 Kc。", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+294: var b_back_edit := UIKit.primary_button(center, "返回编辑器", Vector2(320, 50), 17)
+299: var b_retry := UIKit.button(row1, "重新开始", Vector2(190, 52), 17)
+303: var b_menu := UIKit.button(row1, "继续  ›" if pending else "返回选曲", Vector2(menu_w, 52), 17)
+308: var b_cal := UIKit.button(row2, "设置", Vector2(170, 48), 16)
+310: var b_edit := UIKit.button(row2, "谱面编辑器", Vector2(180, 48), 16)
+385: UIKit.label(head, "判定时间轴", 16, UIKit.TEXT)
+405: UIKit.label(leg, "■ 命中", 10, UIKit.ACCENT)
+411: UIKit.label(leg, "纵轴 = 时间", 9, Color(UIKit.DIM, 0.8))
+413: timeline_detail = UIKit.label(v, "将指针移至标记上以查看具体时间。", 10, UIKit.DIM)
+428: timeline_detail.text = "本局暂无判定时间轴数据。"
+493: credits_strip.text = "第一章 · 通关   ·   制作人员名单   ▸   %d" % maxi(int(ceil(credits_left)), 0)
+521: timeline_detail.text = "将指针移至标记上以查看具体时间。"
+542: UIKit.label(row, "获得「%s」 ·" % Collect.void_label(), 17, UIKit.HOLD)
+===== settings.gd =====
+50: UIKit.label(head, "设置", 30, UIKit.TEXT)
+55: var b_back := UIKit.button(head, "返回", Vector2(110, 42), 15)
+76: var left := _panel(body, "音频 / AUDIO")
+77: volume_slider = _slider_row(left, "主音量", 0, 100, float(Game.settings.get("volume", 0.8)) * 100.0,
+86: hit_slider = _slider_row(left, "打击音", 0, 100, float(Game.settings.get("hit_volume", 0.7)) * 100.0,
+96: var b_preview := UIKit.button(row, "试听打击音", Vector2(160, 42), 15)
+98: sound_btn = UIKit.button(row, "打击音：开", Vector2(160, 42), 15)
+100: mute_btn = UIKit.button(row, "静音：关", Vector2(150, 42), 15)
+104: UIKit.label(style_row, "音色", 13, UIKit.DIM)
+105: for st in [["wood", "木质"], ["electronic", "电子"], ["metal", "金属"]]:
+115: UIKit.tag(left, "打击音由程序合成，起音短促，不易掩盖节拍", 11, UIKit.DIM)
+117: var right := _scroll_panel(body, "游玩 / GAMEPLAY")
+118: speed_slider = _slider_row(right, "下落速度", 50, 300, float(Game.settings.get("speed", 1.0)) * 100.0,
+145: UIKit.label(slant_row, "轨道形态", 13, UIKit.DIM)
+146: slant_btn = UIKit.button(slant_row, "斜轨", Vector2(120, 40), 14)
+148: UIKit.tag(slant_row, "开启：透视收窄；关闭：垂直四轨", 11, UIKit.DIM)
+150: offset_slider = _slider_row(right, "判定偏移", -250, 250, float(Game.settings.get("offset", 0.0)),
+162: var b_cal := UIKit.primary_button(cal_row, "打开校准向导", Vector2(220, 46), 16)
+164: UIKit.tag(cal_row, "负值：判定提前；正值：判定延后", 11, UIKit.DIM)
+168: var b_credits := UIKit.button(credits_row, "观看制作人员名单", Vector2(210, 46), 15)
+170: UIKit.tag(credits_row, "CREDITS · 首次通关魔王曲后也会自动播放", 11, UIKit.DIM)
+173: var b_tool := UIKit.button(tool_row, "娱乐工具箱", Vector2(210, 46), 15)
+175: UIKit.tag(tool_row, "TOOLBOX · 节拍器 / 敲击计数器", 11, UIKit.DIM)
+178: var b_chart := UIKit.button(chart_row, "白穗谱面编辑器", Vector2(210, 46), 15)
+183: UIKit.tag(chart_row, "SPECIAL CHART · 血日关键位 / 血量事件 / 边缘红光", 11, UIKit.DIM)
+187: UIKit.label(perf_row, "性能", 13, UIKit.DIM)
+188: boss_anim_btn = UIKit.button(perf_row, "BOSS 头像：静态", Vector2(220, 42), 14)
+190: UIKit.tag(perf_row, "静态：预渲染图像；动态：逐帧重绘方块场（显卡占用较高）", 11, UIKit.DIM)
+193: note_lite_btn = UIKit.button(note_row, "音符样式：方块簇", Vector2(220, 42), 14)
+195: UIKit.tag(note_row, "方块簇：黑底红边并带拖尾；节能长条：扁平横条（适用于低性能显卡）", 11, UIKit.DIM)
+264: var b_reset := UIKit.button(foot, "恢复默认", Vector2(140, 40), 14)
+271: toast = UIKit.label(foot, "设置将即时生效并自动保存。", 12, UIKit.DIM)
+275: sound_btn.text = "打击音：" + ("开" if bool(Game.settings.get("hit_sound", true)) else "关")
+276: mute_btn.text = "静音：" + ("开" if bool(Game.settings.get("muted", false)) else "关")
+277: slant_btn.text = "斜轨：" + ("开" if bool(Game.settings.get("slant", true)) else "关")
+281: boss_anim_btn.text = "BOSS 头像：" + ("动态" if bool(Game.settings.get("boss_avatar_anim", false)) else "静态")
+283: note_lite_btn.text = "音符样式：" + ("节能长条" if bool(Game.settings.get("note_lite", false)) else "方块簇")
+===== telemetry.gd =====
+10: ##   const ENDPOINT := "https://你的域名/api/wuyu/result"
+42: "name": str(ProjectSettings.get_setting("application/config/name", "乌羽世界")),
+97: "name": str(ProjectSettings.get_setting("application/config/name", "乌羽世界")),
+118: push_warning("玩家数据上报：节点还不在场景树里，丢弃本次")
+127: push_warning("玩家数据上报失败 result=%d code=%d body=%s" % [result, code, body.get_string_from_utf8()])
+===== title.gd =====
+47: title_l = UIKit.label(col, "乌 羽 世 界", 82, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+57: UIKit.label(col, "4K 下落音游  ·  四轨判定", 17, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+64: hint = UIKit.label(col, "点击进入", 16, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+===== toolbox.gd =====
+99: metro_lbl_beat.text = "第 %d 拍" % (beat_idx + 1)
+109: tap_lbl_rate.text = "最近 1 秒 %d 次 · 峰值 %d 次/秒" % [rate, int(tap_best)]
+147: UIKit.label(head, "娱乐工具箱", 28, UIKit.TEXT)
+152: var b_back := UIKit.button(head, "返回", Vector2(110, 42), 15)
+173: var b := UIKit.button(row, ["节拍器", "敲击计数器"][i], Vector2(190, 42), 15)
+177: UIKit.tag(row, "随时可用 · 不影响成绩与存档", 11, UIKit.DIM)
+187: metro_btn.text = "开始"
+232: metro_lbl_bpm = _stat_block(stats, "速度 / BPM", "120", 36, UIKit.ACCENT)
+233: metro_lbl_beat = _stat_block(stats, "当前", "第 1 拍", 24, UIKit.TEXT)
+234: metro_lbl_bar = _stat_block(stats, "拍号", "4 / 4", 24, UIKit.TEXT)
+239: UIKit.tag(f, "每拍时长", 11, UIKit.DIM)
+250: metro_btn = UIKit.primary_button(ctl, "开始", Vector2(160, 54), 18)
+252: var b_stop := UIKit.button(ctl, "停止", Vector2(120, 52), 15)
+259: UIKit.label(ctl, "拍号", 13, UIKit.DIM)
+265: accent_btn = UIKit.button(ctl, "重音：开", Vector2(120, 46), 14)
+298: var t1 := UIKit.label(lbl_box, "你敲了", 18, UIKit.DIM)
+301: var t2 := UIKit.label(lbl_box, "下", 18, UIKit.DIM)
+308: tap_lbl_rate = UIKit.label(top, "最近 1 秒 0 次 · 峰值 0 次/秒", 12, UIKit.DIM)
+310: var b_reset := UIKit.button(top, "重置", Vector2(120, 48), 15)
+357: UIKit.tag(col, "样式 / STYLE", 10, UIKit.ACCENT)
+360: UIKit.label(lane_row, "轨道", 12, UIKit.DIM)
+371: var wl := UIKit.label(w_row, "条宽", 12, UIKit.DIM)
+392: var sl := UIKit.label(s_row, "速度", 12, UIKit.DIM)
+413: var g_btn := UIKit.button(g_row, "网格：开", Vector2(88, 32), 12)
+416: g_btn.text = "网格：开" if grid_on else "网格：关"
+438: gpick.tooltip_text = "网格线颜色"
+444: var glow_btn := UIKit.button(col, "发光：开", Vector2(110, 32), 12)
+447: glow_btn.text = "发光：开" if glow_on else "发光：关"
+453: UIKit.tag(col, "轨道颜色（点击方块选择轨道）", 10, UIKit.DIM)
+571: UIKit.tag(foot, "节拍器：拖动 BPM、选择拍号，第一拍可加重音；敲击计数器：按住绘制条，右侧可调整轨道数、条宽、颜色、透明度、速度、网格与发光。", 11, UIKit.DIM)
+582: metro_btn.text = "暂停"
+583: metro_lbl_beat.text = "第 1 拍"
+585: metro_btn.text = "继续"
+593: metro_btn.text = "开始"
+594: metro_lbl_beat.text = "第 1 拍"
+609: accent_btn.text = "重音：开" if accent_on else "重音：关"
+718: tap_lbl_rate.text = "最近 1 秒 0 次 · 峰值 0 次/秒"
+===== tutorial.gd =====
+135: "title": "认识四个按键",
+136: "body": "四条轨道分别对应 D、F、J、K，也可使用方向键 ←↓↑→；移动端可直接点击右侧四条轨道。\n\n请先将四条轨道各触碰一次。轨道底部将逐一点亮，全部点亮后进入下一步。",
+139: "title": "击打第一个音符",
+140: "body": "音符自上而下下落，抵达判定线时按下对应按键。\n\n本组共六个音符，间隔较宽。请优先保证准确，避免提前按键。",
+143: "title": "判定分为三档",
+144: "body": "时间差在 ±45 毫秒以内判定为 PERFECT，±100 毫秒以内判定为 GOOD，超出则判定为 MISS。\n\n判定偏移时会标注「早」或「晚」，请根据提示调整节奏。",
+147: "title": "连击与准确率",
+148: "body": "十八个音符连续出现，左右交替。\n\n连击（COMBO）仅要求不出现 MISS；准确率中 GOOD 按 60% 计入，因此 PERFECT 占比决定最终评级。",
+151: "title": "长条：保持按住",
+152: "body": "长条带有白色拖尾。长条头部抵达判定线时按下，并持续按住，直至末端完全通过判定线。\n\n中途松开将判定为 MISS，并非单次按键即可完成。",
+155: "title": "黄键：按住接取，无需点按",
+156: "body": "黄色方块无需逐次点击。保持手指按住对应轨道，音符通过判定线时将自动接取。\n\n下方将连续出现一组黄键，保持按住即可一次接取整组，无需逐个点击。",
+190: UIKit.label(head, "新手教程", 27, UIKit.TEXT)
+191: UIKit.label(head, "四键入门 · 独立练习关，不计成绩", 14, UIKit.DIM)
+193: var b_back := UIKit.button(self, "返回章节选择", Vector2(132, 40), 14)
+238: var b_again := UIKit.button(bottom, "重新练习", Vector2(118, 36), 13)
+241: var b_skip := UIKit.button(bottom, "跳过教程", Vector2(108, 36), 13)
+247: UIKit.tag(bottom, "触屏：点击或按住轨道 · 键盘：D F J K 或方向键 · ESC 返回", 11, UIKit.DIM)
+284: return "D  左"
+286: return "F  下"
+288: return "J  上"
+290: return "K  右"
+491: # 黄键只看"经过时有没有按住"，不看点按
+498: _add_feedback("接取", UIKit.HOLD, lane)
+524: UIKit.label(result_box, "练习完成", 22, UIKit.ACCENT)
+525: UIKit.label(result_box, "四键入门 · 已完成全部 %d 步" % PHASES.size(), 13, UIKit.DIM)
+531: UIKit.label(result_box, "P %d　G %d　M %d　最大连击 %d" % [
+534: var tip := "可以进入正式曲目了。建议从 EZ 难度开始，逐步提高 PERFECT 比例。"
+536: tip = "准确率稳定。建议选择一首 EZ 难度曲目，尝试正式谱面。"
+538: tip = "请先不要着急，跟随判定线节奏按键，准确优先于速度。可点击「重新练习」。"
+544: UIKit.label(result_box, "卷宗《龙陨》第一章已全部收录（%d 条），并归入卷一「遗骸」；阅读后共可获得 +%d Kc。" % [granted, granted * Collect.KC_PER_ITEM], 14, UIKit.GOLD)
+546: UIKit.label(result_box, "卷宗《龙陨》第一章 %d 条已存入存档，请前往收集品页面阅读并领取 Kc。" % ch1_total, 13, UIKit.DIM)
+549: var b_again := UIKit.primary_button(btns, "重新练习", Vector2(150, 42), 15)
+552: var b_menu := UIKit.button(btns, "返回选曲", Vector2(120, 42), 15)
+555: var b_coll := UIKit.button(btns, "查看收集品", Vector2(120, 42), 15)
+558: var b_back := UIKit.button(btns, "返回章节选择", Vector2(140, 42), 15)
+687: _add_feedback("无音符", UIKit.DIM, lane)
+699: _add_feedback("保持按住", UIKit.HOLD, lane)
+711: var tag := "早" if head < 0.0 else "晚"
+726: _add_feedback("长条完成", UIKit.HOLD, int(n["lane"]))
+730: _add_feedback("长条完成 · GOOD", UIKit.GOLD, int(n["lane"]))
+741: _add_feedback("长条中断", UIKit.DANGER, int(n["lane"]))
+758: stat_lbl.text = "P %d　G %d　M %d\nCOMBO %d　准确率 %.2f%%" % [
+===== ui_kit.gd =====
+126: ## 全屏淡网格：给黑底一点"工程图"的秩序感，不抢内容

@@ -1,0 +1,19 @@
+{
+  "id": "boss_riyue",
+  "title": "骞叉壈 鐧藉櫔",
+  "artist": "",
+  "bpm": 120,
+  "duration": 259.53,
+  "audio": "audio.mp3",
+  "audio2": "audio2.ogg",
+  "splice_a": 80.06,
+  "splice_noise": 4.0,
+  "approach": 1.2,
+  "boss": false,
+  "boss_hp": true,
+  "hp_drain": 0.15,
+  "judge": { "perfect_ms": 60.0, "good_ms": 120.0 },
+  "difficulties": {
+    "in": { "chart": "chart_in.json", "level": 15 }
+  }
+}

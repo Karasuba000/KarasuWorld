@@ -1,0 +1,316 @@
+extends Control
+
+## 设置：音频 / 游玩 / 偏移校准入口（校准从主界面移到这里）
+
+const AchLib := preload("res://scripts/ach.gd")
+
+var volume_slider: HSlider
+var hit_slider: HSlider
+var speed_slider: HSlider
+var offset_slider: HSlider
+var volume_value: Label
+var hit_value: Label
+var speed_value: Label
+var offset_value: Label
+var slant_btn: Button
+var sound_btn: Button
+var mute_btn: Button
+var perfect_slider: HSlider
+var good_slider: HSlider
+var perfect_value: Label
+var good_value: Label
+var style_buttons := {}
+var tool_row_btn: Button
+var boss_anim_btn: Button
+var note_lite_btn: Button
+var toast: Label
+var preview: AudioStreamPlayer
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UIKit.bg_rect(self)
+	UIKit.grid_bg(self, 96, 0.02)
+	UIKit.frame_ticks(self, 26)
+	_build_header()
+	_build_body()
+	_build_footer()
+	preview = AudioStreamPlayer.new()
+	preview.volume_db = linear_to_db(maxf(float(Game.settings.get("hit_volume", 0.7)), 0.0001))
+	add_child(preview)
+	Game.apply_audio()
+	_sync_buttons()
+
+func _build_header() -> void:
+	var head := UIKit.hbox(self, 12)
+	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	head.offset_left = 40
+	head.offset_right = -40
+	head.offset_top = 32
+	head.offset_bottom = 72
+	UIKit.label(head, "设置", 30, UIKit.TEXT)
+	UIKit.tag(head, "SYSTEM / SETTINGS", 11, UIKit.DIM)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	var b_back := UIKit.button(head, "返回", Vector2(110, 42), 15)
+	b_back.pressed.connect(_on_back)
+
+	var line := ColorRect.new()
+	line.color = Color(UIKit.LINE, 0.9)
+	line.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	line.offset_left = 40
+	line.offset_right = -40
+	line.offset_top = 80
+	line.offset_bottom = 81
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(line)
+
+func _build_body() -> void:
+	var body := UIKit.hbox(self, 16)
+	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	body.offset_left = 40
+	body.offset_right = -40
+	body.offset_top = 92
+	body.offset_bottom = -92
+
+	var left := _panel(body, "音频 / AUDIO")
+	volume_slider = _slider_row(left, "主音量", 0, 100, float(Game.settings.get("volume", 0.8)) * 100.0,
+		func(v: float) -> void:
+			volume_value.text = "%d%%" % int(v)
+			Game.set_setting("volume", v / 100.0)
+			preview.volume_db = linear_to_db(maxf(float(Game.settings.get("hit_volume", 0.7)) * float(Game.settings.get("volume", 0.8)), 0.0001))
+	)
+	volume_value = _last_value
+	volume_value.text = "%d%%" % int(volume_slider.value)
+
+	hit_slider = _slider_row(left, "打击音", 0, 100, float(Game.settings.get("hit_volume", 0.7)) * 100.0,
+		func(v: float) -> void:
+			hit_value.text = "%d%%" % int(v)
+			Game.set_setting("hit_volume", v / 100.0)
+			preview.volume_db = linear_to_db(maxf(float(Game.settings.get("hit_volume", 0.7)) * float(Game.settings.get("volume", 0.8)), 0.0001))
+	)
+	hit_value = _last_value
+	hit_value.text = "%d%%" % int(hit_slider.value)
+
+	var row := UIKit.hbox(left, 10)
+	var b_preview := UIKit.button(row, "试听打击音", Vector2(160, 42), 15)
+	b_preview.pressed.connect(_play_preview)
+	sound_btn = UIKit.button(row, "打击音：开", Vector2(160, 42), 15)
+	sound_btn.pressed.connect(func() -> void: _toggle("hit_sound"))
+	mute_btn = UIKit.button(row, "静音：关", Vector2(150, 42), 15)
+	mute_btn.pressed.connect(func() -> void: _toggle("muted"))
+
+	var style_row := UIKit.hbox(left, 8)
+	UIKit.label(style_row, "音色", 13, UIKit.DIM)
+	for st in [["wood", "木质"], ["electronic", "电子"], ["metal", "金属"]]:
+		var b := UIKit.button(style_row, str(st[1]), Vector2(84, 38), 14)
+		var key: String = str(st[0])
+		b.pressed.connect(func() -> void:
+			Game.set_setting("sfx_style", key)
+			_sync_buttons()
+			_play_preview()
+		)
+		style_buttons[key] = b
+
+	UIKit.tag(left, "打击音由程序合成，起音短促，不易掩盖节拍", 11, UIKit.DIM)
+
+	var right := _scroll_panel(body, "游玩 / GAMEPLAY")
+	speed_slider = _slider_row(right, "下落速度", 50, 300, float(Game.settings.get("speed", 1.0)) * 100.0,
+		func(v: float) -> void:
+			speed_value.text = "x%.2f" % (v / 100.0)
+			Game.set_setting("speed", v / 100.0)
+	)
+	speed_value = _last_value
+	speed_value.text = "x%.2f" % (speed_slider.value / 100.0)
+
+	perfect_slider = _slider_row(right, "Perfect", 20, 120, float(Game.settings.get("perfect_ms", 60.0)),
+		func(v: float) -> void:
+			perfect_value.text = "±%d ms" % int(v)
+			Game.set_setting("perfect_ms", v)
+	)
+	perfect_value = _last_value
+	perfect_value.text = "±%d ms" % int(perfect_slider.value)
+
+	good_slider = _slider_row(right, "Good", 80, 250, float(Game.settings.get("good_ms", 120.0)),
+		func(v: float) -> void:
+			good_value.text = "±%d ms" % int(v)
+			Game.set_setting("good_ms", v)
+			if float(Game.settings.get("perfect_ms", 60.0)) >= v:
+				perfect_slider.value = v - 10.0
+	)
+	good_value = _last_value
+	good_value.text = "±%d ms" % int(good_slider.value)
+
+	var slant_row := UIKit.hbox(right, 10)
+	UIKit.label(slant_row, "轨道形态", 13, UIKit.DIM)
+	slant_btn = UIKit.button(slant_row, "斜轨", Vector2(120, 40), 14)
+	slant_btn.pressed.connect(func() -> void: _toggle("slant"))
+	UIKit.tag(slant_row, "开启：透视收窄；关闭：垂直四轨", 11, UIKit.DIM)
+
+	offset_slider = _slider_row(right, "判定偏移", -250, 250, float(Game.settings.get("offset", 0.0)),
+		func(v: float) -> void:
+			offset_value.text = "%+d ms" % int(v)
+			Game.set_setting("offset", v)
+			Game.set_setting("calibrated", true)
+			if absf(v) <= 10.0:
+				AchLib.unlock("calib")
+	)
+	offset_value = _last_value
+	offset_value.text = "%+d ms" % int(offset_slider.value)
+
+	var cal_row := UIKit.hbox(right, 10)
+	var b_cal := UIKit.primary_button(cal_row, "打开校准向导", Vector2(220, 46), 16)
+	b_cal.pressed.connect(func() -> void: Game.goto_scene("res://scenes/calibrate.tscn"))
+	UIKit.tag(cal_row, "负值：判定提前；正值：判定延后", 11, UIKit.DIM)
+
+	UIKit.hairline(right)
+	var credits_row := UIKit.hbox(right, 12)
+	var b_credits := UIKit.button(credits_row, "观看制作人员名单", Vector2(210, 46), 15)
+	b_credits.pressed.connect(func() -> void: Game.open_credits("res://scenes/settings.tscn", false))
+	UIKit.tag(credits_row, "CREDITS · 首次通关魔王曲后也会自动播放", 11, UIKit.DIM)
+
+	var tool_row := UIKit.hbox(right, 12)
+	var b_tool := UIKit.button(tool_row, "娱乐工具箱", Vector2(210, 46), 15)
+	b_tool.pressed.connect(func() -> void: Game.goto_scene("res://scenes/toolbox.tscn"))
+	UIKit.tag(tool_row, "TOOLBOX · 节拍器 / 敲击计数器", 11, UIKit.DIM)
+
+	var chart_row := UIKit.hbox(right, 12)
+	var b_chart := UIKit.button(chart_row, "白穗谱面编辑器", Vector2(210, 46), 15)
+	b_chart.pressed.connect(func() -> void:
+		Game.editor_target = "res://songs/_boss_riyue"
+		Game.goto_scene("res://scenes/editor.tscn")
+	)
+	UIKit.tag(chart_row, "SPECIAL CHART · 血日关键位 / 血量事件 / 边缘红光", 11, UIKit.DIM)
+
+	UIKit.hairline(right)
+	var perf_row := UIKit.hbox(right, 12)
+	UIKit.label(perf_row, "性能", 13, UIKit.DIM)
+	boss_anim_btn = UIKit.button(perf_row, "BOSS 头像：静态", Vector2(220, 42), 14)
+	boss_anim_btn.pressed.connect(func() -> void: _toggle("boss_avatar_anim"))
+	UIKit.tag(perf_row, "静态：预渲染图像；动态：逐帧重绘方块场（显卡占用较高）", 11, UIKit.DIM)
+
+	var note_row := UIKit.hbox(right, 12)
+	note_lite_btn = UIKit.button(note_row, "音符样式：方块簇", Vector2(220, 42), 14)
+	note_lite_btn.pressed.connect(func() -> void: _toggle("note_lite"))
+	UIKit.tag(note_row, "方块簇：黑底红边并带拖尾；节能长条：扁平横条（适用于低性能显卡）", 11, UIKit.DIM)
+
+func _panel(parent: Node, title: String) -> VBoxContainer:
+	var p := UIKit.panel(parent)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var box := UIKit.vbox(p, 12)
+	UIKit.tag(box, title, 11, UIKit.ACCENT)
+	var line := ColorRect.new()
+	line.color = Color(UIKit.LINE, 0.9)
+	line.custom_minimum_size = Vector2(0, 1)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(line)
+	return box
+
+var _last_value: Label
+
+## 可上下滚动的设置栏：项目一多就会超出屏幕，右边这栏单独套一层 ScrollContainer
+## 手机端没有滚轮，靠手指上下拖；桌面端照旧走滚轮
+func _scroll_panel(parent: Node, title: String) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.follow_focus = true
+	UIKit.style_scroll(sc)
+	parent.add_child(sc)
+	var p := UIKit.panel(sc)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var box := UIKit.vbox(p, 12)
+	UIKit.tag(box, title, 11, UIKit.ACCENT)
+	var line := ColorRect.new()
+	line.color = Color(UIKit.LINE, 0.9)
+	line.custom_minimum_size = Vector2(0, 1)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(line)
+	return box
+
+func _slider_row(parent: VBoxContainer, label_text: String, min_v: float, max_v: float, value: float, on_change: Callable) -> HSlider:
+	var row := UIKit.hbox(parent, 12)
+	var l := UIKit.label(row, label_text, 14, UIKit.DIM)
+	l.custom_minimum_size = Vector2(72, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var s := HSlider.new()
+	s.min_value = min_v
+	s.max_value = max_v
+	s.step = 1 if max_v > 10 else 0.05
+	s.value = value
+	s.custom_minimum_size = Vector2(0, 34)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.style_slider(s)
+	row.add_child(s)
+	var v := UIKit.label(row, "", 14, UIKit.TEXT)
+	v.custom_minimum_size = Vector2(70, 0)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_last_value = v
+	s.value_changed.connect(on_change)
+	return s
+
+func _build_footer() -> void:
+	var foot := UIKit.hbox(self, 12)
+	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	foot.offset_left = 40
+	foot.offset_right = -40
+	foot.offset_top = -64
+	foot.offset_bottom = -28
+
+	var b_reset := UIKit.button(foot, "恢复默认", Vector2(140, 40), 14)
+	b_reset.pressed.connect(func() -> void:
+		Game.settings = Game.DEFAULT_SETTINGS.duplicate(true)
+		Game.apply_audio()
+		Game.save_game()
+		Game.goto_scene("res://scenes/settings.tscn")
+	)
+	toast = UIKit.label(foot, "设置将即时生效并自动保存。", 12, UIKit.DIM)
+	toast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+func _sync_buttons() -> void:
+	sound_btn.text = "打击音：" + ("开" if bool(Game.settings.get("hit_sound", true)) else "关")
+	mute_btn.text = "静音：" + ("开" if bool(Game.settings.get("muted", false)) else "关")
+	slant_btn.text = "斜轨：" + ("开" if bool(Game.settings.get("slant", true)) else "关")
+	UIKit.set_button_active(sound_btn, bool(Game.settings.get("hit_sound", true)))
+	UIKit.set_button_active(mute_btn, bool(Game.settings.get("muted", false)))
+	UIKit.set_button_active(slant_btn, bool(Game.settings.get("slant", true)))
+	boss_anim_btn.text = "BOSS 头像：" + ("动态" if bool(Game.settings.get("boss_avatar_anim", false)) else "静态")
+	if note_lite_btn != null:
+		note_lite_btn.text = "音符样式：" + ("节能长条" if bool(Game.settings.get("note_lite", false)) else "方块簇")
+		UIKit.set_button_active(note_lite_btn, bool(Game.settings.get("note_lite", false)))
+	var cur := str(Game.settings.get("sfx_style", "wood"))
+	for key in style_buttons.keys():
+		UIKit.set_button_active(style_buttons[key], key == cur)
+
+func _toggle(key: String) -> void:
+	var v := not bool(Game.settings.get(key, false))
+	Game.set_setting(key, v)
+	_sync_buttons()
+
+func _play_preview() -> void:
+	var style := str(Game.settings.get("sfx_style", "wood"))
+	var path := "res://assets/sfx/%s/hit_perfect.wav" % style
+	if not FileAccess.file_exists(path):
+		path = "res://assets/sfx/hit_perfect.wav"
+	var st: AudioStream = null
+	if ResourceLoader.exists(path):
+		st = load(path)
+	if st == null:
+		st = Karazip.audio_from_bytes(FileAccess.get_file_as_bytes(path), path)
+	if st != null:
+		preview.stream = st
+		preview.volume_db = linear_to_db(maxf(float(Game.settings.get("hit_volume", 0.7)) * float(Game.settings.get("volume", 0.8)), 0.0001))
+		preview.play()
+
+## 返回来源：从章节地图进来就回地图，从选曲进来就回选曲
+func _on_back() -> void:
+	Game.goto_scene(Game.go_back_scene())
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back()
+		accept_event()

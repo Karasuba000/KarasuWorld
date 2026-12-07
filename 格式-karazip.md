@@ -1,0 +1,159 @@
+# karazip 谱面包格式 v1
+
+《乌羽世界》的关卡单位：**一个 `.karazip` 文件 = 一首曲目 + 若干难度谱面 + 判定参数**。
+本质是 zip 容器（不加密、不压缩音频），可直接使用解压软件打开检查；游戏内由 `scripts/karazip.gd` 读写，命令行由 `tools/karazip.py` 读写。
+
+## 1. 目录结构
+
+```
+xxx.karazip
+├── manifest.json          必需 —— 曲目元数据、判定窗口、难度表
+├── charts/
+│   ├── ez.json            必需（每个难度一份）
+│   └── hd.json
+├── audio/
+│   └── song.wav           必需 —— wav / ogg / mp3
+└── cover.png              可选 —— 曲绘（400×400 建议）
+```
+
+- 包内路径**由 manifest 引用**，不强制固定目录；`audio/`、`charts/` 仅为约定写法（旧目录曲目直接打包时，文件会保留在原相对路径，如 `audio.wav`、`chart_ez.json`，同样合法）。
+- 文件名大小写敏感，路径分隔符统一用 `/`。
+- 一个包内可以放任意多难度，键名建议 `ez` / `hd` / `in` / `ex`。
+
+## 2. manifest.json
+
+```json
+{
+  "format": "karazip",
+  "version": 1,
+  "created_by": "wuyu-world 0.2",
+  "song": {
+    "id": "test_beat",
+    "title": "测试节拍",
+    "artist": "框架内置",
+    "bpm": 120,
+    "duration": 32.0,
+    "approach": 1.2,
+    "audio": "audio.wav",
+    "judge": { "perfect_ms": 45, "good_ms": 100 },
+    "difficulties": {
+      "ez": { "chart": "chart_ez.json", "level": 3 },
+      "hd": { "chart": "chart_hd.json", "level": 8 }
+    },
+    "cover": "cover.png"
+  }
+}
+```
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `format` | string | 是 | 固定 `"karazip"`，否则拒读 |
+| `version` | int | 是 | 当前为 `1`；大于程序支持版本时拒读 |
+| `created_by` | string | 否 | 产出方（编辑器 / CLI / 生成脚本） |
+| `song.id` | string | 是 | 曲目 ID，成绩存档的键前缀，建议英文/下划线 |
+| `song.title` | string | 是 | 显示名 |
+| `song.artist` | string | 否 | 作者 / 来源说明 |
+| `song.bpm` | float | 是 | 编辑器网格与谱面换算用 |
+| `song.duration` | float | 是 | 音频时长（秒），结算与进度条用 |
+| `song.approach` | float | 否 | 音符从顶部落到判定线的秒数，默认 1.2 |
+| `song.audio` | string | 是 | 包内音频路径，扩展名必须是 wav/ogg/mp3 |
+| `song.judge` | object | 否 | 判定窗口，缺省 45/100ms |
+| `song.judge.perfect_ms` | float | 否 | 钳制在 20–90ms |
+| `song.judge.good_ms` | float | 否 | 钳制在 60–200ms，且必须大于 perfect |
+| `song.difficulties` | object | 是 | 至少一个难度 |
+| `song.difficulties.<k>.chart` | string | 是 | 包内谱面路径 |
+| `song.difficulties.<k>.level` | int | 否 | 难度等级，仅展示用 |
+| `song.cover` | string | 否 | 包内曲绘路径，缺失时仅告警 |
+
+## 3. 谱面 charts/*.json
+
+```json
+{
+  "format": "karazip-chart",
+  "version": 1,
+  "bpm": 120,
+  "offset": 0.0,
+  "notes": [
+    { "t": 1.000, "lane": 0, "type": "tap" },
+    { "t": 1.500, "lane": 2, "type": "tap" }
+  ]
+}
+```
+
+- `t`：音符判定时刻，单位**秒**，相对音频文件起点（0 = 音频开头）。允许小数三位。
+- `lane`：`0..3`，对应 D F J K / 左 下 上 右。
+- `type`：`"tap"`（点按，默认）、`"hold"`（长条）、`"catch"`（黄键，按住接取）。
+- `end`：仅 `hold` 需要，长条尾端时间（秒），必须大于 `t`；建议至少 0.12s。
+- 长条判定：**不判尾**。头部按下时的评级决定整条结果（Perfect / Good / Miss）；按住到结束即可，提前 ≤1 秒松手仍算过，再早松手判 Miss；长条不播放打击音。
+- 黄键判定：**不检测点按**，仅检测音符经过判定线时该轨道是否处于按住状态（“接取”）；按住 → Perfect，未按住 → Miss。
+- `effects`：可选，谱面特效事件数组，按 `t` 触发：
+  `{"t": 12.0, "type": "shake|flash|zoom|blackout", "strength": 0.05..1, "duration": 0.08..3}`
+  （shake 整屏抖动 / flash 闪白 / zoom 轨道缩放 / blackout 黑场）
+- `notes` 必须按 `t` 升序；同一 `(t, lane)` 重复会被游戏端去重。
+- 实际判定时刻 = `t` + 玩家全局偏移（偏移只影响游玩，不写进谱面）。
+- 谱面自带的 `bpm` 优先于 manifest 的 `song.bpm`（编辑器读取时）。
+
+## 4. 校验规则
+
+`Karazip.validate()` / `python tools/karazip.py validate` 会检查：
+
+| 级别 | 规则 |
+|---|---|
+| 错误 | 不是 zip、缺少 manifest、`format` 不是 karazip、`version` 过高 |
+| 错误 | `song` 缺 `id`/`title`/`audio`，`difficulties` 为空 |
+| 错误 | 音频文件不存在，或扩展名不是 wav/ogg/mp3 |
+| 错误 | 某难度 `chart` 缺失、JSON 非法、`notes` 不是数组 |
+| 错误 | 谱面存在非法音符（缺 `t`/`lane`、`t<0`、`lane` 越界） |
+| 警告 | `bpm`/`duration` 非正数、`cover` 声明的文件不存在、谱面未排序 |
+
+写入端（编辑器 / CLI）在写完包后会立即校验一次，校验失败会提示并保留原文件。
+
+## 5. 命令行工具
+
+```bash
+python tools/karazip.py pack   songs/_source/test_beat /tmp/test_beat.karazip
+python tools/karazip.py validate songs/hanshuang.karazip [--json]
+python tools/karazip.py info   songs/hanshuang.karazip
+python tools/karazip.py unpack songs/hanshuang.karazip /tmp/hanshuang
+```
+
+`pack` 接受目录形态曲目（`song.json` + 谱面 + 音频，即旧结构），因此历史曲目可直接迁移。
+`songs/_source/test_beat/` 只作为自检素材（目录 → 打包 → 复读），不再打包进正式曲库。
+
+## 6. 游戏内 API（GDScript）
+
+```gdscript
+Karazip.read_manifest(path)          # {ok, error, manifest, files}
+Karazip.read_all(path)               # 全部文件字节（音频解码用）
+Karazip.validate(path)               # {ok, errors, warnings, stats}
+Karazip.to_song_dict(path)           # → 曲库条目（source="karazip"）
+Karazip.load_audio(path, entry)      # → AudioStream（wav 手工解码，ogg/mp3 走引擎）
+Karazip.save(out, manifest, files)   # files = {包内路径: bytes | String}
+Karazip.pack_song_dir(dir, out)      # 目录曲目 → 包
+Karazip.extract(path, out_dir)       # 包 → 目录（调试）
+```
+
+曲库扫描规则（`Game.refresh_songs`）：
+
+- `res://songs/*.karazip` —— 随工程分发的关卡
+- `user://songs/*.karazip` —— 玩家导入 / 编辑器保存的关卡
+- `res://songs/<目录>/song.json` —— 开发用目录形态（以 `_`、`.` 开头的目录会被跳过，例如 `songs/_source/`）
+
+## 7. 编辑器
+
+主界面 →「谱面编辑器」：
+
+- 载入曲库曲目（包或目录），或「新建（选择音频）」直接选择 wav/ogg/mp3
+- 时间轴左键放置、右键删除、滚轮平移、Ctrl+滚轮缩放、点击刻度条跳转
+- 吸附 1/1 ~ 1/16；BPM / 判定窗口 / 下落时长 / 难度等级可直接修改
+- 空格键试听，`Ctrl+S` 保存，`试玩` 生成临时包并直接进入游玩
+- 保存位置默认 `res://songs/<id>.karazip`（导出后自动回退 `user://songs/`）
+
+## 8. 导出注意
+
+`.karazip` 不是 Godot 资源，导出时需确保被当作普通文件打进 PCK：
+
+- 导出预设 → 资源 →「导出非资源文件」填写 `songs/*.karazip`
+- 或先使用「项目 → 导出 → 资源」，在过滤器中添加 `*.karazip`
+
+未打入 PCK 时游戏内仍可从 `user://songs/` 读取（玩家自行导入）。

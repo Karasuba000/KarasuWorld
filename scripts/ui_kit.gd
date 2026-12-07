@@ -1,0 +1,232 @@
+class_name UIKit
+extends RefCounted
+
+## 统一视觉：纯黑底 + 单色硬边 HUD（直角、1px 细线、单一薄荷青强调色）
+## 原则：不用渐变、不用圆角、不做发光堆叠；信息靠字号/字距/留白拉开层级
+
+const BG := Color("#050607")
+const PANEL := Color("#0B0F11")
+const PANEL_HI := Color("#11171B")
+const LINE := Color("#232C31")
+const ACCENT := Color("#1FF0C0")
+const ACCENT_DIM := Color("#0C7A64")
+const TEXT := Color("#F2F6F7")
+const DIM := Color("#7C8A90")
+const GOLD := Color("#FFD24A")
+const DANGER := Color("#FF3B4D")
+
+## 四轨：白 / 薄荷 / 冰蓝 / 朱红 —— 把黄色留给长条（黄键），避免和轨道色撞
+const LANE_COLORS := [Color("#EAF6F8"), Color("#1FF0C0"), Color("#5AA8FF"), Color("#FF4D5E")]
+## Phigros 风黄键（长条）专用色
+const HOLD := Color("#FFC845")
+const HOLD_TAIL := Color("#FFFFFF")
+
+static func label(parent: Node, text: String, size := 18, color := TEXT, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.horizontal_alignment = align
+	parent.add_child(l)
+	return l
+
+## 小号等宽感标签（用于编号、状态行）
+static func tag(parent: Node, text: String, size := 11, color := DIM) -> Label:
+	var l := label(parent, text.to_upper(), size, color)
+	return l
+
+## 用游戏内的「乱码」方块把一段文字整块盖死：黑底 + 红框方块，和第 5 关锁定曲目一致
+static func redact_label(lbl: Label, key: String, density := 0.95) -> BossCorruption:
+	var corr := BossCorruption.new()
+	corr.mode = BossCorruption.Mode.ROW
+	corr.animated = false
+	corr.configure(abs(hash(key)), BossCorruption.Mode.ROW, density)
+	corr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	corr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_child(corr)
+	return corr
+
+static func button(parent: Node, text: String, size := Vector2(260, 48), font_size := 18) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = size
+	b.add_theme_font_size_override("font_size", font_size)
+	_skin_button(b, false)
+	parent.add_child(b)
+	return b
+
+## 主操作按钮：强调色填充、黑字
+static func primary_button(parent: Node, text: String, size := Vector2(260, 52), font_size := 18) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = size
+	b.add_theme_font_size_override("font_size", font_size)
+	_skin_button(b, true)
+	parent.add_child(b)
+	return b
+
+static func _skin_button(b: Button, primary: bool) -> void:
+	if primary:
+		b.add_theme_stylebox_override("normal", _sb(ACCENT, LINE, 0))
+		b.add_theme_stylebox_override("hover", _sb(TEXT, ACCENT, 0))
+		b.add_theme_stylebox_override("pressed", _sb(ACCENT_DIM, ACCENT, 0))
+		b.add_theme_stylebox_override("focus", _sb(ACCENT, TEXT, 0))
+		b.add_theme_color_override("font_color", BG)
+		b.add_theme_color_override("font_hover_color", BG)
+		b.add_theme_color_override("font_pressed_color", TEXT)
+		b.add_theme_color_override("font_focus_color", BG)
+	else:
+		b.add_theme_stylebox_override("normal", _sb(PANEL, LINE, 0))
+		b.add_theme_stylebox_override("hover", _sb(Color(ACCENT, 0.10), ACCENT, 0))
+		b.add_theme_stylebox_override("pressed", _sb(ACCENT, ACCENT, 0))
+		b.add_theme_stylebox_override("focus", _sb(PANEL_HI, ACCENT, 0))
+		b.add_theme_color_override("font_color", TEXT)
+		b.add_theme_color_override("font_hover_color", ACCENT)
+		b.add_theme_color_override("font_pressed_color", BG)
+		b.add_theme_color_override("font_focus_color", TEXT)
+
+static func panel(parent: Node, color := PANEL, _radius := 0) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _sb(color, LINE, 0))
+	parent.add_child(p)
+	return p
+
+static func vbox(parent: Node, sep := 12) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	parent.add_child(v)
+	return v
+
+static func hbox(parent: Node, sep := 12) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", sep)
+	parent.add_child(h)
+	return h
+
+static func bg_rect(parent: Node, color := BG) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = color
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+## 1px 分隔线
+static func hairline(parent: Node, color := LINE, horizontal := true) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = color
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if horizontal:
+		r.custom_minimum_size = Vector2(0, 1)
+	else:
+		r.custom_minimum_size = Vector2(1, 0)
+	parent.add_child(r)
+	return r
+
+## 全屏淡网格：给黑底一点"工程图"的秩序感，不抢内容
+static func grid_bg(parent: Node, step := 80, alpha := 0.035) -> Control:
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		var w := c.size.x
+		var h := c.size.y
+		var col := Color(1, 1, 1, alpha)
+		var x := 0.0
+		while x <= w:
+			c.draw_line(Vector2(x, 0), Vector2(x, h), col, 1.0)
+			x += step
+		var y := 0.0
+		while y <= h:
+			c.draw_line(Vector2(0, y), Vector2(w, y), col, 1.0)
+			y += step
+	)
+	parent.add_child(c)
+	return c
+
+## 四角硬朗角标 + 细边框（HUD 取景框）
+static func frame_ticks(parent: Node, inset := 24.0, color := Color(LINE, 0.9), accent := ACCENT, tick := 26.0) -> Control:
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		var w := c.size.x
+		var h := c.size.y
+		var l := inset
+		var r := w - inset
+		var t := inset
+		var b := h - inset
+		# 细边框（只画四条边，留出角标位置）
+		c.draw_line(Vector2(l + tick, t), Vector2(r - tick, t), color, 1.0)
+		c.draw_line(Vector2(l + tick, b), Vector2(r - tick, b), color, 1.0)
+		c.draw_line(Vector2(l, t + tick), Vector2(l, b - tick), color, 1.0)
+		c.draw_line(Vector2(r, t + tick), Vector2(r, b - tick), color, 1.0)
+		# 四角强调色角标
+		var ac := Color(accent, 0.85)
+		c.draw_line(Vector2(l, t), Vector2(l + tick, t), ac, 2.0)
+		c.draw_line(Vector2(l, t), Vector2(l, t + tick), ac, 2.0)
+		c.draw_line(Vector2(r, t), Vector2(r - tick, t), ac, 2.0)
+		c.draw_line(Vector2(r, t), Vector2(r, t + tick), ac, 2.0)
+		c.draw_line(Vector2(l, b), Vector2(l + tick, b), ac, 2.0)
+		c.draw_line(Vector2(l, b), Vector2(l, b - tick), ac, 2.0)
+		c.draw_line(Vector2(r, b), Vector2(r - tick, b), ac, 2.0)
+		c.draw_line(Vector2(r, b), Vector2(r, b - tick), ac, 2.0)
+	)
+	parent.add_child(c)
+	return c
+
+## 选中态按钮（模式切换 / 分段控件）
+static func set_button_active(b: Button, active: bool) -> void:
+	if active:
+		b.add_theme_stylebox_override("normal", _sb(Color(ACCENT, 0.12), ACCENT, 0))
+		b.add_theme_color_override("font_color", ACCENT)
+	else:
+		b.add_theme_stylebox_override("normal", _sb(PANEL, LINE, 0))
+		b.add_theme_color_override("font_color", TEXT)
+
+## 让 HSlider 变成硬边细线 + 方形滑块
+static func style_slider(slider: HSlider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.14)
+	track.set_corner_radius_all(0)
+	track.content_margin_top = 1
+	track.content_margin_bottom = 1
+	slider.add_theme_stylebox_override("slider", track)
+	var filled := StyleBoxFlat.new()
+	filled.bg_color = ACCENT
+	filled.set_corner_radius_all(0)
+	filled.content_margin_top = 1
+	filled.content_margin_bottom = 1
+	slider.add_theme_stylebox_override("grabber_area", filled)
+	slider.add_theme_stylebox_override("grabber_area_highlight", filled)
+	slider.add_theme_icon_override("grabber", square_tex(ACCENT, 10))
+	slider.add_theme_icon_override("grabber_highlight", square_tex(TEXT, 10))
+
+static func square_tex(color: Color, size := 10) -> ImageTexture:
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(color)
+	return ImageTexture.create_from_image(img)
+
+## 让滚动条也走硬边风格（细条 + 强调色 grabber）
+static func style_scroll(scroll: ScrollContainer) -> void:
+	var bar := scroll.get_v_scroll_bar()
+	if bar == null:
+		return
+	bar.custom_minimum_size = Vector2(6, 0)
+	bar.add_theme_stylebox_override("scroll", _sb(Color(1, 1, 1, 0.03), Color(0, 0, 0, 0), 0))
+	bar.add_theme_stylebox_override("grabber", _sb(Color(LINE, 0.95), Color(0, 0, 0, 0), 0))
+	bar.add_theme_stylebox_override("grabber_highlight", _sb(ACCENT, Color(0, 0, 0, 0), 0))
+	bar.add_theme_stylebox_override("grabber_pressed", _sb(ACCENT, Color(0, 0, 0, 0), 0))
+
+static func _sb(color: Color, border: Color, radius := 0) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	sb.anti_aliasing = false
+	return sb

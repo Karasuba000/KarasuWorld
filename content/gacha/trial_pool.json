@@ -1,0 +1,28 @@
+{
+  "format": "wuyu-gacha-pool",
+  "version": 1,
+  "id": "trial_01",
+  "name": "试运营 · 单曲精选",
+  "singles": [
+    "haian_yumang",
+    "binfen_guocha",
+    "shenming_xinghai",
+    "gaoshan_zhidian",
+    "leiyu_qingxie",
+    "xiyang_youxi"
+  ],
+  "rates": {
+    "gold": 0.03,
+    "purple": 0.15,
+    "blue": 0.82
+  },
+  "pity": {
+    "gold": 50,
+    "ten_pull_purple": true
+  },
+  "price": {
+    "single": 1000,
+    "ten": 9000
+  },
+  "note": "试运营卡池；金色只出未拥有官方单曲（重复转 100 残页），紫色出未拥有收集品（重复转 20 残页），蓝色给 5 残页；100 残页可换 1 个未拥有收集品。只含官方单曲，自定义/导入曲目不进池。"
+}

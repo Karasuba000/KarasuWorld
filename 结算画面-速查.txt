@@ -1,0 +1,52 @@
+结算画面 · 速查笔记（改 result 相关 bug 时先看这个）
+
+场景  scenes/result.tscn   只有一个 Control + scripts/result.gd，所有节点都是代码现建
+数据  Game.last_result = {title, diff, rec}     Game.result_bg = 退场抓的糊图纹理
+
+一、数据从哪来（scripts/play.gd）
+  _goto_result()            1253-1290
+    Game.result_bg 为空 → _capture_image() + _blur_image() 补一张
+    total / acc / grade 算出来
+    rec = score, acc, combo, counts{p/g/m}, early, late, avg_delta, avg_abs_delta,
+          fc, ap, total, judge{perfect_ms,good_ms}, grade
+    Game.record_score(id, diff, rec)   ← 先写存档（只在分数更高时覆盖）
+    Game.last_result = {...}
+    goto_scene("res://scenes/result.tscn")
+
+  退场  _begin_outro() 756 / _tick_outro() 775
+    抓整屏 → _blur_image()（连续 3 次 CUBIC 缩到 1/8 再放大）
+    outro_layer alpha 0→1 用 OUTRO_BLUR_T=0.55s，再停 OUTRO_HOLD_T=0.15s
+    无头模式 _capture_image 返回 null，所以自检里 bg_rect 允许为空
+
+二、画面怎么画（scripts/result.gd）
+  三个浮点驱动全部动画，没有 Tween：
+    border_alpha  边框透明度
+    fill_ratio    灰色填充高度
+    content_alpha 成绩块 modulate.a + 按钮 disabled
+
+  _build_bg()      47   糊图 TextureRect + 黑纱 0.55 / 或 UIKit.bg_rect + grid
+  _build_panel()   68   CenterContainer → panel(620x580 写死) → fill(ColorRect)
+  _build_content() 87   CenterContainer → VBox：
+                          曲名22 / 难度15 / 评级88(judge.grade_color) / FC·AP徽章18
+                          得分30 GOLD / 准确率·最大连击 / P·G·M / 早·晚·平均偏差
+                          判定窗口 / 两行按钮
+                        buttons = [再来一次, 返回主界面, 设置, 谱面编辑器]
+  _build_border()  155  border_box 铺满 panel，draw.connect(_draw_border)
+  _draw_border()   162  inset = (1-a)*26（从外往里收）
+                        + 八个 22px/3px 四角强调线（四角先亮）
+                        + fill 前沿 2px 亮线（仅 0<fill_ratio<1 时）
+  _tick_reveal()   190  border 0.34s → fill 0.40s → content 0.36s，严格串行
+  _apply()         201  改 fill.size / fill.color / content.modulate / buttons.disabled
+
+三、改的时候的硬约束
+  1. PANEL_W=620 / PANEL_H=580 写死；content 铺满且不裁剪，加内容会溢出边框
+  2. 新增交互控件必须 push 进 buttons 数组，否则比成绩更早能点
+  3. 自检 tests/smoke_run.gd 424-453 卡时序：
+       _tick_reveal(0.34) → border>0.9 且 fill==0 且 content==0
+       +0.20 → fill 在 (0.3, 1.0)
+       +0.60 → content>=1 且 reveal_done
+       并断言 fill.color RGB 三通道差 <0.05（必须是灰的）
+  4. record_score() 返回 void，结算页不知道是不是新纪录，也没有旧成绩
+     需要新旧对比就在 _goto_result 里先 best_score(id,diff) 再 record_score
+  5. 结算页拿不到 artist / 来源 / BPM / 等级 Lv.，只有 title 和 diff（hd/ez/in 转大写）
+  6. 评级阈值与颜色在 scripts/judge.gd：SS≥.98 S≥.94 A≥.88 B≥.78 C≥.65 D≥.50 F

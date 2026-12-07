@@ -1,0 +1,51 @@
+# Godot
+.godot/
+*.translation
+
+# Local build output
+build/
+*.exe
+*.pck
+*.apk
+*.aab
+*.rar
+*.7z
+
+# Export presets and signing material (never commit)
+export_presets.cfg
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Logs and crash dumps
+*.log
+*.err
+*.dmp
+
+# Local backup / temporary files
+*.bak
+*.bak_*
+*.tmp
+*.temp
+authoring.flag
+tools/titlefix_backup_20261208/
+__pycache__/
+*.pyc
+
+# Large local previews
+tools/*.avi
+tools/*.mp4
+tools/*.mov
+tools/*.mkv
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+*.zip
+*.backup_*.json
+tools/*.out.txt
+tools/*.err.txt

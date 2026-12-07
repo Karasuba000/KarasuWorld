@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>特殊谱面编辑器 · 白穗 / 血日观测</title>
+<style>
+  :root{
+    --bg:#06090c; --panel:#0c1216; --line:#1b2730; --text:#dbe6ec;
+    --dim:#7b8b96; --red:#ff2b3a; --red-dim:#7a1c22; --accent:#4fd2c2;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+    font:13px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+  #app{display:flex;flex-direction:column;height:100%}
+  header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;
+    background:var(--panel);border-bottom:1px solid var(--line)}
+  header h1{font-size:14px;margin:0 14px 0 0;font-weight:600;letter-spacing:.5px}
+  header .tag{font-size:11px;color:var(--dim);border:1px solid var(--line);
+    padding:2px 7px;border-radius:3px}
+  button,label.btn{background:#101a20;color:var(--text);border:1px solid var(--line);
+    padding:6px 11px;border-radius:4px;cursor:pointer;font-size:12px}
+  button:hover,label.btn:hover{border-color:#2f4451;background:#152129}
+  button.on{border-color:#2c6b62;color:#c8fff7;background:#0e1c1a}
+  button.primary{border-color:#2c6b62;color:#c8fff7}
+  input[type=file]{display:none}
+  select{background:#101a20;color:var(--text);border:1px solid var(--line);
+    border-radius:4px;padding:5px 6px;font-size:12px}
+  #main{flex:1;display:flex;min-height:0}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  aside{width:270px;border-left:1px solid var(--line);background:var(--panel);
+    padding:12px;overflow:auto}
+  aside h2{font-size:12px;margin:0 0 8px;color:var(--dim);font-weight:600;letter-spacing:.6px}
+  .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:12px}
+  .row b{font-weight:600;color:#eaf3f7}
+  .hint{color:var(--dim);font-size:11px;line-height:1.7}
+  .kbd{display:inline-block;min-width:16px;text-align:center;border:1px solid var(--line);
+    border-radius:3px;padding:0 4px;color:#b9c8d1;font-size:11px}
+  #hud{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--dim);
+    pointer-events:none;white-space:pre}
+  #toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;
+    background:#160c0e;border:1px solid var(--red-dim);color:#ffd9dc;
+    padding:6px 12px;border-radius:4px;font-size:12px;opacity:0;transition:opacity .2s}
+  .sep{height:1px;background:var(--line);margin:12px 0}
+  .hpgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+  .hpgrid label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim)}
+  .hpgrid input{width:100%;font-size:12px;padding:3px 5px}
+  .evlist{max-height:200px;overflow:auto;border:1px solid #1d2830;margin-top:6px;background:#080c0f}
+  .evrow{display:grid;grid-template-columns:44px 72px 1fr 16px;gap:4px;align-items:center;
+    padding:3px 5px;border-bottom:1px solid #141c22;font-size:11px;cursor:pointer}
+  .evrow:hover{background:rgba(255,255,255,.04)}
+  .evrow.on{background:rgba(255,43,58,.16)}
+  .evrow input,.evrow select{font-size:11px;padding:2px 3px}
+  .evrow .x{color:var(--red);text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>特殊谱面编辑器</h1>
+    <span class="tag" id="songTag">未载入谱面</span>
+    <label class="btn">载入谱面 JSON<input type="file" id="fileChart" accept=".json,application/json"></label>
+    <label class="btn">载入 A 音乐<input type="file" id="fileA" accept="audio/*"></label>
+    <label class="btn">载入 B 音乐<input type="file" id="fileB" accept="audio/*"></label>
+    <button id="btnPlay">播放</button>
+    <button id="btnHome">回到开头</button>
+    <button id="btnSave" class="primary">导出 JSON</button>
+    <span class="tag" id="snapTag">吸附 1/8</span>
+  </header>
+  <div id="main">
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="hud"></div>
+      <div id="toast"></div>
+    </div>
+    <aside>
+      <h2>放置</h2>
+      <div class="hint">
+        点击空白＝加可按键<br>
+        <span class="kbd">Shift</span>＋点击＝加长条（1 拍）<br>
+        <span class="kbd">Alt</span>＋点击＝加接住键<br>
+        双击音符＝切换“不能按”<br>
+        <span class="kbd">1</span>~<span class="kbd">4</span> 在播放头加键<br>
+        <span class="kbd">Del</span> 删除选中的 · <span class="kbd">F</span> 切换禁止
+      </div>
+      <div class="sep"></div>
+      <h2>吸附</h2>
+      <div class="row">
+        <select id="snapSel">
+          <option value="4">1/4</option>
+          <option value="8" selected>1/8</option>
+          <option value="12">1/12</option>
+          <option value="16">1/16</option>
+          <option value="0">不吸附</option>
+        </select>
+        <button id="btnGrid">显示网格</button>
+      </div>
+      <div class="sep"></div>
+      <h2>谱面</h2>
+      <div class="row"><span>总键数</span><b id="statAll">0</b></div>
+      <div class="row"><span>不能按</span><b id="statForb">0</b></div>
+      <div class="row"><span>长条</span><b id="statHold">0</b></div>
+      <div class="row"><span>接住键</span><b id="statCatch">0</b></div>
+      <div class="row"><span>最后音符</span><b id="statLast">-</b></div>
+      <div class="sep"></div>
+      <h2>结构</h2>
+      <div class="row"><span>A 段</span><b>0 – 80.06</b></div>
+      <div class="row"><span>白噪音</span><b>80.06 – 84.06</b></div>
+      <div class="row"><span>B 段</span><b>84.06 – 259.53</b></div>
+      <div class="hint" style="margin-top:8px">
+        A 段 120 BPM、B 段 128 BPM，吸附网格会自动换成对应 BPM。<br>
+        白噪音段里放音符没有意义，会被标红提示。
+      </div>
+      <div class="sep"></div>
+      <h2>血量（血日关）</h2>
+      <div class="hpgrid">
+        <label>起始<input id="hp_start" type="number" step="1"></label>
+        <label>上限<input id="hp_max" type="number" step="1"></label>
+        <label>命中回血<input id="hp_hit" type="number" step="0.05"></label>
+        <label>漏掉扣血<input id="hp_miss" type="number" step="0.1"></label>
+        <label>误按扣血<input id="hp_forbidden_press" type="number" step="1"></label>
+        <label>放过扣血<input id="hp_forbidden_pass" type="number" step="0.1"></label>
+        <label>基础流失 / 秒<input id="hp_drain" type="number" step="0.02"></label>
+        <label>误按红光强度<input id="hp_edge_strength" type="number" step="0.02"></label>
+        <label>误按红光淡出 / 秒<input id="hp_edge_duration" type="number" step="0.1"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select id="evType">
+          <option value="add">加/减血</option>
+          <option value="set">强制到</option>
+          <option value="drain">改流失</option>
+          <option value="max">改上限</option>
+        </select>
+        <input id="evVal" type="number" step="1" value="10" style="width:58px">
+        <button id="evAdd">在播放头加</button>
+      </div>
+      <div class="evlist" id="evList"></div>
+      <div class="hint" style="margin-top:6px">
+        事件画在上方的小条里：点它跳到那一刻并选中。<br>
+        列表里能直接改类型和数值，× 删除。
+      </div>
+      <div class="sep"></div>
+      <h2>红光事件（独立）</h2>
+      <div class="row">
+        <span>强度</span>
+        <input id="edgeStr" type="number" step="0.02" value="0.4" style="width:56px">
+        <span>秒</span>
+        <input id="edgeDur" type="number" step="0.1" value="2.4" style="width:56px">
+        <button id="edgeAdd">在播放头加</button>
+      </div>
+      <div class="evlist" id="edgeList"></div>
+      <div class="hint" style="margin-top:6px">
+        不靠误按、按时间轴单独闪一次红光；强度 0.02–1，秒数 0.1–8。
+      </div>
+      <div class="sep"></div>
+      <h2>选中</h2>
+      <div class="hint" id="selInfo">未选中</div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnForb">切换禁止</button>
+        <button id="btnDel">删除</button>
+      </div>
+      <div class="sep"></div>
+      <div class="hint">
+        导出的 JSON 直接覆盖<br>
+        <code>songs/_boss_riyue/chart_in.json</code><br>
+        再进游戏即可。禁止键在游戏里是实心方块。
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- 结构常量（跟 song.json 保持一致） ---------- */
+const A_END = 80.06;
+const NOISE = 4.0;
+const B_START = A_END + NOISE;      // 84.06
+const END = 259.53;
+const BPM_A = 120;
+const BPM_B = 128;
+const LANES = 4;
+
+/* ---------- 状态 ---------- */
+let notes = [];                 // {t, lane, type, end?, forbidden?}
+let sel = -1;
+let view = { t0: 0, pps: 26 };  // 每秒像素
+let snapDiv = 8;
+let showGrid = true;
+let playhead = 0;
+let playing = false;
+
+/* 血日关：数值 + 时间轴事件（跟 chart_in.json 的 hp / hp_events 一一对应） */
+let hp = { start: 100, max: 100, hit: 0.45, miss: -2.2,
+           forbidden_press: -12, forbidden_pass: -0.6, drain: 0.12,
+           edge_strength: 0.38, edge_duration: 2.4 };
+const HP_KEYS = ['start', 'max', 'hit', 'miss', 'forbidden_press', 'forbidden_pass', 'drain',
+                 'edge_strength', 'edge_duration'];
+let hpEvents = [];              // {t, type: add|set|drain|max, value}
+let selEv = -1;
+let edgeEvents = [];            // 独立红光事件 {t, strength, duration}
+let fxOther = [];               // 其它特效，导出时原样带回
+let selEdge = -1;
+const EV_COLOR = { add: '#4fd2c2', set: '#ff8a3d', drain: '#ff2b3a', max: '#b07cff' };
+const EDGE_COLOR = '#ff7aa2';
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const stage = document.getElementById('stage');
+
+/* ---------- 音频 ---------- */
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const master = AC.createGain();
+master.gain.value = 0.9;
+master.connect(AC.destination);
+let bufA = null, bufB = null, noiseBuf = null;
+let srcA = null, srcB = null, srcN = null;
+let segKind = null, segStartCtx = 0, segOffset = 0;
+
+function makeNoise(seconds){
+  const n = Math.floor(AC.sampleRate * seconds);
+  const b = AC.createBuffer(2, n, AC.sampleRate);
+  for (let c = 0; c < 2; c++){
+    const d = b.getChannelData(c);
+    let prev = 0;
+    for (let i = 0; i < n; i++){
+      const w = (Math.random() * 2 - 1) * 0.5;
+      prev = w * 0.45 + prev * 0.55;
+      d[i] = prev * 0.5;
+    }
+  }
+  return b;
+}
+noiseBuf = makeNoise(2.0);
+
+async function decodeFile(file){
+  const arr = await file.arrayBuffer();
+  return await new Promise((res, rej) => {
+    AC.decodeAudioData(arr, res, rej);
+  });
+}
+
+/* ---------- 时间工具 ---------- */
+function bpmAt(t){ return t >= B_START ? BPM_B : BPM_A; }
+function segBase(t){ return t >= B_START ? B_START : 0; }
+function stepAt(t){
+  if (!snapDiv) return 0;
+  return (60 / bpmAt(t)) / snapDiv;
+}
+function snap(t){
+  const st = stepAt(t);
+  if (!st) return Math.max(0, Math.min(END, t));
+  const base = segBase(t);
+  const k = Math.round((t - base) / st);
+  return Math.max(0, Math.min(END, base + k * st));
+}
+
+/* ---------- 坐标 ---------- */
+const RULER = 26;
+const EVP = 22;                 // 血量事件轨高度
+const PAD = 4;
+let laneH = 60;
+
+function cssW(){ return stage.clientWidth; }
+function cssH(){ return stage.clientHeight; }
+function xOf(t){ return (t - view.t0) * view.pps; }
+function tOf(x){ return view.t0 + x / view.pps; }
+function laneTop(i){ return RULER + EVP + PAD + i * laneH; }
+function laneOfY(y){
+  const i = Math.floor((y - RULER - EVP - PAD) / laneH);
+  return Math.max(0, Math.min(LANES - 1, i));
+}
+
+function resize(){
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.floor(cssW() * dpr);
+  cv.height = Math.floor(cssH() * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  laneH = Math.max(26, Math.floor((cssH() - RULER - EVP - PAD * 2) / LANES));
+  draw();
+}
+window.addEventListener('resize', resize);
+
+/* ---------- 绘制 ---------- */
+function draw(){
+  const w = cssW(), h = cssH();
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#06090c';
+  ctx.fillRect(0, 0, w, h);
+
+  // 段底色
+  const bands = [
+    [0, A_END, 'rgba(255,43,58,.05)'],
+    [A_END, B_START, 'rgba(255,255,255,.05)'],
+    [B_START, END, 'rgba(79,210,194,.045)'],
+  ];
+  for (const [a, b, col] of bands){
+    const x0 = xOf(a), x1 = xOf(b);
+    if (x1 < 0 || x0 > w) continue;
+    ctx.fillStyle = col;
+    ctx.fillRect(x0, RULER, x1 - x0, h - RULER);
+  }
+
+  // 轨道底
+  for (let i = 0; i < LANES; i++){
+    const y = laneTop(i);
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(255,255,255,.012)';
+    ctx.fillRect(0, y, w, laneH);
+    ctx.strokeStyle = 'rgba(255,255,255,.13)';
+    ctx.beginPath();
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(w, y + 0.5);
+    ctx.stroke();
+    // 轨道号（固定在左边，不随横向滚动）
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
+    ctx.font = '11px "Segoe UI",sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(String(i + 1), 8, y + 6);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.13)';
+  ctx.beginPath();
+  ctx.moveTo(0, laneTop(LANES - 1) + laneH + 0.5);
+  ctx.lineTo(w, laneTop(LANES - 1) + laneH + 0.5);
+  ctx.stroke();
+
+  // 网格
+  if (showGrid && snapDiv){
+    const st = 60 / BPM_A / snapDiv;
+    // 小格：按当前可见范围，A/B 分别画
+    drawGridRange(0, A_END, 60 / BPM_A / snapDiv, 'rgba(255,255,255,.035)', w);
+    drawGridRange(B_START, END, 60 / BPM_B / snapDiv, 'rgba(255,255,255,.035)', w);
+    // 拍线
+    drawGridRange(0, A_END, 60 / BPM_A, 'rgba(255,255,255,.10)', w);
+    drawGridRange(B_START, END, 60 / BPM_B, 'rgba(255,255,255,.10)', w);
+  }
+
+  // 标尺
+  ctx.fillStyle = 'rgba(6,9,12,.9)';
+  ctx.fillRect(0, 0, w, RULER);
+  ctx.strokeStyle = 'rgba(255,255,255,.12)';
+  ctx.beginPath();
+  ctx.moveTo(0, RULER - 0.5);
+  ctx.lineTo(w, RULER - 0.5);
+  ctx.stroke();
+
+  const stepSec = view.pps < 12 ? 20 : view.pps < 30 ? 10 : view.pps < 70 ? 5 : 2;
+  ctx.fillStyle = '#7b8b96';
+  ctx.font = '11px "Segoe UI",sans-serif';
+  ctx.textBaseline = 'middle';
+  const t0 = Math.floor(view.t0 / stepSec) * stepSec;
+  for (let t = t0; t <= tOf(w); t += stepSec){
+    if (t < 0 || t > END + 2) continue;
+    const x = xOf(t);
+    ctx.strokeStyle = 'rgba(255,255,255,.14)';
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, RULER - 6);
+    ctx.lineTo(x + 0.5, RULER);
+    ctx.stroke();
+    ctx.fillText(fmt(t), x + 4, RULER / 2);
+  }
+
+  // 血量事件轨
+  ctx.fillStyle = '#0a0f13';
+  ctx.fillRect(0, RULER, w, EVP);
+  ctx.strokeStyle = 'rgba(255,255,255,.10)';
+  ctx.beginPath();
+  ctx.moveTo(0, RULER + EVP - 0.5);
+  ctx.lineTo(w, RULER + EVP - 0.5);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.24)';
+  ctx.font = '10px "Segoe UI",sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('HP', 8, RULER + EVP / 2);
+  for (let i = 0; i < hpEvents.length; i++){
+    const ev = hpEvents[i];
+    const x = xOf(ev.t);
+    if (x < -10 || x > w + 10) continue;
+    const col = EV_COLOR[ev.type] || '#ffffff';
+    // 到轨道区的细线，方便对齐音符
+    ctx.globalAlpha = 0.16;
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, RULER + EVP);
+    ctx.lineTo(x + 0.5, h);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // 菱形标记
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(x, RULER + 4);
+    ctx.lineTo(x + 4.5, RULER + EVP / 2);
+    ctx.lineTo(x, RULER + EVP - 4);
+    ctx.lineTo(x - 4.5, RULER + EVP / 2);
+    ctx.closePath();
+    ctx.fill();
+    if (i === selEv){
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+  }
+
+  // 独立红光事件：贴在事件轨底边的小方点
+  for (let i = 0; i < edgeEvents.length; i++){
+    const ev = edgeEvents[i];
+    const x = xOf(ev.t);
+    if (x < -10 || x > w + 10) continue;
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = EDGE_COLOR;
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, RULER + EVP);
+    ctx.lineTo(x + 0.5, h);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = EDGE_COLOR;
+    ctx.fillRect(x - 2.5, RULER + EVP - 7, 5, 5);
+    if (i === selEdge){
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 4, RULER + EVP - 8.5, 8, 8);
+      ctx.lineWidth = 1;
+    }
+  }
+
+  // 分段标签
+  ctx.font = '11px "Segoe UI",sans-serif';
+  ctx.fillStyle = 'rgba(255,120,130,.75)';
+  ctx.fillText('A · 日耀干扰', Math.max(6, xOf(0)) + 6, RULER + EVP + 5);
+  ctx.fillStyle = 'rgba(220,220,220,.55)';
+  ctx.fillText('白噪音', Math.max(6, xOf(A_END)) + 6, RULER + EVP + 5);
+  ctx.fillStyle = 'rgba(140,235,220,.7)';
+  ctx.fillText('B · Black Wings', Math.max(6, xOf(B_START)) + 6, RULER + EVP + 5);
+
+  // 音符
+  const nh = Math.max(8, Math.min(laneH - 8, 22));
+  for (let i = 0; i < notes.length; i++){
+    const n = notes[i];
+    const x = xOf(n.t);
+    if (x < -40 || x > w + 40) continue;
+    const y = laneTop(n.lane) + (laneH - nh) / 2;
+    const isSel = i === sel;
+    if (n.type === 'hold'){
+      const x2 = xOf(n.end ?? (n.t + 0.5));
+      const wd = Math.max(3, x2 - x);
+      ctx.fillStyle = n.forbidden ? 'rgba(255,43,58,.55)' : 'rgba(255,43,58,.12)';
+      ctx.fillRect(x, y + nh * 0.35, wd, nh * 0.3);
+      ctx.strokeStyle = n.forbidden ? 'rgba(255,43,58,.95)' : 'rgba(255,43,58,.65)';
+      ctx.strokeRect(x + 0.5, y + nh * 0.35 + 0.5, wd - 1, nh * 0.3 - 1);
+    }
+    if (n.type === 'catch'){
+      ctx.fillStyle = n.forbidden ? '#ff2b3a' : 'rgba(255,201,74,.85)';
+      roundRect(x - 3, y + 2, 12, nh - 4, 5);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = n.forbidden ? '#ff2b3a' : 'rgba(0,0,0,.55)';
+      ctx.fillRect(x - 3, y, 11, nh);
+      ctx.strokeStyle = n.forbidden ? 'rgba(255,255,255,.35)' : '#ff2b3a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 2.5, y + 0.5, 10, nh - 1);
+      ctx.lineWidth = 1;
+    }
+    if (isSel){
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 5.5, y - 2.5, 16, nh + 5);
+      ctx.lineWidth = 1;
+    }
+  }
+
+  // 播放头
+  const px = xOf(playhead);
+  ctx.strokeStyle = 'rgba(120,235,220,.85)';
+  ctx.beginPath();
+  ctx.moveTo(px + 0.5, RULER);
+  ctx.lineTo(px + 0.5, h);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(120,235,220,.9)';
+  ctx.beginPath();
+  ctx.moveTo(px - 5, RULER - 1);
+  ctx.lineTo(px + 5, RULER - 1);
+  ctx.lineTo(px, RULER + 6);
+  ctx.closePath();
+  ctx.fill();
+
+  document.getElementById('hud').textContent =
+    `t ${fmt(playhead)} / ${fmt(END)}   ·   ${Math.round(view.pps)} px/s   ·   音符 ${notes.length}`;
+}
+
+function drawGridRange(a, b, step, col, w){
+  if (!step || step * view.pps < 5) return;
+  const from = Math.max(a, Math.floor(view.t0 / step) * step);
+  const to = Math.min(b, tOf(w) + step);
+  ctx.strokeStyle = col;
+  ctx.beginPath();
+  for (let t = from; t <= to; t += step){
+    if (t < a || t > b) continue;
+    const x = Math.round(xOf(t)) + 0.5;
+    ctx.moveTo(x, RULER + EVP);
+    ctx.lineTo(x, cssH());
+  }
+  ctx.stroke();
+}
+
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function fmt(t){
+  if (t == null || isNaN(t)) return '-';
+  const m = Math.floor(t / 60);
+  const s = t - m * 60;
+  return m > 0 ? `${m}:${s.toFixed(2).padStart(5, '0')}` : s.toFixed(2);
+}
+
+/* ---------- 统计 ---------- */
+function stats(){
+  let f = 0, h = 0, c = 0, last = 0;
+  for (const n of notes){
+    if (n.forbidden) f++;
+    if (n.type === 'hold') h++;
+    if (n.type === 'catch') c++;
+    last = Math.max(last, n.t);
+  }
+  document.getElementById('statAll').textContent = notes.length;
+  document.getElementById('statForb').textContent = f;
+  document.getElementById('statHold').textContent = h;
+  document.getElementById('statCatch').textContent = c;
+  document.getElementById('statLast').textContent = notes.length ? fmt(last) : '-';
+}
+
+function sortNotes(){
+  notes.sort((a, b) => a.t - b.t || a.lane - b.lane);
+}
+
+/* ---------- 交互 ---------- */
+let drag = null;
+
+cv.addEventListener('mousedown', (e) => {
+  const r = cv.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  if (y < RULER) { setPlayhead(tOf(x)); return; }
+  if (y < RULER + EVP){                    // 血量 / 红光事件轨
+    let bi = -1, bd = 9, isEdge = false;
+    for (let i = 0; i < hpEvents.length; i++){
+      const d = Math.abs(xOf(hpEvents[i].t) - x);
+      if (d < bd){ bd = d; bi = i; isEdge = false; }
+    }
+    for (let i = 0; i < edgeEvents.length; i++){
+      const d = Math.abs(xOf(edgeEvents[i].t) - x);
+      if (d < bd){ bd = d; bi = i; isEdge = true; }
+    }
+    if (bi >= 0 && isEdge){
+      selEdge = bi; selEv = -1; sel = -1;
+      setPlayhead(edgeEvents[bi].t);
+      renderEdgeList(); renderEvents(); updateSelInfo(); draw();
+    } else if (bi >= 0){
+      selEv = bi; selEdge = -1; sel = -1;
+      setPlayhead(hpEvents[bi].t);
+      renderEvents(); renderEdgeList(); updateSelInfo(); draw();
+    } else {
+      selEv = -1; selEdge = -1;
+      setPlayhead(tOf(x));
+      renderEvents(); renderEdgeList();
+    }
+    return;
+  }
+
+  const hit = hitNote(x, y);
+  if (hit >= 0){
+    if (e.detail === 2){                 // 双击：切换禁止
+      notes[hit].forbidden = !notes[hit].forbidden;
+      sel = hit;
+      stats(); draw(); return;
+    }
+    sel = hit;
+    drag = { i: hit, t0: notes[hit].t, lane0: notes[hit].lane, x0: x };
+    updateSelInfo();
+    draw();
+    return;
+  }
+  if (e.button === 0){
+    const t = snap(tOf(x));
+    const lane = laneOfY(y);
+    if (t >= A_END && t < B_START){ toast('白噪音段不放音符'); return; }
+    let type = 'tap';
+    if (e.shiftKey) type = 'hold';
+    if (e.altKey) type = 'catch';
+    const n = { t, lane, type };
+    if (type === 'hold') n.end = Math.min(END, t + 60 / bpmAt(t));
+    notes.push(n);
+    sortNotes();
+    sel = notes.findIndex(o => o.t === t && o.lane === lane && o.type === type);
+    stats(); updateSelInfo(); draw();
+  }
+});
+
+cv.addEventListener('mousemove', (e) => {
+  const r = cv.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  if (!drag) return;
+  const n = notes[drag.i];
+  if (!n) return;
+  const dt = (x - drag.x0) / view.pps;
+  const nt = snap(drag.t0 + dt);
+  const d = nt - n.t;
+  n.t = Math.max(0, Math.min(END, nt));
+  if (n.type === 'hold' && n.end != null) n.end = Math.max(n.t + 0.05, n.end + d);
+  const lane = laneOfY(y);
+  if (lane !== n.lane && lane >= 0 && lane < LANES) n.lane = lane;
+  stats(); updateSelInfo(); draw();
+});
+
+window.addEventListener('mouseup', () => {
+  if (drag){ sortNotes(); drag = null; draw(); }
+});
+
+cv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey){
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    const tAt = tOf(mx);
+    const k = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    view.pps = Math.max(5, Math.min(140, view.pps * k));
+    view.t0 = tAt - mx / view.pps;
+  } else {
+    view.t0 += (e.deltaY + e.deltaX) / view.pps * 0.6;
+  }
+  view.t0 = Math.max(-2, Math.min(END - 4, view.t0));
+  draw();
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const key = e.key.toLowerCase();
+  if (key === ' '){ e.preventDefault(); togglePlay(); return; }
+  if (key >= '1' && key <= '4'){
+    const lane = parseInt(key, 10) - 1;
+    const t = snap(playhead);
+    if (t >= A_END && t < B_START) { toast('白噪音段不放音符'); return; }
+    notes.push({ t, lane, type: 'tap' });
+    sortNotes(); stats(); draw(); return;
+  }
+  if (key === 'delete' || key === 'backspace'){
+    if (sel >= 0){ notes.splice(sel, 1); sel = -1; stats(); updateSelInfo(); draw(); }
+    else if (selEv >= 0){ hpEvents.splice(selEv, 1); selEv = -1; renderEvents(); draw(); }
+    else if (selEdge >= 0){ edgeEvents.splice(selEdge, 1); selEdge = -1; renderEdgeList(); draw(); }
+    return;
+  }
+  if (key === 'e'){ addEventAtPlayhead(); return; }
+  if (key === 'f'){
+    if (sel >= 0){ notes[sel].forbidden = !notes[sel].forbidden; stats(); updateSelInfo(); draw(); }
+    return;
+  }
+  if (key === 'arrowleft'){ setPlayhead(playhead - 1); }
+  if (key === 'arrowright'){ setPlayhead(playhead + 1); }
+});
+
+function hitNote(x, y){
+  let best = -1, bestD = 1e9;
+  for (let i = notes.length - 1; i >= 0; i--){
+    const n = notes[i];
+    const nx = xOf(n.t);
+    const ny = laneTop(n.lane);
+    if (y < ny || y > ny + laneH) continue;
+    if (n.type === 'hold'){
+      const x2 = xOf(n.end ?? n.t + 0.5);
+      if (x >= nx - 4 && x <= x2) return i;
+    } else if (Math.abs(x - nx) <= 9){
+      return i;
+    }
+    const d = Math.abs(x - nx);
+    if (d < bestD && d < 12){ bestD = d; best = i; }
+  }
+  return best;
+}
+
+function setPlayhead(t){
+  playhead = Math.max(0, Math.min(END, t));
+  if (playing){ startSegment(playhead); }
+  if (xOf(playhead) < 0 || xOf(playhead) > cssW() * 0.85){
+    view.t0 = Math.max(0, playhead - cssW() * 0.25 / view.pps);
+  }
+  draw();
+}
+
+function updateSelInfo(){
+  const el = document.getElementById('selInfo');
+  if (selEdge >= 0 && edgeEvents[selEdge]){
+    const e = edgeEvents[selEdge];
+    el.textContent = `红光事件 · 强度 ${e.strength} · ${e.duration}s · ${fmt(e.t)}`;
+    return;
+  }
+  if (selEv >= 0 && hpEvents[selEv]){
+    const e = hpEvents[selEv];
+    el.textContent = `血量事件 · ${e.type} ${e.value} · ${fmt(e.t)}`;
+    return;
+  }
+  if (sel < 0 || !notes[sel]){ el.textContent = '未选中'; return; }
+  const n = notes[sel];
+  const kind = n.type === 'hold' ? '长条' : n.type === 'catch' ? '接住' : '按键';
+  el.textContent = `${kind} · 轨道 ${n.lane + 1} · ${fmt(n.t)}` +
+    (n.type === 'hold' ? ` → ${fmt(n.end)}` : '') +
+    (n.forbidden ? ' · 不能按' : '');
+}
+
+/* ---------- 血量 ---------- */
+function syncHpInputs(){
+  for (const k of HP_KEYS){
+    const el = document.getElementById('hp_' + k);
+    if (el) el.value = hp[k];
+  }
+}
+
+function renderEvents(){
+  const box = document.getElementById('evList');
+  box.innerHTML = '';
+  const order = hpEvents.map((e, i) => ({ e, i })).sort((a, b) => a.e.t - b.e.t);
+  if (!order.length){
+    box.innerHTML = '<div class="hint" style="padding:6px 8px">还没有事件</div>';
+    return;
+  }
+  const LABELS = [['add', '加/减'], ['set', '强制到'], ['drain', '流失'], ['max', '上限']];
+  for (const { e, i } of order){
+    const row = document.createElement('div');
+    row.className = 'evrow' + (i === selEv ? ' on' : '');
+    const tm = document.createElement('span');
+    tm.textContent = fmt(e.t);
+    const selEl = document.createElement('select');
+    for (const [v, label] of LABELS){
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      if (v === e.type) o.selected = true;
+      selEl.appendChild(o);
+    }
+    selEl.addEventListener('change', () => { e.type = selEl.value; draw(); renderEvents(); });
+    const num = document.createElement('input');
+    num.type = 'number'; num.step = '0.1'; num.value = e.value;
+    num.addEventListener('input', () => { e.value = Number(num.value) || 0; draw(); });
+    const del = document.createElement('span');
+    del.className = 'x'; del.textContent = '×';
+    del.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      hpEvents.splice(i, 1);
+      if (selEv === i) selEv = -1;
+      else if (selEv > i) selEv--;
+      renderEvents(); draw();
+    });
+    row.appendChild(tm); row.appendChild(selEl); row.appendChild(num); row.appendChild(del);
+    row.addEventListener('click', () => {
+      selEv = i; sel = -1;
+      setPlayhead(e.t);
+      renderEvents(); updateSelInfo(); draw();
+    });
+    box.appendChild(row);
+  }
+}
+
+function addEventAtPlayhead(){
+  const t = snap(playhead);
+  const type = document.getElementById('evType').value;
+  const value = Number(document.getElementById('evVal').value) || 0;
+  hpEvents.push({ t, type, value });
+  hpEvents.sort((a, b) => a.t - b.t);
+  selEv = hpEvents.findIndex(o => o.t === t && o.type === type && o.value === value);
+  renderEvents(); draw();
+  toast(`事件 ${type} ${value} @ ${fmt(t)}`);
+}
+
+HP_KEYS.forEach((k) => {
+  const el = document.getElementById('hp_' + k);
+  if (el) el.addEventListener('input', () => { hp[k] = Number(el.value) || 0; });
+});
+document.getElementById('evAdd').addEventListener('click', addEventAtPlayhead);
+
+function renderEdgeList(){
+  const box = document.getElementById('edgeList');
+  box.innerHTML = '';
+  const order = edgeEvents.map((e, i) => ({ e, i })).sort((a, b) => a.e.t - b.e.t);
+  if (!order.length){
+    box.innerHTML = '<div class="hint" style="padding:6px 8px">还没有红光事件</div>';
+    return;
+  }
+  for (const { e, i } of order){
+    const row = document.createElement('div');
+    row.className = 'evrow' + (i === selEdge ? ' on' : '');
+    row.style.gridTemplateColumns = '44px 56px 56px 16px';
+    const tm = document.createElement('span');
+    tm.textContent = fmt(e.t);
+    const sIn = document.createElement('input');
+    sIn.type = 'number'; sIn.step = '0.02'; sIn.value = e.strength;
+    sIn.addEventListener('input', () => { e.strength = Number(sIn.value) || 0; draw(); });
+    const dIn = document.createElement('input');
+    dIn.type = 'number'; dIn.step = '0.1'; dIn.value = e.duration;
+    dIn.addEventListener('input', () => { e.duration = Number(dIn.value) || 0; draw(); });
+    const del = document.createElement('span');
+    del.className = 'x'; del.textContent = '×';
+    del.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      edgeEvents.splice(i, 1);
+      if (selEdge === i) selEdge = -1;
+      else if (selEdge > i) selEdge--;
+      renderEdgeList(); draw();
+    });
+    row.appendChild(tm); row.appendChild(sIn); row.appendChild(dIn); row.appendChild(del);
+    row.addEventListener('click', () => {
+      selEdge = i; selEv = -1; sel = -1;
+      setPlayhead(e.t);
+      renderEdgeList(); renderEvents(); updateSelInfo(); draw();
+    });
+    box.appendChild(row);
+  }
+}
+
+function addEdgeEventAtPlayhead(){
+  const t = snap(playhead);
+  const strength = Math.max(0.02, Math.min(1, Number(document.getElementById('edgeStr').value) || 0.4));
+  const duration = Math.max(0.1, Math.min(8, Number(document.getElementById('edgeDur').value) || 2.4));
+  edgeEvents.push({ t, strength, duration });
+  edgeEvents.sort((a, b) => a.t - b.t);
+  selEdge = edgeEvents.findIndex(o => o.t === t && o.strength === strength && o.duration === duration);
+  renderEdgeList(); draw();
+  toast(`红光事件 强度 ${strength} / ${duration}s @ ${fmt(t)}`);
+}
+document.getElementById('edgeAdd').addEventListener('click', addEdgeEventAtPlayhead);
+
+/* ---------- 播放 ---------- */
+function stopSources(){
+  for (const s of [srcA, srcB, srcN]){
+    if (s){ try { s.stop(); } catch (_) {} }
+  }
+  srcA = srcB = srcN = null;
+}
+
+function startSegment(t){
+  stopSources();
+  const now = AC.currentTime + 0.03;
+  if (t < A_END && bufA){
+    srcA = AC.createBufferSource();
+    srcA.buffer = bufA;
+    srcA.connect(master);
+    srcA.start(now, Math.min(t, bufA.duration));
+    segKind = 'a'; segOffset = t; segStartCtx = now;
+  } else if (t < B_START){
+    srcN = AC.createBufferSource();
+    srcN.buffer = noiseBuf;
+    srcN.loop = true;
+    srcN.connect(master);
+    srcN.start(now, (t - A_END) % noiseBuf.duration);
+    segKind = 'n'; segOffset = t; segStartCtx = now;
+  } else if (bufB){
+    srcB = AC.createBufferSource();
+    srcB.buffer = bufB;
+    srcB.connect(master);
+    srcB.start(now, Math.min(t - B_START, bufB.duration));
+    segKind = 'b'; segOffset = t; segStartCtx = now;
+  } else {
+    segKind = 'b'; segOffset = t; segStartCtx = now;
+  }
+}
+
+function togglePlay(){
+  AC.resume();
+  playing = !playing;
+  document.getElementById('btnPlay').textContent = playing ? '暂停' : '播放';
+  document.getElementById('btnPlay').classList.toggle('on', playing);
+  if (playing){
+    if (playhead >= END - 0.05) playhead = 0;
+    startSegment(playhead);
+    requestAnimationFrame(tick);
+  } else {
+    stopSources();
+  }
+}
+
+function tick(){
+  if (!playing) return;
+  playhead = segOffset + (AC.currentTime - segStartCtx);
+  if (segKind === 'a' && playhead >= A_END){
+    startSegment(A_END + 0.01);
+    playhead = A_END + 0.01;
+  } else if (segKind === 'n' && playhead >= B_START){
+    startSegment(B_START + 0.01);
+    playhead = B_START + 0.01;
+  } else if (segKind === 'b' && playhead >= END){
+    playhead = END;
+    playing = false;
+    stopSources();
+    document.getElementById('btnPlay').textContent = '播放';
+    document.getElementById('btnPlay').classList.remove('on');
+    draw();
+    return;
+  }
+  const px = xOf(playhead);
+  if (px > cssW() * 0.72){
+    view.t0 = playhead - cssW() * 0.35 / view.pps;
+  } else if (px < 0){
+    view.t0 = Math.max(0, playhead - cssW() * 0.2 / view.pps);
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+/* ---------- 文件 ---------- */
+document.getElementById('fileChart').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try{
+    const txt = await f.text();
+    const js = JSON.parse(txt);
+    const arr = Array.isArray(js) ? js : (js.notes || []);
+    notes = arr.map(o => {
+      const n = {
+        t: Math.round(Number(o.t) * 1000) / 1000,
+        lane: Math.max(0, Math.min(3, Number(o.lane) | 0)),
+        type: (o.type === 'hold' || o.type === 'catch') ? o.type : 'tap',
+      };
+      if (o.end != null) n.end = Math.round(Number(o.end) * 1000) / 1000;
+      if (o.forbidden) n.forbidden = true;
+      if (o.hp != null) n.hp = Number(o.hp);
+      if (o.hp_miss != null) n.hp_miss = Number(o.hp_miss);
+      return n;
+    });
+    if (js.hp && typeof js.hp === 'object'){
+      for (const k of HP_KEYS) if (js.hp[k] != null) hp[k] = Number(js.hp[k]);
+    }
+    hpEvents = Array.isArray(js.hp_events)
+      ? js.hp_events.filter(o => o && o.t != null && EV_COLOR[o.type])
+          .map(o => ({ t: Math.round(Number(o.t) * 1000) / 1000, type: o.type, value: Number(o.value) || 0 }))
+      : [];
+    hpEvents.sort((a, b) => a.t - b.t);
+    const fx = Array.isArray(js.effects) ? js.effects : [];
+    fxOther = fx.filter(o => o && o.type && o.type !== 'edge');
+    edgeEvents = fx.filter(o => o && o.type === 'edge')
+      .map(o => ({
+        t: Math.round(Number(o.t) * 1000) / 1000,
+        strength: Math.max(0.02, Math.min(1, Number(o.strength) || 0.4)),
+        duration: Math.max(0.1, Math.min(8, Number(o.duration) || 2.4)),
+      }))
+      .sort((a, b) => a.t - b.t);
+    selEdge = -1;
+    syncHpInputs(); renderEvents(); renderEdgeList();
+    sortNotes();
+    sel = -1;
+    document.getElementById('songTag').textContent = `${f.name} · ${notes.length} 键`;
+    stats(); updateSelInfo(); draw();
+    toast(`已载入 ${notes.length} 键 · ${hpEvents.length} 个血量事件`);
+  } catch (err){
+    toast('JSON 解析失败：' + err.message);
+  }
+});
+
+async function loadAudio(inputId, which){
+  document.getElementById(inputId).addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try{
+      const buf = await decodeFile(f);
+      if (which === 'a'){ bufA = buf; toast(`A 音乐 ${buf.duration.toFixed(2)}s`); }
+      else { bufB = buf; toast(`B 音乐 ${buf.duration.toFixed(2)}s`); }
+    } catch (err){
+      toast('音频解码失败：' + err.message);
+    }
+  });
+}
+loadAudio('fileA', 'a');
+loadAudio('fileB', 'b');
+
+document.getElementById('btnPlay').addEventListener('click', togglePlay);
+document.getElementById('btnHome').addEventListener('click', () => {
+  setPlayhead(0);
+  view.t0 = 0;
+  draw();
+});
+
+document.getElementById('snapSel').addEventListener('change', (e) => {
+  snapDiv = parseInt(e.target.value, 10) || 0;
+  document.getElementById('snapTag').textContent = snapDiv ? `吸附 1/${snapDiv}` : '不吸附';
+  draw();
+});
+
+document.getElementById('btnGrid').addEventListener('click', (e) => {
+  showGrid = !showGrid;
+  e.target.classList.toggle('on', showGrid);
+  draw();
+});
+document.getElementById('btnGrid').classList.add('on');
+
+document.getElementById('btnForb').addEventListener('click', () => {
+  if (sel >= 0){ notes[sel].forbidden = !notes[sel].forbidden; stats(); updateSelInfo(); draw(); }
+});
+document.getElementById('btnDel').addEventListener('click', () => {
+  if (sel >= 0){ notes.splice(sel, 1); sel = -1; stats(); updateSelInfo(); draw(); }
+});
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  const clean = notes.map(n => {
+    const o = { t: +n.t.toFixed(3), lane: n.lane, type: n.type };
+    if (n.type === 'hold' && n.end != null) o.end = +n.end.toFixed(3);
+    if (n.forbidden) o.forbidden = true;
+    if (n.hp != null) o.hp = +Number(n.hp).toFixed(2);
+    if (n.hp_miss != null) o.hp_miss = +Number(n.hp_miss).toFixed(2);
+    return o;
+  });
+  const hpOut = {};
+  for (const k of HP_KEYS) hpOut[k] = +Number(hp[k]).toFixed(2);
+  const evOut = hpEvents.slice()
+    .sort((a, b) => a.t - b.t)
+    .map(e => ({ t: +e.t.toFixed(3), type: e.type, value: +Number(e.value).toFixed(2) }));
+  const edgeOut = edgeEvents.slice()
+    .sort((a, b) => a.t - b.t)
+    .map(e => ({ t: +e.t.toFixed(3), type: 'edge',
+                 strength: +Math.max(0.02, Math.min(1, e.strength)).toFixed(2),
+                 duration: +Math.max(0.1, Math.min(8, e.duration)).toFixed(2) }));
+  const data = {
+    format: 'karazip-chart',
+    version: 1,
+    bpm: BPM_A,
+    offset: 0,
+    hp: hpOut,
+    hp_events: evOut,
+    effects: fxOther.concat(edgeOut),
+    notes: clean,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chart_in.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast(`已导出 ${clean.length} 键 + ${evOut.length} 个血量事件（覆盖 songs/_boss_riyue/chart_in.json）`);
+});
+
+let toastTimer = 0;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = 0; }, 1800);
+}
+
+/* ---------- 启动 ---------- */
+resize();
+syncHpInputs();
+renderEvents();
+renderEdgeList();
+updateSelInfo();
+stats();
+draw();
+toast('先载入 chart_in.json 与两条音轨，再编辑');
+</script>
+</body>
+</html>
