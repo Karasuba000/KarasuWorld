@@ -16,6 +16,8 @@
 
 <sub>A 4-key falling rhythm game built with Godot 4.7.2 — custom karazip packs, in-game chart editor, gacha collection, and a hidden boss.</sub>
 
+**支持开发：** [爱发电](https://afdian.com/a/kskblzdjd114)
+
 </div>
 
 ![乌羽世界 · 章节地图](docs/screenshots/01-map.png)

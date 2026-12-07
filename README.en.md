@@ -16,6 +16,8 @@ Custom `karazip` song packs · built-in chart editor · gacha collection · hidd
 
 <sub>A 4-key falling rhythm game built with Godot 4.7.2 — custom karazip packs, in-game chart editor, gacha collection, and a hidden boss.</sub>
 
+**Support:** [Afdian](https://afdian.com/a/kskblzdjd114)
+
 </div>
 
 ![Karasu World · chapter map](docs/screenshots/01-map.png)
