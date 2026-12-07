@@ -198,7 +198,7 @@ func _refresh() -> void:
 
 	if status_label.text == "":
 		if pool.is_empty():
-			status_label.text = "卡池为空，请检查 content/songs/singles 与 trial_pool.json。"
+			status_label.text = "卡池为空，请检查 singles 曲包与 trial_pool.json。"
 		elif Game.kcoin < cost1:
 			status_label.text = "Kcoin 不足。请在章节中游玩曲目获取 Kcoin 后再进行抽卡。"
 		else:

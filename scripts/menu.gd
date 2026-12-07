@@ -931,7 +931,7 @@ func _rebuild() -> void:
 	if songs_in_pack.is_empty():
 		song_list.set_rows([{
 			"title": "暂无曲目" if Game.current_pack == Game.PACK_CUSTOM else "卡池为空",
-			"meta": "请使用右上角「新建曲目」或「导入曲包」添加曲目。" if Game.current_pack == Game.PACK_CUSTOM else "请检查 content/songs/singles。",
+			"meta": "请使用右上角「新建曲目」或「导入曲包」添加曲目。" if Game.current_pack == Game.PACK_CUSTOM else "请检查 singles 曲包。",
 			"tag": "",
 			"row_accent": Color(UIKit.DIM, 0.5),
 			"tag_color": UIKit.DIM,

@@ -12,7 +12,7 @@ Custom `karazip` song packs · built-in chart editor · gacha collection · hidd
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
-![Version](https://img.shields.io/badge/Version-0.8.0-FFB000)
+![Version](https://img.shields.io/badge/Version-0.8.1-FFB000)
 
 <sub>A 4-key falling rhythm game built with Godot 4.7.2 — custom karazip packs, in-game chart editor, gacha collection, and a hidden boss.</sub>
 
@@ -24,10 +24,10 @@ Custom `karazip` song packs · built-in chart editor · gacha collection · hidd
 
 ## Download and play
 
-> **v0.8.0 beta**: players do not need to clone the source. Download the build directly from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.8.0-beta).
+> **v0.8.1 beta**: players do not need to clone the source. Download the build directly from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.8.1-beta).
 >
-> - Windows 64-bit: `KarasuWorld-v0.8.0-beta-win64.zip` — unzip and run `乌羽世界.exe`
-> - Android 64-bit: `KarasuWorld-v0.8.0-beta-android.apk` — install directly
+> - Windows 64-bit: `KarasuWorld-v0.8.1-beta-win64.zip` — unzip and run `乌羽世界.exe`
+> - Android 64-bit: `KarasuWorld-v0.8.1-beta-android.apk` — install directly
 >
 > This is a beta build and may still contain bugs. Source code and development notes are below.
 
@@ -35,7 +35,7 @@ Custom `karazip` song packs · built-in chart editor · gacha collection · hidd
 
 KarasuWorld is a solo-developed 4-key falling rhythm game project. Judgement, chart format, editor, song library, gacha, collectibles and the hidden stage all live in one Godot project, with no commercial rhythm-game framework underneath.
 
-The project is currently in **v0.8.0 beta**: the core gameplay, three chapters of songs, chart editor, gacha and hidden boss are playable end to end; some systems are still being iterated. Known gaps are listed at the end.
+The project is currently in **v0.8.1 beta**: the core gameplay, three chapters of songs, chart editor, gacha and hidden boss are playable end to end; some systems are still being iterated. Known gaps are listed at the end.
 
 ## Highlights
 

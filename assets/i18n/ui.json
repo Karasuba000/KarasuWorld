@@ -341,7 +341,7 @@
     "暂无曲目": "No tracks",
     "卡池为空": "Pool empty",
     "请使用右上角「新建曲目」或「导入曲包」添加曲目。": "Use New Track or Import Pack at the top right to add tracks.",
-    "请检查 content/songs/singles。": "Check content/songs/singles.",
+    "请检查 singles 曲包。": "Check the singles pack folder.",
     "首": "tracks",
     "本地曲库": "Local Library",
     "导入与自建": "Imported / Custom",
