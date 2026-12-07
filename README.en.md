@@ -94,6 +94,8 @@ The editor is a first-class part of the project, not a chart patcher:
 
 Generate the cache with `python tools/gen_waveforms.py`; files land in `assets/waveforms/<song-id>.json` and are included in release builds.
 
+![Chart editor with waveform preview](docs/screenshots/05-editor-wave.png)
+
 ## Calibration and practice
 
 Calibration keeps two values apart:
@@ -125,8 +127,9 @@ Run `tools/loc_audit.gd` for a full English audit. The remaining entries are onl
 
 ```bash
 git lfs install
-git lfs pull
 git clone https://github.com/Karasuba000/KarasuWorld.git
+cd KarasuWorld
+git lfs pull
 ```
 
 ### Launch

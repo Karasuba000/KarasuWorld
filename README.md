@@ -94,6 +94,8 @@ Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档
 
 波形缓存由 `python tools/gen_waveforms.py` 生成，放在 `assets/waveforms/<song-id>.json`；发布包会带上这些 JSON。
 
+![谱面编辑器与波形预览](docs/screenshots/05-editor-wave.png)
+
 ## 校准与练习
 
 校准页把两件事分开：
@@ -125,8 +127,9 @@ Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档
 
 ```bash
 git lfs install
-git lfs pull
 git clone https://github.com/Karasuba000/KarasuWorld.git
+cd KarasuWorld
+git lfs pull
 ```
 
 ### 启动
