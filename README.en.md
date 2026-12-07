@@ -164,6 +164,15 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 - Saves live in `user://save.json` and contain settings, scores, collectibles and Kcoin; delete the file to reset.
 - No account system is required to play.
 
+## Support development
+
+Karasu World is maintained by one person. If you like the project and want to support future updates, you can buy me a coffee on Afdian:
+
+- Afdian: <https://afdian.com/a/kskblzdjd114>
+- In game: Settings → Mystery Button → Support Us, then scan the QR code.
+
+Support is entirely optional and does not affect content, update frequency, or download access.
+
 ## Known gaps / Roadmap
 
 - The game does not auto-pause when sent to the background (press `ESC` manually)
