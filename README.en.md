@@ -59,13 +59,21 @@ On Windows, saves live in the system user directory; replacing `exe` / `pck` kee
 
 ### Before 0.8.0
 
-Early internal builds were not tagged and no verifiable release archives remain, so no version numbers are invented here. The current project and the 0.8.0 README confirm these were already in place before 0.8.0: judgement v3, `karazip` packs, song import, the chart editor, gacha with a 50-pull pity, the triangular chapter map, the hidden boss, the ending sequence and the headless smoke test.
+Early internal builds were not tagged and no verifiable release archives remain, so no version numbers are invented here. The current project and the 0.8.0 README confirm these were already in place before 0.8.0: judgement v3, `karazip` packs, song import, the chart editor, gacha with a 50-pull pity, the triangular chapter map, the hidden boss and the headless smoke test.
 
 ## What this is
 
 KarasuWorld is a 4-key falling rhythm game with its own judgement, chart format, editor, song library, gacha, collectibles and hidden stage. It runs on stock Godot 4.7.2 and does not depend on a commercial rhythm-game framework or an external account service.
 
 The goal is not a framework demo. It is a complete production loop in one repository: write charts, preview, playtest, package and release.
+
+## Screens
+
+| Gameplay | Gacha |
+|---|---|
+| ![Gameplay](docs/screenshots/02-gameplay.png) | ![Gacha](docs/screenshots/03-gacha.png) |
+
+![Results and judgement timeline](docs/screenshots/05-result.png)
 
 ## Gameplay
 
