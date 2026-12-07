@@ -1,20 +1,16 @@
-[简体中文](README.md) | **English**
-
 <div align="center">
 
 <img src="assets/icon.png" width="96" alt="KarasuWorld icon">
 
 # KarasuWorld
 
-**4-key falling rhythm game · Godot 4.7.2**
+**A 4-key falling rhythm game · Godot 4.7.2 · solo-developed**
 
-Custom `karazip` song packs · built-in chart editor · gacha collection · hidden boss
+Custom `karazip` packs · built-in chart editor · gacha collection · hidden boss
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
 ![Version](https://img.shields.io/badge/Version-0.9.0-FFB000)
-
-<sub>A 4-key falling rhythm game built with Godot 4.7.2 — custom karazip packs, in-game chart editor, gacha collection, and a hidden boss.</sub>
 
 **Sponsor:** [Afdian](https://afdian.com/a/kskblzdjd114)
 
@@ -22,185 +18,223 @@ Custom `karazip` song packs · built-in chart editor · gacha collection · hidd
 
 ![KarasuWorld · chapter map](docs/screenshots/01-map.png)
 
-## Download and play
+## Download
 
-> **v0.9.0 beta**: players do not need to clone the source. Download the build directly from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.0-beta).
->
-> - Windows 64-bit: `KarasuWorld-v0.9.0-beta-win64.zip` — unzip and run `乌羽世界.exe`
-> - Android 64-bit: `KarasuWorld-v0.9.0-beta-android.apk` — install directly
->
-> This is a beta build and may still contain bugs. Source code and development notes are below.
+Current build: **v0.9.0 beta**. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.0-beta).
 
-## What is this
+| Platform | File | Size | Install |
+|---|---|---|---|
+| Windows 64-bit | `KarasuWorld-v0.9.0-beta-win64.zip` | ~118MB | Unzip and run `乌羽世界.exe` |
+| Android 64-bit | `KarasuWorld-v0.9.0-beta-android.apk` | ~106MB | Install directly; arm64-v8a required |
 
-KarasuWorld is a solo-developed 4-key falling rhythm game project. Judgement, chart format, editor, song library, gacha, collectibles and the hidden stage all live in one Godot project, with no commercial rhythm-game framework underneath.
+On Windows, saves live in the system user directory; replacing `exe` / `pck` keeps them. On Android, saves live in the app-private directory; updating keeps them, uninstalling clears them.
 
-The project is currently in **v0.9.0 beta**: the core gameplay, three chapters of songs, chart editor, gacha and hidden boss are playable end to end; some systems are still being iterated. Known gaps are listed at the end.
+## What's new in 0.9.0
 
-## Highlights
+- **Calibration 2.0**: timing offset and visual offset are separate. Visual offset moves note rendering only; profiles are stored per `OS + output device`.
+- **Practice mode**: 0.5x / 0.75x / 1.0x from the pause menu, plus a 0.75x retry on the fail screen. Practice and playtest runs never write scores.
+- **Editor speed**: undo/redo, Shift box-select, Ctrl+C/V, Delete, and a waveform preview on the timeline.
+- **Smaller builds**: Windows now uses the official export template (`exe` 172MB → 104MB); release audio is transcoded to 128k OGG while masters stay untouched.
+- **Low-spec mode**: disables the spectrum terrain and note trails without touching judgement.
+- **Localization**: new UI uses stable dotted keys with complete zh/en tables; legacy screens keep Chinese aliases for compatibility.
+- **Support entry**: README and in-game text both name Afdian; the QR uses the uncropped original image.
 
-- **Judgement v3**: separate Perfect / Good windows, early/late stats, hold-head judgement, yellow-note hold detection, no early miss swallowing; results show P/G/M, accuracy, max combo and timing bias.
-- **karazip song packs**: one `.karazip` is a zip containing `manifest.json`, multiple difficulty charts, audio and cover art; drag it into the game to import.
-- **Built-in chart editor**: 4-lane grid, tap / hold / yellow note / forbidden note / effects, BPM snapping, portrait preview, autosave, audio preview and test play.
-- **Gacha and collection**: single / ten-pull, gold songs, purple collectibles, blue fragments, 50-pull pity, fragment exchange; the entire gacha performance is drawn with `_draw` and shader-like layers, with no sprite sequences.
-- **Explorable chapter map**: equilateral-triangle tiling, drag to pan, wheel / two-finger zoom; chapters and single-song collections share one map.
-- **Hidden content**: deep inside the collectible files there is a boss stage that never appears in the song list, with rules inverted from normal stages.
-- **Visual system**: near-black background, 1px hard edges, mint accent; HUD, magic circles, corrupted blocks and CRT feel all come from the shared `UIKit` / drawing layer.
-- **Regression-friendly self-checks**: headless smoke tests cover judgement, pack I/O, editor, gacha flow and key UI states.
+## What this is
 
-## Screenshots
+KarasuWorld is a 4-key falling rhythm game with its own judgement, chart format, editor, song library, gacha, collectibles and hidden stage. It runs on stock Godot 4.7.2 and does not depend on a commercial rhythm-game framework or an external account service.
 
-| Gameplay | Gacha |
+The goal is not a framework demo. It is a complete production loop in one repository: write charts, preview, playtest, package and release.
+
+## Gameplay
+
+- **4 lanes**: `D` `F` `J` `K`, arrow keys or touch. Holds, yellow notes, forbidden notes and chord emphasis.
+- **Judgement v3**: Perfect / Good windows, early/late stats, hold head timing, yellow-note hold checks, and misses that do not eat upcoming notes.
+- **Results**: P/G/M counts, accuracy, max combo, timing timeline and offset distribution.
+- **Practice**: 0.5x / 0.75x / 1.0x without score submission.
+- **Calibration**: ten metronome ticks for timing; a separate slider for visual offset; per-device profiles.
+- **Gacha & collection**: single/ten pull, gold singles, purple collectibles, blue fragments, 50-pull pity and fragment exchange.
+- **Chapter map**: triangular tessellation with pan, wheel and pinch zoom; chapters and singles share one map.
+- **Hidden boss**: a stage outside the normal song list, reached through the collectible archives, with inverted rules.
+
+## Controls
+
+| Action | Input |
 |---|---|
-| ![Gameplay](docs/screenshots/02-gameplay.png) | ![Gacha lobby](docs/screenshots/03-gacha.png) |
+| Play notes | `D` `F` `J` `K` / arrow keys / touch lanes |
+| Pause | `ESC` / top-left pause button |
+| Settings | Chapter map → Settings |
+| Chart editor | Chapter map → Chart Editor |
+| Editor undo / redo | `Ctrl+Z` / `Ctrl+Y`, `Ctrl+Shift+Z` |
+| Editor box-select / copy / paste / delete | `Shift+Left click` / `Ctrl+C` / `Ctrl+V` / `Delete` |
 
-| Chart editor | Results and timing timeline |
-|---|---|
-| ![Chart editor](docs/screenshots/04-editor.png) | ![Results](docs/screenshots/05-result.png) |
+## Song library layout
 
-## Quick start
+The library is split into layers so built-in charts cannot be overwritten by the editor and custom charts cannot leak into official chapters:
+
+| Layer | Path | Role |
+|---|---|---|
+| Chapter 1 built-in | `res://songs/*.karazip` | Read-only, shipped with the build |
+| System chapters | `res://content/songs/chapter2`, `chapter3` | Authoring masters, copied into the build |
+| Singles | `res://content/songs/singles` | Gacha pool, fully shipped since 0.9.0 |
+| Player imports | `user://songs/*.karazip` | Editor saves and imports, pack `CUSTOM` |
+
+Release builds contain Chapter 1, Chapter 2, Chapter 3 and the `SINGLES` collection. `content/` is the authoring master; the build copies it into `songs/` and excludes `content/` itself.
+
+## Chart editor
+
+The editor is a first-class part of the project, not a chart patcher:
+
+- 4-lane grid, BPM snap, tap/hold/yellow/forbidden notes and a separate FX track.
+- Snapshot-based undo/redo; drags within 350ms merge into one step.
+- `Shift+Left click` box-select, `Ctrl+C/V` copy-paste, `Delete` selected notes, select-all and clear.
+- Portrait preview, live recording, hold-to-draw, and playtest round trips.
+- Autosaved drafts survive playtests; charts can be saved to `user://songs`.
+- **Waveform preview**: a symmetric peak envelope drawn from a precomputed cache in both horizontal and portrait views. It is a charting reference and visual decoration only — it never touches judgement, never captures PCM at runtime, and never blocks the audio thread.
+- Custom songs without a cache show “No waveform cache” instead of a guessed waveform.
+
+Generate the cache with `python tools/gen_waveforms.py`; files land in `assets/waveforms/<song-id>.json` and are included in release builds.
+
+## Calibration and practice
+
+Calibration keeps two values apart:
+
+- **Timing offset**: ten metronome ticks, median of your taps, applied to audio and judgement.
+- **Visual offset**: a ±200ms slider that moves note rendering and trails only, never judgement.
+- Profiles are keyed by `OS.get_name() + "|" + AudioServer.get_output_device()`; switching headsets or machines applies the matching profile.
+
+Practice mode is available from the pause menu at 0.5x / 0.75x / 1.0x. Playback rate changes pitch and chart speed together; practice and playtest runs do not write scores or achievements.
+
+## Localization
+
+UI strings live in `assets/i18n/ui.json` and are read at runtime by the `Loc` autoload.
+
+- New UI uses stable dotted keys such as `settings.perf_low_on` and `editor.autosave_on`.
+- The `zh` and `en` tables must both contain the key; missing English keys are recorded in `Loc.missing()`.
+- Legacy screens still use Chinese source keys as a compatibility layer; old packs, third-party charts and dynamic text also fall back through it.
+- Naming and audit rules are in [`docs/i18n-keys.md`](docs/i18n-keys.md).
+
+Run `tools/loc_audit.gd` for a full English audit. The remaining entries are only staff names, artist IDs and neutral values such as `x1.40`.
+
+## Run from source
 
 ### Requirements
 
-- **Godot 4.7.2** (standard build; .NET is not required)
-- Windows 10/11; Android export needs additional SDK / JDK setup
-- If the repository contains the full song library, **Git LFS** is required after cloning
+- **Godot 4.7.2** standard build (no .NET required)
+- Windows 10/11; Android export also needs the Android SDK / JDK
+- The song library uses Git LFS
 
 ```bash
 git lfs install
 git lfs pull
+git clone https://github.com/Karasuba000/KarasuWorld.git
 ```
 
-### Run
+### Launch
 
-Open `project.godot` in the repository root with Godot and press `F5`.
+Open `project.godot` in Godot and press `F5`. On Windows you can also run `启动.bat`; the launcher looks for a sibling `godot/` directory by default.
 
-On Windows you can also double-click `启动.bat`. The launcher looks for a sibling `godot/` directory by default; if the engine is elsewhere, just open the project with the Godot editor.
-
-The first launch shows the title screen; click through to the chapter map. Chapter 1 and the single-song collection are available immediately; later chapters require their song packs.
-
-### Controls
-
-| Action | Input |
-|---|---|
-| Hit notes | `D` `F` `J` `K` / arrow keys / tap lanes on touch screen |
-| Pause | `ESC` / pause button at top-left |
-| Settings | "Settings" at the bottom of the chapter map |
-| Editor | "Chart editor" at the bottom of the chapter map |
-
-## Project layout
-
-```text
-scenes/          title, chapter map, song select, gameplay, results, settings, editor, collectibles
-scripts/         judgement, song packs, charts, UI, global state, gacha, boss
-content/songs/   system song library (chapters 2 / 3 / singles)
-songs/           chapter 1 built-in songs and pack source projects
-assets/          icons, cover art, sound effects, boss music
-tools/           karazip CLI, chart generation/rewrite, screenshots and self-check scripts
-tests/           headless smoke tests
-docs/            copy guidelines, gacha prototypes, screenshots
-```
-
-The song library has three layers:
-
-- `res://songs/*.karazip`: chapter 1 built-in songs, read-only
-- `res://content/songs/**`: system chapter library
-- `user://songs/*.karazip`: player-imported / custom songs
+The first launch opens the title screen, then the chapter map. Chapter 1 and the singles collection are immediately playable; later chapters require their packs.
 
 ## karazip format
 
+A `.karazip` is a zip container:
+
 ```text
-xxx.karazip (zip)
-├── manifest.json     song metadata + judgement windows + difficulty table
+xxx.karazip
+├── manifest.json     song metadata, judgement windows, difficulties
 ├── charts/ez.json    4-lane chart {"t": seconds, "lane": 0..3}
 ├── charts/hd.json
 ├── charts/in.json
 ├── audio/song.ogg    wav / ogg / mp3
-└── cover.png         optional cover art
+└── cover.png         optional jacket
 ```
 
-See [`格式-karazip.md`](格式-karazip.md) for the full field list, validation rules and packaging commands.
+Field definitions, validation and packing commands are in [`格式-karazip.md`](格式-karazip.md).
 
 ```bash
 python tools/karazip.py validate content/songs/chapter3/last_heppytime.karazip
 python tools/karazip.py info content/songs/chapter3/last_heppytime.karazip
 ```
 
-## Self-check
+## Self-checks
 
 ```bash
 godot --headless --path . --script res://tests/smoke_run.gd
 ```
 
-The current checks cover judgement windows, holds / yellow notes, pack building and re-reading, editor I/O, ten-pull and pity flow. Latest result:
+The smoke suite covers judgement windows, holds/yellow notes, pack read-write, editor read-write, ten-pull gacha and pity. Latest result:
 
 ```text
 [SMOKE] ALL PASS
 ```
 
-Batch validation of song packs:
+Extra 0.9.0 checks:
 
 ```bash
-python tools/karazip.py validate <pack path>
+godot --headless --path . --script res://tools/check_practice.gd
+godot --headless --path . --script res://tools/check_editor_undo.gd
+godot --headless --path . --script res://tools/check_editor_box.gd
+godot --headless --path . --script res://tools/check_wave.gd
 ```
 
-The full pre-release audit is in [`docs/GitHub发布检查.md`](docs/GitHub发布检查.md).
+## Build and release
 
-## Build and export
-
-The repository does not include local export presets or signing material. Before the first export:
+Export presets and signing material are not committed. Before the first export:
 
 ```powershell
 Copy-Item export_presets.example.cfg export_presets.cfg
 ```
 
-Then fill in local paths and the Android keystore under Project → Export in Godot. `export_presets.cfg`, `*.keystore` and `*.jks` are ignored by `.gitignore`; do not commit them.
+Then fill in local paths and the Android keystore under Project → Export in Godot. `export_presets.cfg`, `*.keystore` and `*.jks` are ignored by Git.
 
-- **Windows**: export `Windows Desktop` and make sure `*.karazip` files are included in the package.
-- **Android**: use arm64-v8a, landscape, GL Compatibility; release signing is configured locally only.
-- **Before release**: confirm that third-party audio under `content/` and `songs/` has redistribution permission.
+- **Windows**: export with the official `4.7.2.stable` template; the editor binary is no longer renamed into the game `exe`.
+- **Android**: arm64-v8a, landscape, GL Compatibility; release signing stays local.
+- **Release audio**: `python tools/optimize_packs.py <staged songs dir>` transcodes 320k MP3 to 128k OGG in the staging directory only; `content/songs` masters stay untouched.
+- **Waveform cache**: `python tools/gen_waveforms.py` rebuilds `assets/waveforms`.
+- **Before shipping**: confirm redistribution rights for third-party audio under `content/` and `songs/`.
 
 ## Privacy
 
-- `scripts/telemetry.gd` defaults to `ENABLED = false` and `ENDPOINT = ""`; it makes no network requests and uploads neither scores nor player names.
-- Saves live in `user://save.json` and contain settings, scores, collectibles and Kcoin; delete the file to reset.
-- No account system is required to play.
+- `scripts/telemetry.gd` defaults to `ENABLED = false` and `ENDPOINT = ""`; it makes no network requests and uploads no scores or player names.
+- Saves live in `user://save.json` and contain settings, scores, collectibles and Kcoin. Delete the file to reset.
+- No account system is required.
 
 ## Sponsor
 
-KarasuWorld is maintained by one person. If you like the project and want to support future updates, you can find us on Afdian:
+KarasuWorld is maintained by one person. If you like the project and want to support future updates, you can find it on Afdian:
 
 - Afdian page: <https://afdian.com/a/kskblzdjd114>
 - In game: Settings → Mystery Button → Support on Afdian, then scan the QR code.
 
-Sponsorship is entirely optional and does not affect content, update frequency, or download access.
+Sponsorship is entirely optional and does not affect content, update frequency or download access.
 
-## Known gaps / Roadmap
+## Known gaps / roadmap
 
-- The game does not auto-pause when sent to the background (press `ESC` manually)
-- Hold notes currently only reserve `type` in the format; gameplay treats them as taps
-- The editor now has undo / box select / copy-paste / waveform; batch move and multi-select dragging are still pending
-- Kcoin currently has sources but no sink
-- One save file at `user://save.json`; multiple slots are not supported yet
+- The game does not auto-pause when sent to the background (use `ESC`)
+- Holds are reserved in the format but still play as taps
+- The editor has undo / box-select / copy-paste / waveform; batch move and multi-select dragging are still pending
+- Kcoin has sources but no sink
+- One save file at `user://save.json`; multiple slots are not supported
+- Some legacy screens still use Chinese source keys instead of stable dotted keys
 - Android and desktop builds are still maintained in parallel
 
 ## Credits
 
 - **Planning / code / charts / UI**: Karasuba
-- **Selected songs**: 暮夜小黑cat
-- **Initial built-in songs**: from a local asset library; copyright remains with the original authors, used here for demo purposes only
-- **CC0 sound effects**: see [`assets/audio/gacha/CREDITS.md`](assets/audio/gacha/CREDITS.md) for the list and sources
+- **Selected music**: 暮夜小黑cat
+- **Initial built-in tracks**: local library material, copyright remains with the original authors, used for this project's demo only
+- **CC0 SFX**: sources listed in [`assets/audio/gacha/CREDITS.md`](assets/audio/gacha/CREDITS.md)
 - **Engine**: Godot Engine 4.7.2
 
 ## License
 
-Code, original charts and original art are **All Rights Reserved** by default. No copying, modification, redistribution or commercial use without written permission.
+Code, original charts and original art are **All Rights Reserved** by default. Do not copy, modify, redistribute or use them commercially without written permission.
 
-Third-party music, sound effects and cover art remain under their original licenses and are not covered by this project's license; if you are a rights holder and want something removed, please open an Issue.
+Third-party music, SFX and art remain under their own licenses and are not covered by this project's license. If you are a rights holder and want something removed, open an Issue.
 
 See [`LICENSE`](LICENSE) and [`ASSETS.md`](ASSETS.md) for details.
 
 ---
 
-If this project looks interesting, a **Star** is appreciated.  
-For playtesting or feedback, open an Issue.
+If the project looks interesting, a **Star** is appreciated.  
+For playtests and feedback, use Issues.

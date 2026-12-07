@@ -1,12 +1,10 @@
-**简体中文** | [English](README.en.md)
-
 <div align="center">
 
 <img src="assets/icon.png" width="96" alt="乌羽世界图标">
 
-# 乌羽世界
+# 乌羽世界 · KarasuWorld
 
-**4K 下落式音游 · Godot 4.7.2**
+**4K 下落式音游 · Godot 4.7.2 · 个人独立工程**
 
 自研 `karazip` 曲包 · 内置谱面编辑器 · 抽卡收集 · 隐藏 Boss
 
@@ -14,104 +12,136 @@
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
 ![Version](https://img.shields.io/badge/Version-0.9.0-FFB000)
 
-<sub>A 4-key falling rhythm game built with Godot 4.7.2 — custom karazip packs, in-game chart editor, gacha collection, and a hidden boss.</sub>
-
 **赞助渠道：** [爱发电 Afdian](https://afdian.com/a/kskblzdjd114)
 
 </div>
 
 ![乌羽世界 · 章节地图](docs/screenshots/01-map.png)
 
-## 直接下载游玩
+## 下载与安装
 
-> **v0.9.0 测试版**：普通玩家不用克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.0-beta) 下载。
->
-> - Windows 64 位：`KarasuWorld-v0.9.0-beta-win64.zip`，解压后双击 `乌羽世界.exe`
-> - Android 64 位：`KarasuWorld-v0.9.0-beta-android.apk`，直接安装
->
-> 这是测试版，可能仍有 bug；源码和开发说明见下方。
+当前版本：**v0.9.0 测试版**。普通玩家不需要克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.0-beta) 下载。
+
+| 平台 | 文件 | 大小 | 安装 |
+|---|---|---|---|
+| Windows 64 位 | `KarasuWorld-v0.9.0-beta-win64.zip` | 约 118MB | 解压后双击 `乌羽世界.exe` |
+| Android 64 位 | `KarasuWorld-v0.9.0-beta-android.apk` | 约 106MB | 直接安装，要求 arm64-v8a |
+
+Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档。Android 存档在应用私有目录，覆盖安装保留，卸载清空。
+
+## 0.9.0 做了什么
+
+- **校准 2.0**：判定偏移与画面偏移拆开；画面偏移只移动音符显示，不改判定；按「系统 + 输出设备」保存档案。
+- **练习模式**：暂停页 0.5x / 0.75x / 1.0x 变速，血尽页可 0.75x 练习重开；练习与试玩不写成绩。
+- **编辑器效率**：撤销/重做、Shift 框选、Ctrl+C/V、Delete 删除选中，以及时间轴波形预览。
+- **包体瘦身**：Windows 换官方发布模板，`exe` 从 172MB 降到 104MB；发布包音频转 128k OGG，母版不动。
+- **低配模式**：关闭背景频谱地形与音符拖尾，减少绘制与后台分析，不影响判定。
+- **本地化**：新界面使用稳定点号 key，补齐中英表；旧界面保留中文别名兼容，逐屏迁移。
+- **支持入口**：README 与游戏内统一写明「爱发电 / Afdian」；二维码使用未裁切原图。
 
 ## 这是什么
 
-《乌羽世界》是一个个人独立制作的 4 键下落式音游工程。判定、谱面格式、编辑器、曲库、抽卡、收集品和隐藏关卡都在同一套 Godot 工程里完成，不依赖商业音游框架。
+《乌羽世界》是一个从判定、谱面格式、编辑器到曲库、抽卡、收集品和隐藏关卡都自己实现的 4 键下落式音游。工程使用 Godot 4.7.2 标准版，不依赖商业音游框架，也不依赖外部账号服务。
 
-项目目前处于 **v0.9.0 测试版**：核心玩法、三章曲库、谱面编辑器、抽卡与隐藏 Boss 已可完整游玩；部分系统仍在迭代，已知缺口列在文末。
+目标不是做一个“框架演示”，而是把一套完整的音游制作链路塞进同一个工程：写谱、试听、试玩、打包、发版，都能在仓库里完成。
 
-## 亮点
+## 核心玩法
 
-- **判定 v3**：Perfect / Good 双窗口、早/晚统计、长条头判、黄键按住判定、Miss 不提前吞音符，结算给出 P/G/M、准确率、最大连击与偏差。
-- **karazip 曲包**：一个 `.karazip` 就是一个 zip，内含 `manifest.json`、多难度谱面、音频与曲绘；拖进游戏即可导入。
-- **内置谱面编辑器**：4 轨网格、点按 / 长条 / 黄键 / 禁键 / 特效、BPM 吸附、竖屏预览、自动保存、试听试玩。
-- **抽卡与收集**：单抽 / 十连、金色单曲、紫色收集品、蓝色残页、50 抽保底、残页兑换；抽卡演出全部由 `_draw` 与着色器式图层完成，不依赖贴图序列。
-- **可探索的章节地图**：等边三角形密铺、拖拽平移、滚轮/双指缩放，章节与单曲精选集在同一张地图上展开。
-- **隐藏内容**：收集品卷宗深处另有一条不在曲目列表显示的 Boss 关，规则与普通关卡相反。
-- **视觉系统**：近纯黑底、1px 硬边、薄荷青强调色；HUD、法阵、乱码方块与 CRT 感都来自统一的 `UIKit` / 绘制层。
-- **可回归的自检**：无头冒烟测试覆盖判定、曲包读写、编辑器、抽卡流程与关键 UI 状态。
+- **4 轨下落**：`D` `F` `J` `K`、方向键或触屏点击，支持长条、黄键、禁键与多押加厚。
+- **判定 v3**：Perfect / Good 双窗口、早/晚统计、长条头判、黄键按住判定，Miss 不提前吞音符。
+- **结算**：P/G/M、准确率、最大连击、判定时间轴与偏差分布。
+- **练习**：0.5x / 0.75x / 1.0x，不写成绩，适合拆段。
+- **校准**：10 次「嘀」声取判定中位数；画面偏移手动滑杆；换设备自动套档案。
+- **抽卡与收集**：单抽/十连、金色单曲、紫色收集品、蓝色残页、50 抽保底、残页兑换。
+- **章节地图**：等边三角形密铺，拖拽平移、滚轮/双指缩放，章节与单曲精选集在同一张地图上展开。
+- **隐藏 Boss**：收集品卷宗深处另有一条不在曲目列表显示的关卡，规则与普通关相反。
 
-## 画面
+## 操作
 
-| 游玩 | 抽卡 |
+| 操作 | 按键 |
 |---|---|
-| ![游玩](docs/screenshots/02-gameplay.png) | ![抽卡大厅](docs/screenshots/03-gacha.png) |
+| 击打 | `D` `F` `J` `K` / 方向键 / 触屏轨道 |
+| 暂停 | `ESC` / 左上角暂停键 |
+| 设置 | 章节地图底部「设置」 |
+| 谱面编辑器 | 章节地图底部「谱面编辑器」 |
+| 编辑器撤销 / 重做 | `Ctrl+Z` / `Ctrl+Y`、`Ctrl+Shift+Z` |
+| 编辑器框选 / 复制 / 粘贴 / 删除 | `Shift+左键` / `Ctrl+C` / `Ctrl+V` / `Delete` |
 
-| 谱面编辑器 | 结算与判定时间轴 |
-|---|---|
-| ![谱面编辑器](docs/screenshots/04-editor.png) | ![结算](docs/screenshots/05-result.png) |
+## 曲库结构
 
-## 快速开始
+曲库分三层，避免“内置曲被编辑器改坏”和“自定义曲混进官方章节”：
+
+| 层 | 路径 | 说明 |
+|---|---|---|
+| 第一章内置 | `res://songs/*.karazip` | 只读，随包发布 |
+| 系统章节 | `res://content/songs/chapter2`、`chapter3` | 开发母版，发布时复制进包 |
+| 单曲精选 | `res://content/songs/singles` | 抽卡池，0.9.0 起完整随包 |
+| 玩家导入 | `user://songs/*.karazip` | 编辑器另存、外部导入，归 `CUSTOM` |
+
+发布包包含第一章、第二章、第三章与 `SINGLES` 单曲精选集。`content/` 是开发母版，发布时会被复制到 `songs/` 并排除出包，玩家看到的是整理后的曲库。
+
+## 谱面编辑器
+
+编辑器是工程里和游玩端同等重要的一块，不只用来“改个谱”：
+
+- 4 轨网格、BPM 吸附、点按/长条/黄键/禁键/特效轨。
+- 撤销/重做快照栈，350ms 内的连续拖动合并成一步。
+- `Shift+左键` 框选，`Ctrl+C/V` 复制粘贴，`Delete` 删除选中；全选后可一键清空。
+- 竖屏预览、手动输入、边听边按、长按成条。
+- 自动保存草稿，试玩返回不丢进度；可另存到 `user://songs`。
+- **波形预览**：读取预生成的峰值缓存，横向和竖屏都以对称包络显示。它只是排谱参考和视觉装饰，不参与判定，不实时抓 PCM，也不会拖慢音频线程。
+- 自定义曲目没有波形缓存时显示「无波形缓存」，不会画错图。
+
+波形缓存由 `python tools/gen_waveforms.py` 生成，放在 `assets/waveforms/<song-id>.json`；发布包会带上这些 JSON。
+
+## 校准与练习
+
+校准页把两件事分开：
+
+- **判定偏移**：10 次「嘀」声跟打，取中位数，决定声音与判定点。
+- **画面偏移**：±200ms 滑杆，只移动音符绘制和拖尾，不影响判定。
+- 保存时按 `OS.get_name() + "|" + AudioServer.get_output_device()` 记档；换耳机、换机器会自动套用对应档案。
+
+练习模式从暂停页进入，支持 0.5x / 0.75x / 1.0x。变速会同步改变音高与谱面速度；练习和试玩都不写成绩、不触发成就。
+
+## 本地化
+
+界面文案放在 `assets/i18n/ui.json`，由 `Loc` autoload 在运行时读取。
+
+- 新界面使用 `域.语义` 形式的稳定 key，例如 `settings.perf_low_on`、`editor.autosave_on`。
+- 中英表必须同时存在同一个 key；英文缺 key 会记录到 `Loc.missing()`。
+- 旧界面暂时保留中文原文 key 作为兼容层；旧曲包、第三方曲目和动态文本也走这层兜底。
+- 命名与审计规则见 [`docs/i18n-keys.md`](docs/i18n-keys.md)。
+
+英文模式可以用 `tools/loc_audit.gd` 跑全场景审计；当前剩余项只有人名、曲师 ID 和 `x1.40` 这类中性数值。
+
+## 从源码运行
 
 ### 环境
 
-- **Godot 4.7.2**（标准版即可，不需要 .NET）
-- Windows 10/11；Android 导出需要额外配置 SDK / JDK
-- 如果仓库包含完整曲库，克隆后需要 **Git LFS**
+- **Godot 4.7.2** 标准版（不需要 .NET）
+- Windows 10/11；Android 导出另需 Android SDK / JDK
+- 仓库曲库使用 Git LFS
 
 ```bash
 git lfs install
 git lfs pull
+git clone https://github.com/Karasuba000/KarasuWorld.git
 ```
 
-### 运行
+### 启动
 
-用 Godot 打开根目录的 `project.godot`，按 `F5` 运行。
+用 Godot 打开根目录的 `project.godot`，按 `F5`。Windows 也可以双击 `启动.bat`；启动器默认查找工程同级的 `godot/` 目录。
 
-Windows 也可以双击 `启动.bat`。启动器默认查找工程同级的 `godot/` 目录；如果引擎不在这里，直接用 Godot 编辑器打开即可。
-
-首次启动会进入标题页，点击后进入章节地图。第一章与单曲精选集可直接进入；后续章节需要对应曲包。
-
-### 操作
-
-| 操作 | 按键 |
-|---|---|
-| 击打 | `D` `F` `J` `K` / 方向键 / 触屏点击轨道 |
-| 暂停 | `ESC` / 左上角暂停键 |
-| 设置 | 章节地图底部「设置」 |
-| 编辑器 | 章节地图底部「谱面编辑器」 |
-
-## 工程结构
-
-```text
-scenes/          标题、章节地图、选曲、游玩、结算、设置、编辑器、收集品
-scripts/         判定、曲包、谱面、UI、全局状态、抽卡、Boss
-content/songs/   系统层曲库（章节 2 / 3 / 单曲）
-songs/           第一章内置曲目与曲包源工程
-assets/          图标、曲绘、音效、Boss 音乐
-tools/           karazip 命令行、谱面生成/重写、截图与自检脚本
-tests/           无头冒烟测试
-docs/            文案规范、抽卡原型、截图
-```
-
-曲库分三层：
-
-- `res://songs/*.karazip`：第一章内置曲目，只读
-- `res://content/songs/**`：系统层章节曲库
-- `user://songs/*.karazip`：玩家导入 / 自制曲目
+首次启动进入标题页，点击后进入章节地图。第一章与单曲精选集可直接进入；后续章节需要对应曲包。
 
 ## karazip 格式
 
+一个 `.karazip` 就是一个 zip：
+
 ```text
-xxx.karazip（zip）
-├── manifest.json     曲目元数据 + 判定窗口 + 难度表
+xxx.karazip
+├── manifest.json     曲目元数据、判定窗口、难度表
 ├── charts/ez.json    4 轨谱面 {"t": 秒, "lane": 0..3}
 ├── charts/hd.json
 ├── charts/in.json
@@ -119,7 +149,7 @@ xxx.karazip（zip）
 └── cover.png         可选曲绘
 ```
 
-完整字段、校验规则与打包命令见 [`格式-karazip.md`](格式-karazip.md)。
+字段、校验规则与打包命令见 [`格式-karazip.md`](格式-karazip.md)。
 
 ```bash
 python tools/karazip.py validate content/songs/chapter3/last_heppytime.karazip
@@ -132,23 +162,24 @@ python tools/karazip.py info content/songs/chapter3/last_heppytime.karazip
 godot --headless --path . --script res://tests/smoke_run.gd
 ```
 
-当前自检覆盖判定窗口、长条 / 黄键、曲包打包与复读、编辑器读写、抽卡十连与保底流程。最近一次运行结果：
+当前冒烟测试覆盖判定窗口、长条/黄键、曲包读写、编辑器读写、抽卡十连与保底流程。最近一次运行结果：
 
 ```text
 [SMOKE] ALL PASS
 ```
 
-曲包批量校验：
+0.9.0 额外自检：
 
 ```bash
-python tools/karazip.py validate <包路径>
+godot --headless --path . --script res://tools/check_practice.gd
+godot --headless --path . --script res://tools/check_editor_undo.gd
+godot --headless --path . --script res://tools/check_editor_box.gd
+godot --headless --path . --script res://tools/check_wave.gd
 ```
 
-发布前的完整检查记录见 [`docs/GitHub发布检查.md`](docs/GitHub发布检查.md)。
+## 构建与发布
 
-## 构建与导出
-
-仓库不包含本机的导出预设和签名材料。首次导出前：
+仓库不包含本机导出预设和签名材料。首次导出前：
 
 ```powershell
 Copy-Item export_presets.example.cfg export_presets.cfg
@@ -156,9 +187,11 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 
 然后在 Godot 的「项目 → 导出」里填写本机路径与 Android keystore。`export_presets.cfg`、`*.keystore`、`*.jks` 已被 `.gitignore` 排除，请不要提交。
 
-- **Windows**：导出 `Windows Desktop`，需要将 `*.karazip` 包含进包。
-- **Android**：使用 arm64-v8a，横屏，GL Compatibility；release 签名只在本地配置。
-- **发布前**：确认 `content/` 与 `songs/` 中的第三方音频已获得再分发许可。
+- **Windows**：使用官方 `4.7.2.stable` 发布模板导出，不再把编辑器本体改名当游戏 exe。
+- **Android**：arm64-v8a，横屏，GL Compatibility；release 签名只在本地配置。
+- **发布音频**：`python tools/optimize_packs.py <暂存 songs 目录>` 只压暂存包，把 320k MP3 转 128k OGG，母版 `content/songs` 不动。
+- **波形缓存**：`python tools/gen_waveforms.py` 重新生成 `assets/waveforms`。
+- **发布前**：确认 `content/` 与 `songs/` 中第三方音频已获得再分发许可。
 
 ## 隐私
 
@@ -166,14 +199,14 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 - 存档在 `user://save.json`，包含设置、成绩、收集品与 Kcoin；删除该文件即可重置。
 - 游戏不需要账号系统即可游玩。
 
-## 赞助渠道
+## 赞助
 
 《乌羽世界》目前由个人独立维护。如果这个工程让你觉得有点意思，愿意支持后续更新，可以到爱发电看看：
 
 - 爱发电主页：<https://afdian.com/a/kskblzdjd114>
-- 游戏内也可以走「设置 → 神秘小按钮 → 支持爱发电」扫码。
+- 游戏内：设置 → 神秘小按钮 → 支持爱发电，扫码打开。
 
-支持完全自愿，不影响游戏内容、更新频率或下载权限。
+赞助完全自愿，不影响游戏内容、更新频率或下载权限。
 
 ## 已知缺口 / Roadmap
 
@@ -182,6 +215,7 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 - 编辑器已支持撤销 / 框选 / 复制粘贴 / 波形；批量移动与多选拖拽仍待补
 - Kcoin 目前只有获取途径，尚无消费出口
 - 单存档 `user://save.json`，暂不支持多存档槽
+- 旧界面仍有一部分中文原文 key，尚未全部迁移到稳定点号 key
 - Android 发布包与桌面版仍在同步维护
 
 ## Credits
@@ -203,4 +237,4 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 ---
 
 如果这个工程让你觉得有点意思，欢迎点一个 **Star**。  
-如果你想试玩或反馈，Issue 里见。
+想试玩或反馈，Issue 里见。

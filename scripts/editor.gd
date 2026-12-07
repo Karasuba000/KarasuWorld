@@ -1398,41 +1398,95 @@ func _clamp_scroll() -> void:
 	scroll_y = clampf(scroll_y, 0.0, maxf(total - visible, 0.0))
 
 func _draw_wave_band(w: float) -> void:
-	var center := 35.0
-	var half := 17.0
+	# 纯装饰：对称峰值包络 + 中心线 + 拍线底纹。只读缓存，不碰音频线程。
+	var top := 16.0
+	var bottom := 53.0
+	var center := 34.5
+	var half := 18.0
 	if wave_peaks.is_empty() or wave_duration <= 0.01:
 		if duration > 0.0:
 			canvas.draw_string(ThemeDB.fallback_font, Vector2(w - 126, 13),
 				Loc.t("editor.wave_missing"), HORIZONTAL_ALIGNMENT_RIGHT, 120, 10,
 				Color(UIKit.DIM, 0.55))
 		return
+	canvas.draw_rect(Rect2(0, top, w, bottom - top), Color(1, 1, 1, 0.012))
+	canvas.draw_line(Vector2(0, top), Vector2(w, top), Color(1, 1, 1, 0.04), 1.0)
+	canvas.draw_line(Vector2(0, bottom), Vector2(w, bottom), Color(1, 1, 1, 0.045), 1.0)
+	# 拍线底纹：与下方轨道同一条时间轴，但更淡
+	var beat := _beat_len()
+	var gt := _snap_time(view_start)
+	var guard := 0
+	while gt <= view_start + _view_span() and guard < 2000:
+		var gx := (gt - view_start) * pps
+		canvas.draw_line(Vector2(gx, top), Vector2(gx, bottom), Color(1, 1, 1, 0.032), 1.0)
+		gt += beat
+		guard += 1
 	var n := wave_peaks.size()
-	var step := 2.0
+	var top_pts := PackedVector2Array()
+	var bot_pts := PackedVector2Array()
+	var in_top := PackedVector2Array()
+	var in_bot := PackedVector2Array()
 	var x := 0.0
 	while x <= w:
 		var t := view_start + x / pps
 		if t >= 0.0 and t <= wave_duration:
 			var idx := clampi(int(t / wave_duration * n), 0, n - 1)
-			var amp := clampf(pow(wave_peaks[idx], 0.62) * 1.05, 0.02, 1.0)
-			var col := Color("#5FD6C8", 0.52)
-			canvas.draw_line(Vector2(x, center - amp * half), Vector2(x, center + amp * half), col, step)
-		x += step
-	canvas.draw_line(Vector2(0, center), Vector2(w, center), Color("#5FD6C8", 0.16), 1.0)
+			var amp := clampf(pow(wave_peaks[idx], 0.40) * 1.15, 0.012, 1.0)
+			var h := amp * half
+			top_pts.append(Vector2(x, center - h))
+			bot_pts.append(Vector2(x, center + h))
+			in_top.append(Vector2(x, center - h * 0.56))
+			in_bot.append(Vector2(x, center + h * 0.56))
+		x += 2.0
+	if top_pts.size() >= 3:
+		var outer := PackedVector2Array()
+		outer.append_array(top_pts)
+		for i in range(bot_pts.size() - 1, -1, -1):
+			outer.append(bot_pts[i])
+		canvas.draw_colored_polygon(outer, Color("#3F8F88", 0.34))
+		var inner := PackedVector2Array()
+		inner.append_array(in_top)
+		for i in range(in_bot.size() - 1, -1, -1):
+			inner.append(in_bot[i])
+		canvas.draw_colored_polygon(inner, Color("#9BF2E4", 0.26))
+		canvas.draw_polyline(top_pts, Color("#79E6D6", 0.62), 1.0)
+		canvas.draw_polyline(bot_pts, Color("#79E6D6", 0.62), 1.0)
+	canvas.draw_line(Vector2(0, center), Vector2(w, center), Color("#B9FFF3", 0.22), 1.0)
 
 func _draw_portrait_wave(r: Rect2) -> void:
 	if wave_peaks.is_empty() or wave_duration <= 0.01:
 		return
 	var cx := r.position.x - 30.0
 	var n := wave_peaks.size()
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var in_l := PackedVector2Array()
+	var in_r := PackedVector2Array()
 	var y := r.position.y
 	while y <= r.end.y:
 		var t := _v_time_at(y)
 		if t >= 0.0 and t <= wave_duration:
 			var idx := clampi(int(t / wave_duration * n), 0, n - 1)
-			var amp := maxf(wave_peaks[idx], 0.015) * 20.0
-			canvas.draw_line(Vector2(cx - amp, y), Vector2(cx + amp, y),
-				Color("#5FD6C8", 0.42), 2.0)
+			var amp := clampf(pow(wave_peaks[idx], 0.40) * 1.15, 0.012, 1.0) * 20.0
+			left.append(Vector2(cx - amp, y))
+			right.append(Vector2(cx + amp, y))
+			in_l.append(Vector2(cx - amp * 0.56, y))
+			in_r.append(Vector2(cx + amp * 0.56, y))
 		y += 2.0
+	if left.size() >= 3:
+		var outer := PackedVector2Array()
+		outer.append_array(left)
+		for i in range(right.size() - 1, -1, -1):
+			outer.append(right[i])
+		canvas.draw_colored_polygon(outer, Color("#3F8F88", 0.34))
+		var inner := PackedVector2Array()
+		inner.append_array(in_l)
+		for i in range(in_r.size() - 1, -1, -1):
+			inner.append(in_r[i])
+		canvas.draw_colored_polygon(inner, Color("#9BF2E4", 0.24))
+		canvas.draw_polyline(left, Color("#79E6D6", 0.52), 1.0)
+		canvas.draw_polyline(right, Color("#79E6D6", 0.52), 1.0)
+	canvas.draw_line(Vector2(cx, r.position.y), Vector2(cx, r.end.y), Color("#B9FFF3", 0.16), 1.0)
 
 func _draw_timeline() -> void:
 	if portrait:
