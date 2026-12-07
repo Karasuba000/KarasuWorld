@@ -1,3 +1,5 @@
+**简体中文** | [English](README.en.md)
+
 <div align="center">
 
 <img src="assets/icon.png" width="96" alt="乌羽世界图标">
