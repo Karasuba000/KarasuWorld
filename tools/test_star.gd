@@ -14,6 +14,13 @@ func _run() -> void:
 	else:
 		print("PASS star boss count 6")
 
+	# AP 也必须算通关；旧逻辑只认 A/S/SS，会把 AP 存档漏掉。
+	if game.grade_rank("AP") != 6 or not game.grade_is_clear("AP"):
+		print("FAIL AP grade not treated as clear")
+		ok = false
+	else:
+		print("PASS AP grade counts as clear")
+
 	var old_scores: Dictionary = game.scores.duplicate(true)
 	game.scores = {}
 	for b in game.star_bosses():

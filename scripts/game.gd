@@ -1189,6 +1189,7 @@ func is_boss(song: Dictionary) -> bool:
 
 func grade_rank(grade: String) -> int:
 	match grade:
+		"AP": return 6
 		"SS": return 5
 		"S": return 4
 		"A": return 3

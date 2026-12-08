@@ -316,6 +316,21 @@ var jam_step_timer := 0.0
 var jam_lethal := false
 var jam_purge_flash := 0.0
 var jam_hit_count := 0
+## 第三章最终曲：长版终局
+const FINALE_TAIL := 14.0
+const FINALE_SEAL_AT := 0.50
+var finale_mode := false
+var finale_song_len := 0.0
+var finale_end := 0.0
+var finale_dialog_shown := false
+var finale_crash_shown := false
+var finale_veils: Array[BossVeil] = []
+var finale_veil_alpha := [0.0, 0.0, 0.0, 0.0]
+var finale_overlay: Control
+var finale_tail: AudioStreamPlayer
+var _crash_alert_waiting := false
+var _crash_alert_focus_lost := false
+const FinaleOverlayScript = preload("res://scripts/finale_overlay.gd")
 var _left_side_at := -999.0
 var _right_side_at := -999.0
 var _side_double_window := 0.16
@@ -493,6 +508,11 @@ func _ready() -> void:
 	speed = clampf(float(Game.settings.get("speed", 1.0)), 0.5, 3.0)
 	slant = bool(Game.settings.get("slant", true))
 	duration = float(song.get("duration", 0.0))
+	finale_mode = str(song.get("id", "")) == "the_blooming" and bool(song.get("chapter_final", false))
+	if finale_mode:
+		finale_song_len = duration
+		# 原曲之后多留一段失真尾奏，给 Boss 台词和假报错收尾。
+		duration += FINALE_TAIL
 	approach = maxf(float(song.get("approach", 1.2)), 0.3)
 	base_bpm = maxf(float(song.get("bpm", 120.0)), 20.0)
 	cur_bpm = base_bpm
@@ -514,6 +534,8 @@ func _ready() -> void:
 	# 开场留白：整份谱面往后挪，音频也等这么久才起播（见 _start_audio）。
 	# 否则谱面从 0 秒开始，一开局最前面的音符已经在半路上，看着像"从中间冒出来"
 	chart_lead = CHART_LEAD
+	if finale_mode:
+		finale_end = chart_lead + finale_song_len + FINALE_TAIL
 	if splice:
 		b_start = chart_lead + a_len + noise_len
 	_shift_chart(chart_lead)
@@ -832,6 +854,9 @@ void fragment() {
 # ---------------- 0.9.2 章节终局 Boss 机制 ----------------
 
 func _build_boss_gimmicks() -> void:
+	if finale_mode:
+		_build_finale()
+		return
 	if veil_lane >= 0:
 		boss_veil = BossVeil.new()
 		boss_veil.configure(veil_lane, 0.0, slant, abs(hash(str(song.get("id", "greenhouse")))) + 17)
@@ -855,6 +880,127 @@ func _build_boss_gimmicks() -> void:
 		boss_gimmick_label.z_index = 60
 		boss_gimmick_label.visible = false
 
+func _build_finale() -> void:
+	# DFJK：D、K 两轨从开头就被封；后半段 F、J 也封，四轨全交给系统演奏。
+	for lane in 4:
+		var veil := BossVeil.new()
+		veil.configure(lane, 0.0, slant, abs(hash(str(song.get("id", "")))) + 31 + lane)
+		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		stage.add_child(veil)
+		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		finale_veils.append(veil)
+		finale_veil_alpha[lane] = 0.0
+	# D / K 从第一帧就封死，F / J 留到后半段。
+	finale_veil_alpha[0] = 1.0
+	finale_veil_alpha[3] = 1.0
+	finale_veils[0].set_cover(0, 1.0)
+	finale_veils[3].set_cover(3, 1.0)
+
+	boss_jam = BossJam.new()
+	boss_jam.z_index = 20
+	add_child(boss_jam)
+	jam_mode = true
+	jam_active = true
+	jam_value = 0.03
+	boss_jam.set_intensity(jam_value)
+
+	finale_overlay = FinaleOverlayScript.new()
+	add_child(finale_overlay)
+	finale_overlay.crash_ack.connect(_on_finale_crash_ack)
+
+	finale_tail = AudioStreamPlayer.new()
+	finale_tail.name = "FinaleTail"
+	finale_tail.bus = "Music"
+	finale_tail.stream = _make_finale_tail()
+	finale_tail.volume_db = -9.0
+	add_child(finale_tail)
+
+func _on_finale_crash_ack() -> void:
+	# 先把「已看过」落盘，再退出；第二次进同一首曲才会正常结算。
+	Game.story["blooming_crash_seen"] = 1
+	Game.save_game()
+	get_tree().quit()
+
+## 首次通关的假报错：Windows / 桌面直接调系统原生弹窗；Android 走系统壳兜底。
+## 原生弹窗关闭后才返回，所以这里按完「确定」就 quit，不再回结算页。
+func _show_native_crash() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var android := OS.get_name() == "Android"
+	var title := "乌羽世界 - 应用无响应" if android else "乌羽世界.exe - 应用程序错误"
+	var body := "应用发生未知错误，已被系统终止。\n\n" if android else "0x00000000 指令引用的 0x00000000 内存。\n该内存不能为 read。\n\n"
+	body += "还真是渺小又勇敢，你知道自己在做什么。"
+	if not android:
+		OS.alert(body, title)
+		get_tree().quit()
+		return
+	# Godot 4.7 的 Android OS.alert 不一定阻塞：记录失焦，等用户关掉系统框后再退。
+	_crash_alert_waiting = true
+	_crash_alert_focus_lost = false
+	var started := Time.get_ticks_msec()
+	OS.alert(body, title)
+	var elapsed := Time.get_ticks_msec() - started
+	if elapsed > 120:
+		# 系统框阻塞到用户按完「确定」才返回，直接退出。
+		_crash_alert_waiting = false
+		get_tree().quit()
+		return
+	await get_tree().create_timer(0.35).timeout
+	if not _crash_alert_focus_lost:
+		# 系统框没有拿到焦点（部分 4.7 安卓包），用同款系统壳保证「确定」能退出。
+		_crash_alert_waiting = false
+		if finale_overlay != null:
+			finale_overlay.show_crash()
+		return
+	await get_tree().create_timer(12.0).timeout
+	_crash_alert_waiting = false
+	get_tree().quit()
+
+func _make_finale_tail() -> AudioStreamWAV:
+	# 原曲结束后的 14 秒失真尾奏：低沉和弦 + 稀疏的钢琴残响 + 心跳与静电。
+	var rate := 44100
+	var frames := int(rate * FINALE_TAIL)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261209
+	var notes := [
+		[0.0, 220.0],
+		[2.6, 261.63],
+		[5.2, 329.63],
+		[7.8, 196.0],
+		[10.4, 164.81],
+		[12.6, 110.0],
+	]
+	for i in frames:
+		var t := float(i) / float(rate)
+		var fade_in := clampf(t / 0.35, 0.0, 1.0)
+		var fade_out := clampf((FINALE_TAIL - t) / 1.4, 0.0, 1.0)
+		var env := fade_in * fade_out
+		var hum := sin(TAU * 55.0 * t) * 0.22 + sin(TAU * 65.41 * t) * 0.13 + sin(TAU * 82.41 * t) * 0.08
+		hum *= 0.82 + 0.18 * sin(TAU * 0.18 * t)
+		var piano := 0.0
+		for note in notes:
+			var dt := t - float(note[0])
+			if dt < 0.0 or dt > 4.0:
+				continue
+			var f := float(note[1])
+			var a := clampf(dt / 0.015, 0.0, 1.0) * exp(-dt * 1.45)
+			piano += (sin(TAU * f * dt) + 0.35 * sin(TAU * f * 2.0 * dt) + 0.16 * sin(TAU * f * 3.0 * dt)) * a * 0.09
+		var beat_phase := fmod(t, 1.15)
+		var beat := exp(-beat_phase * 9.0) * sin(TAU * 58.0 * t) * 0.34
+		var hiss := (rng.randf() * 2.0 - 1.0) * (0.03 + 0.05 * clampf(t / FINALE_TAIL, 0.0, 1.0))
+		var v := clampf((hum + piano + beat + hiss) * env, -0.95, 0.95)
+		var s := int(round(v * 32767.0))
+		data[i * 2] = s & 0xFF
+		data[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = data
+	return wav
+
 func _set_gimmick_label(text: String) -> void:
 	if boss_gimmick_label == null:
 		return
@@ -862,13 +1008,50 @@ func _set_gimmick_label(text: String) -> void:
 	boss_gimmick_label.visible = not text.is_empty()
 
 func _is_veil_lane(lane: int) -> bool:
+	if finale_mode:
+		return lane >= 0 and lane < 4 and float(finale_veil_alpha[lane]) > 0.05
 	return veil_lane >= 0 and lane == veil_lane and veil_alpha > 0.05
 
 func _update_boss_gimmicks(delta: float) -> void:
+	if finale_mode:
+		_update_finale(delta)
+		return
 	if boss_veil != null:
 		_update_boss_veil(delta)
 	if jam_mode:
 		_update_boss_jam(delta)
+
+func _update_finale(delta: float) -> void:
+	var progress := clampf((now - chart_lead) / maxf(finale_song_len, 0.01), 0.0, 1.0)
+	var sealed := progress >= FINALE_SEAL_AT
+	var covers := [true, sealed, sealed, true]
+	for lane in 4:
+		var target := 1.0 if bool(covers[lane]) else 0.0
+		finale_veil_alpha[lane] = move_toward(float(finale_veil_alpha[lane]), target, delta / 0.32)
+		if lane < finale_veils.size():
+			finale_veils[lane].set_cover(lane, float(finale_veil_alpha[lane]))
+
+	# 失真只增不减。后半段封满四轨后继续爬升，但不会触发 _jam_fail。
+	var intensity := clampf(0.03 + progress * 0.82 + (0.10 if sealed else 0.0), 0.0, 1.0)
+	jam_value = intensity
+	if boss_jam != null:
+		boss_jam.set_intensity(intensity)
+		boss_jam.set_pulse(0.0)
+
+	if sealed and not finale_dialog_shown:
+		finale_dialog_shown = true
+		_set_gimmick_label("")
+		if finale_overlay != null:
+			finale_overlay.show_dialogue([
+				"你已经越界了，观察者。",
+				"这里不是你应该凝视的地方。",
+			], 8.0)
+	elif not sealed:
+		_set_gimmick_label("轨道封锁 / AUTO")
+
+	if sealed and boss_gimmick_label != null and not finale_dialog_shown:
+		_set_gimmick_label("全轨封锁 / AUTO")
+
 
 func _update_boss_veil(delta: float) -> void:
 	var active := veil_lane >= 0 and now >= VEIL_OPEN and now < VEIL_CLOSE
@@ -951,6 +1134,8 @@ func _jam_fail() -> void:
 	back.pressed.connect(func() -> void: get_tree().reload_current_scene())
 
 func _jam_purge() -> void:
+	if finale_mode:
+		return
 	if not jam_active or jam_value <= 0.001:
 		return
 	jam_value = maxf(jam_value - JAM_PURGE, 0.0)
@@ -1530,6 +1715,10 @@ func _on_audio_finished() -> void:
 	# 拼接关的 A 曲放完不代表通关，交给 _tick_splice 接白噪
 	if splice and _splice_phase == "a":
 		return
+	if finale_mode:
+		if finale_tail != null and not finale_tail.playing:
+			finale_tail.play()
+		return
 	_check_finish(true)
 
 func _process(delta: float) -> void:
@@ -1700,8 +1889,13 @@ func _toggle_pause() -> void:
 ## 只在 intro / playing 生效，已经暂停或结算后不再重复处理。
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if _crash_alert_waiting:
+			_crash_alert_focus_lost = true
 		if not paused and state in ["intro", "playing"]:
 			_pause()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and _crash_alert_waiting:
+		_crash_alert_waiting = false
+		get_tree().quit()
 
 ## 进场和游玩中都能暂停（触屏上误触也能停）；暂停时清掉触控状态，
 ## 免得恢复后某条轨道一直停在"按住"
@@ -1719,6 +1913,8 @@ func _pause() -> void:
 		sp2.stream_paused = true
 	if sp_noise != null and sp_noise.playing:
 		sp_noise.stream_paused = true
+	if finale_tail != null and finale_tail.playing:
+		finale_tail.stream_paused = true
 	_build_pause_layer()
 
 func _resume() -> void:
@@ -1734,6 +1930,8 @@ func _resume() -> void:
 		sp2.stream_paused = false
 	if sp_noise != null:
 		sp_noise.stream_paused = false
+	if finale_tail != null:
+		finale_tail.stream_paused = false
 	if pause_layer != null:
 		pause_layer.queue_free()
 		pause_layer = null
@@ -1897,9 +2095,14 @@ func _lower_bound(time: float) -> int:
 func _tick_autoplay() -> void:
 	if paused or state != "playing":
 		return
-	# 第 2 章封锁轨：无论是否开了全自动，都由系统代打这条轨。
-	if not autoplay and _is_veil_lane(veil_lane):
-		_tick_autoplay_lane(veil_lane)
+	# 第 2 章封锁轨 / 第三章终局封锁轨：无论是否开了全自动，都由系统代打。
+	if not autoplay:
+		if finale_mode:
+			for lane in 4:
+				if _is_veil_lane(lane):
+					_tick_autoplay_lane(lane)
+		elif _is_veil_lane(veil_lane):
+			_tick_autoplay_lane(veil_lane)
 	if not autoplay:
 		return
 	var good_s := float(windows.get("good_ms", Judge.GOOD_MS)) / 1000.0
@@ -2367,6 +2570,8 @@ func _resolved() -> int:
 func _check_finish(audio_ended: bool) -> void:
 	if state != "playing":
 		return
+	if finale_mode and now < finale_end:
+		return
 	if _resolved() < notes.size():
 		var last_jt := 0.0
 		if not notes.is_empty():
@@ -2432,6 +2637,16 @@ func _goto_result() -> void:
 	var total := _resolved()
 	var acc := Judge.accuracy(int(counts["perfect"]), int(counts["good"]), total)
 	var grade := Judge.grade_for(acc)
+	# 第三章最终曲首次通关：不结算，弹假报错；第二次通关才正常结算。
+	var first_blooming_crash := finale_mode and Game.grade_is_clear(grade) \
+		and not from_editor and not practice and not Game.autoplay_on() \
+		and int(Game.story.get("blooming_crash_seen", 0)) == 0
+	if first_blooming_crash:
+		Game.story["blooming_crash_seen"] = 1
+		Game.save_game()
+		finale_crash_shown = true
+		_show_native_crash()
+		return
 	# 通关片尾：只认每章的最后一首魔王（第一章黑翼 / 第二章温室花海 / 第三章最终绽放），
 	# 不是每个魔王都播；试玩 / 自动游玩 / 已经播过都不再触发
 	var is_finale := bool(song.get("chapter_final", false)) or str(song.get("id", "")) == "black_wings"

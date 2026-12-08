@@ -292,7 +292,7 @@ static func on_boss_result(diff: String, rec: Dictionary) -> Dictionary:
 static func on_result(rec: Dictionary) -> Dictionary:
 	var out := {"kcoin": 0, "drop": "", "package": ""}
 	var grade := str(rec.get("grade", "F"))
-	var eligible := grade in ["SS", "S", "A"]
+	var eligible := Game.grade_is_clear(grade)
 	if eligible and randf() < DROP_RATE:
 		var next := next_drop()
 		if not next.is_empty():

@@ -1,0 +1,44 @@
+extends SceneTree
+
+## 截取第三章最终曲的封锁、全轨封死与假报错画面。
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var game = root.get_node("Game")
+	var song: Dictionary = game.find_song("the_blooming")
+	var old_play: Dictionary = game.last_play
+	game.last_play = {"song": song, "diff": "ex"}
+	var p: Control = load("res://scenes/play.tscn").instantiate()
+	root.add_child(p)
+	for i in 6:
+		await process_frame
+	p.set_process(false)
+	if p.get("intro_layer") != null:
+		p.get("intro_layer").visible = false
+	p.set("state", "playing")
+	p.set("now", float(p.get("chart_lead")) + 12.0)
+	p.call("_update_boss_gimmicks", 0.5)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var shot := root.get_texture().get_image()
+	shot.save_png("res://tools/shot_finale_dk.png")
+	print("SHOT_DK ", shot.get_size())
+
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_song_len")) * 0.53)
+	p.call("_update_boss_gimmicks", 0.5)
+	for i in 40:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	shot = root.get_texture().get_image()
+	shot.save_png("res://tools/shot_finale_seal.png")
+	print("SHOT_SEAL ", shot.get_size())
+
+	# 假报错现在直接调用系统原生弹窗，不在游戏视口里，无法用 get_texture() 截取。
+	print("SKIP_ERROR_NATIVE_DIALOG")
+
+	game.last_play = old_play
+	p.queue_free()
+	await process_frame
+	quit()

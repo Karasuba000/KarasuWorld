@@ -11,13 +11,14 @@ const ULTIMATE_DIR := "res://songs/_boss_star"
 const SIGIL := "res://assets/hidden_triquetra.png"
 
 ## 三个外顶点 + 三个内交点，按顺时针顺序对应 STAR_BOSSES。
+## 坐标取自中心线路径的真实自交点 / 尖点，除以原图 634x600。
 const NODE_NORM := [
-	Vector2(0.500, 0.035),
-	Vector2(0.300, 0.600),
-	Vector2(0.700, 0.600),
-	Vector2(0.500, 0.780),
-	Vector2(0.045, 0.860),
-	Vector2(0.955, 0.860),
+	Vector2(0.50000, 0.05943),  # 顶部外尖点
+	Vector2(0.27476, 0.47165),  # 左内交点
+	Vector2(0.72524, 0.47165),  # 右内交点
+	Vector2(0.50000, 0.88397),  # 下方内交点
+	Vector2(0.04953, 0.88388),  # 左下外尖点
+	Vector2(0.95047, 0.88388),  # 右下外尖点
 ]
 
 var _hold := 0.0
@@ -90,7 +91,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.004, 0.005, 0.006, 1.0))
 	if _tex == null:
 		return
-	var center := Vector2(size.x * 0.5, size.y * 0.52)
+	var center := Vector2(size.x * 0.5, size.y * 0.48)
 	var box := clampf(minf(size.x * 0.74, size.y * 0.70), 180.0, 760.0)
 	var sigil_size := Vector2(box, box * 600.0 / 634.0)
 	_sigil_rect = Rect2(center - sigil_size * 0.5, sigil_size)
