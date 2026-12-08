@@ -8,6 +8,7 @@ signal crash_ack
 
 var _dialog: Control
 var _crash: Control
+var _dialog_queue: Array = []
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -15,8 +16,15 @@ func _ready() -> void:
 	z_index = 90
 
 func show_dialogue(lines: Array, hold := 8.0) -> void:
-	if _dialog != null:
+	_dialog_queue.append({"lines": lines, "hold": hold})
+	_try_show_dialogue()
+
+func _try_show_dialogue() -> void:
+	if _dialog != null or _dialog_queue.is_empty():
 		return
+	var cue: Dictionary = _dialog_queue.pop_front()
+	var lines: Array = cue["lines"]
+	var hold := float(cue["hold"])
 	_dialog = Control.new()
 	_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dialog.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,6 +66,7 @@ func show_dialogue(lines: Array, hold := 8.0) -> void:
 		if is_instance_valid(_dialog):
 			_dialog.queue_free()
 		_dialog = null
+		_try_show_dialogue()
 	)
 
 func show_crash() -> void:

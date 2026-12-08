@@ -35,9 +35,16 @@ func _run() -> void:
 	shot.save_png("res://tools/shot_finale_seal.png")
 	print("SHOT_SEAL ", shot.get_size())
 
-	# 等半程台词自然淡出，再截尾奏前的最后一句。
+	# 等半程台词自然淡出，再截尾奏开始后的最后一句。
 	await create_timer(11.2).timeout
-	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_song_len")) * 0.975)
+	var ov = p.get("finale_overlay")
+	if ov != null:
+		# 截图脚本没有真实推进 tween，手动清掉半程面板，保证能截到下一段。
+		var old_dialog = ov.get("_dialog")
+		if old_dialog != null:
+			old_dialog.queue_free()
+			ov.set("_dialog", null)
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_song_len")) + 1.0)
 	p.call("_update_boss_gimmicks", 0.5)
 	for i in 12:
 		await process_frame

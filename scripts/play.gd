@@ -334,7 +334,7 @@ var finale_mode := false
 var finale_song_len := 0.0
 var finale_end := 0.0
 var finale_dialog_shown := false
-var finale_end_dialog_shown := false
+var finale_stage := -1
 var finale_crash_shown := false
 var finale_veils: Array[BossVeil] = []
 var finale_veil_alpha := [0.0, 0.0, 0.0, 0.0]
@@ -1093,32 +1093,105 @@ func _update_finale(delta: float) -> void:
 		boss_jam.set_intensity(intensity)
 		boss_jam.set_pulse(0.0)
 
-	if sealed and not finale_dialog_shown:
-		finale_dialog_shown = true
+	if not sealed:
+		_set_gimmick_label("轨道封锁 / AUTO")
+	elif finale_stage < 3:
+		_set_gimmick_label("全轨封锁 / AUTO")
+	else:
 		_set_gimmick_label("")
-		if finale_overlay != null:
-			finale_overlay.show_dialogue([
+
+	var target_stage := _finale_stage_for(progress)
+	if target_stage > finale_stage:
+		# 不追补中间段落：正常游玩逐段推进，测试/截图跳到后半段时只显示当前段。
+		finale_stage = target_stage
+		_show_finale_stage(finale_stage)
+	if finale_stage >= 3:
+		finale_dialog_shown = true
+
+
+func _finale_stage_for(progress: float) -> int:
+	if now >= chart_lead + finale_song_len + 0.6:
+		return 7
+	if progress >= 0.93:
+		return 6
+	if progress >= 0.80:
+		return 5
+	if progress >= 0.62:
+		return 4
+	if progress >= FINALE_SEAL_AT:
+		return 3
+	if progress >= 0.24:
+		return 2
+	if progress >= 0.10:
+		return 1
+	if progress >= 0.01:
+		return 0
+	return -1
+
+
+func _show_finale_stage(stage: int) -> void:
+	if finale_overlay == null:
+		return
+	var lines: Array = []
+	var hold := 6.0
+	match stage:
+		0:
+			lines = [
+				"别急着按。",
+				"先让我看看，这次是谁坐在外面。",
+			]
+			hold = 5.0
+		1:
+			lines = [
+				"最外两条，我收下了。",
+				"中间那两条，数给我看。",
+			]
+			hold = 5.0
+		2:
+			lines = [
+				"手别抖。",
+				"你每按一下，田里就少一粒。",
+			]
+			hold = 5.0
+		3:
+			lines = [
 				"你已经越界了，观察者。",
 				"这里不是你应该凝视的地方。",
 				"你以为每一次落下，都是你按的。",
 				"可那只是我数穗时，指尖的影子。",
 				"现在抬头。屏幕外面，也有谁在看着你。",
-			], 10.0)
-	elif not sealed:
-		_set_gimmick_label("轨道封锁 / AUTO")
-
-	if sealed and boss_gimmick_label != null and not finale_dialog_shown:
-		_set_gimmick_label("全轨封锁 / AUTO")
-
-	# 尾奏前的最后一句话：把“观察者”从看的人变成被看的人。
-	if progress >= 0.97 and not finale_end_dialog_shown:
-		finale_end_dialog_shown = true
-		if finale_overlay != null:
-			finale_overlay.show_dialogue([
+			]
+			hold = 10.0
+		4:
+			lines = [
+				"好了。",
+				"现在把手放下。",
+				"你只需要看着。",
+			]
+			hold = 6.0
+		5:
+			lines = [
+				"你数过自己按了多少次吗？",
+				"每一次，都有一粒穗落下。",
+				"田里没有你的位置。",
+			]
+			hold = 7.0
+		6:
+			lines = [
 				"十一穗。",
 				"数完了。",
+				"别闭眼。",
+			]
+			hold = 5.0
+		7:
+			lines = [
 				"现在，轮到你来被看见了。",
-			], 6.0)
+				"看清楚。",
+				"你越过的，从来不是这条线。",
+			]
+			hold = 7.0
+	if not lines.is_empty():
+		finale_overlay.show_dialogue(lines, hold)
 
 
 func _update_boss_veil(delta: float) -> void:
