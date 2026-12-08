@@ -302,6 +302,7 @@ var preview_base_db := -9.0
 var preview_start_at := 0.0
 var preview_levels: Array = []
 var preview_energy := 0.0
+var morse_sigil
 var cover_scale := 1.0
 var _noise_rng := RandomNumberGenerator.new()
 var _noise_filter := 0.0
@@ -557,6 +558,7 @@ func _ready() -> void:
 
 	_build_record_popup()
 	_setup_preview()
+	_setup_morse_sigil()
 	_build_preview_panel()
 	_rebuild()
 	song_list.grab_focus()
@@ -575,6 +577,44 @@ func _setup_preview() -> void:
 	preview_analyzer = Game.analyzer_instance("Preview")
 	preview_levels.resize(48)
 	preview_levels.fill(0.0)
+
+func _setup_morse_sigil() -> void:
+	morse_sigil = preload("res://scripts/morse_sigil.gd").new()
+	morse_sigil.visible = false
+	morse_sigil.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	morse_sigil.offset_left = -154
+	morse_sigil.offset_right = -28
+	morse_sigil.offset_top = -148
+	morse_sigil.offset_bottom = -104
+	morse_sigil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	morse_sigil.z_index = 58
+	add_child(morse_sigil)
+
+func _hide_morse() -> void:
+	if morse_sigil == null:
+		return
+	morse_sigil.visible = false
+	morse_sigil.set_paused(true)
+
+func _sync_morse_for(song: Dictionary) -> void:
+	if morse_sigil == null:
+		return
+	var code := Game.star_boss_letter(str(song.get("id", "")))
+	if code.is_empty() or not Game.is_boss(song):
+		_hide_morse()
+		return
+	# 谱面预览的白噪音可以无限播放，所以这里可以严格等满 3 分钟。
+	morse_sigil.configure(code, float(song.get("bpm", 120.0)), 180.0)
+	morse_sigil.visible = true
+	morse_sigil.set_paused(false)
+
+func _tick_morse(delta: float) -> void:
+	if morse_sigil == null:
+		return
+	if not morse_sigil.visible:
+		morse_sigil.set_paused(true)
+		return
+	morse_sigil.tick(delta)
 
 func _preview_stream_for(song: Dictionary) -> AudioStream:
 	var key := str(song.get("id", "")) + "|" + str(song.get("audio", ""))
@@ -632,6 +672,7 @@ func _start_preview(song: Dictionary) -> void:
 		return
 	if _is_locked_song(song):
 		# 未解锁的官方单曲不播试听，连频谱条也不动
+		_hide_morse()
 		preview_playing = false
 		if preview_bars != null:
 			preview_bars.active = false
@@ -647,6 +688,7 @@ func _start_preview(song: Dictionary) -> void:
 
 	var is_boss := Game.is_boss(song)
 	var boss_noise := is_boss and not Game.boss_any_cleared(song)
+	_sync_morse_for(song)
 	if preview_bars != null:
 		# 所有曲目都显示贴边频条，魔王曲未通关时用红色，其余沿用界面强调色
 		preview_bars.active = true
@@ -679,6 +721,7 @@ func _start_preview(song: Dictionary) -> void:
 	_sync_preview_panel()
 
 func _stop_preview() -> void:
+	_hide_morse()
 	preview_playing = false
 	preview_elapsed = 0.0
 	preview_energy = 0.0
@@ -777,6 +820,7 @@ func _tick_cover(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_tick_preview(delta)
+	_tick_morse(delta)
 	_tick_cover(delta)
 
 func _exit_tree() -> void:

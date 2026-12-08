@@ -101,6 +101,32 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 
+	# 预览页：六首魔王在各自的曲目预览里都有 180 秒信号，蜂鸣器走独立 Morse 总线。
+	var old_pack: String = game.current_pack
+	game.current_pack = game.PACK_CHAPTER2
+	var menu: Control = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(menu)
+	for i in 4:
+		await process_frame
+	menu.set_process(false)
+	for id in ["black_wings", "snow_lament", "greenhouse", "embrace_shadow", "paradise_vanity", "the_blooming"]:
+		var ps: Dictionary = game.find_song(id)
+		menu.call("_start_preview", ps)
+		await process_frame
+		var msig = menu.get("morse_sigil")
+		if msig == null or not msig.visible or absf(float(msig.get("delay")) - 180.0) > 0.01:
+			print("FAIL preview morse ", id)
+			ok = false
+		elif str(msig.get("_beep").bus) != "Morse":
+			print("FAIL preview buzzer bus ", id)
+			ok = false
+	if ok:
+		print("PASS preview morse six bosses + separate Morse bus")
+	menu.queue_free()
+	game.current_pack = old_pack
+	await process_frame
+	await process_frame
+
 	var boot: Control = load("res://scenes/boot.tscn").instantiate()
 	root.add_child(boot)
 	var hit := false
