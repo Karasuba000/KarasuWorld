@@ -225,6 +225,20 @@ func _build_body() -> void:
 	UIKit.tag(low_row, "关闭背景频谱地形、拖尾方块与后台线程，适合核显 / 老手机", 11, UIKit.DIM)
 
 	UIKit.hairline(right)
+	var save_head := UIKit.hbox(right, 12)
+	UIKit.tag(save_head, Loc.t("settings.save_data"), 11, UIKit.ACCENT)
+	var save_row := UIKit.hbox(right, 10)
+	var b_export := UIKit.button(save_row, Loc.t("settings.export_save"), Vector2(0, 44), 14)
+	b_export.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_export.pressed.connect(_export_save_dialog)
+	var b_import := UIKit.button(save_row, Loc.t("settings.import_save"), Vector2(0, 44), 14)
+	b_import.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_import.pressed.connect(_confirm_import_save)
+	UIKit.tag(right, Loc.t("settings.save_data_hint"), 11, UIKit.DIM)
+	if Game.save_notice != "":
+		UIKit.tag(right, Game.save_notice, 11, UIKit.DANGER)
+
+	UIKit.hairline(right)
 	var mystery_row := UIKit.hbox(right, 12)
 	var b_mystery := UIKit.button(mystery_row, Loc.t("mystery.title"), Vector2(210, 46), 15)
 	b_mystery.pressed.connect(_open_mystery)
@@ -351,6 +365,78 @@ func _play_preview() -> void:
 		preview.volume_db = linear_to_db(maxf(float(Game.settings.get("hit_volume", 0.7)) * float(Game.settings.get("volume", 0.8)), 0.0001))
 		preview.play()
 
+## ---------- 存档管理 ----------
+
+func _export_save_dialog() -> void:
+	if Game.save_locked:
+		_show_plain_message(Game.save_notice)
+		return
+	var dlg := FileDialog.new()
+	dlg.title = Loc.t("settings.export_save")
+	dlg.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	dlg.access = FileDialog.ACCESS_FILESYSTEM
+	dlg.use_native_dialog = true
+	dlg.add_filter("*.karasave", Loc.t("settings.save_file_filter"))
+	dlg.current_file = "KarasuWorld-%s.karasave" % Time.get_date_string_from_system().replace("-", "")
+	dlg.file_selected.connect(func(path: String) -> void:
+		dlg.queue_free()
+		_do_export(path)
+	)
+	dlg.canceled.connect(func() -> void: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered_ratio(0.8)
+
+func _do_export(path: String) -> void:
+	var r := Game.export_save(path)
+	if bool(r.get("ok", false)):
+		_show_plain_message(Loc.t("settings.export_ok") % str(r.get("path", "")))
+	else:
+		_show_plain_message(Loc.t("settings.export_fail") % str(r.get("message", "")))
+
+func _confirm_import_save() -> void:
+	if Game.save_locked:
+		_show_plain_message(Game.save_notice)
+		return
+	var box := _modal_box()
+	UIKit.tag(box, Loc.t("settings.save_data"), 11, UIKit.ACCENT)
+	UIKit.label(box, Loc.t("settings.import_confirm_title"), 24, UIKit.TEXT)
+	UIKit.hairline(box)
+	UIKit.tag(box, Loc.t("settings.import_confirm_body"), 12, UIKit.DIM)
+	var row := UIKit.hbox(box, 12)
+	var b_no := UIKit.button(row, Loc.t("mystery.no"), Vector2(0, 46), 15)
+	b_no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_no.pressed.connect(_clear_modal)
+	var b_yes := UIKit.primary_button(row, Loc.t("mystery.yes"), Vector2(0, 46), 15)
+	b_yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_yes.pressed.connect(func() -> void:
+		_clear_modal()
+		_import_save_dialog()
+	)
+
+func _import_save_dialog() -> void:
+	var dlg := FileDialog.new()
+	dlg.title = Loc.t("settings.import_save")
+	dlg.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	dlg.access = FileDialog.ACCESS_FILESYSTEM
+	dlg.use_native_dialog = true
+	dlg.add_filter("*.karasave", Loc.t("settings.save_file_filter"))
+	dlg.file_selected.connect(func(path: String) -> void:
+		dlg.queue_free()
+		_do_import(path)
+	)
+	dlg.canceled.connect(func() -> void: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered_ratio(0.8)
+
+func _do_import(path: String) -> void:
+	var r := Game.import_save(path)
+	if not bool(r.get("ok", false)):
+		_show_plain_message(Loc.t("settings.import_fail") % str(r.get("message", "")))
+		return
+	_show_plain_message(Loc.t("settings.import_ok"), func() -> void:
+		Game.goto_scene("res://scenes/settings.tscn")
+	)
+
 ## ---------- 神秘小按钮 ----------
 
 func _clear_modal() -> void:
@@ -399,6 +485,18 @@ func _open_mystery() -> void:
 	var b_close := UIKit.button(box, Loc.t("mystery.close"), Vector2(0, 40), 14)
 	b_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_close.pressed.connect(_clear_modal)
+
+func _show_plain_message(text: String, on_close := Callable()) -> void:
+	var box := _modal_box()
+	UIKit.label(box, text, 18, UIKit.TEXT)
+	UIKit.hairline(box)
+	var b_ok := UIKit.primary_button(box, Loc.t("mystery.ok"), Vector2(0, 44), 15)
+	b_ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_ok.pressed.connect(func() -> void:
+		_clear_modal()
+		if on_close.is_valid():
+			on_close.call()
+	)
 
 func _show_message(text: String) -> void:
 	var box := _modal_box()

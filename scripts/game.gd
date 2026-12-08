@@ -1,9 +1,15 @@
 extends Node
 
+const SaveIO := preload("res://scripts/save_store.gd")
+
 ## 全局状态：设置 / 成绩存档 / 曲库注册 / 场景导航 / karazip 导入
 
 const SAVE_PATH := "user://save.json"
+const SAVE_BAK_PATH := "user://save.json.bak"
+const SAVE_PRE_MIGRATION_PATH := "user://save.pre_v2.json"
+const SAVE_PRE_IMPORT_PATH := "user://save.pre_import.json"
 const ACCOUNT_PATH := "user://account.json"
+const ACCOUNT_PRE_IMPORT_PATH := "user://account.pre_import.json"
 const ACCOUNT_AVATAR_PATH := "user://account/avatar.png"
 const LEGACY_BOOT_FLAG := "user://boot_flag.json"
 const SONGS_DIR := "res://songs"
@@ -72,6 +78,10 @@ const DEFAULT_SETTINGS := {
 }
 
 var settings := DEFAULT_SETTINGS.duplicate(true)
+## 存档保护状态：save_locked=true 时不写盘（例如读到更新版本的存档）
+var save_locked := false
+var save_notice := ""
+var _save_after_load := false
 var account := {"id": "", "name": "旅人", "avatar": "", "bio": ""}
 var boot := {"seen": 0, "demo": 0}   # 存档内：首启标记 + 演示覆盖
 var dev := {"autoplay": 0, "boss_unlock": 0, "preview_tuning": {}}  # 存档内：本机调试位（全自动游玩 / 魔王曲解锁 / 预览参数）
@@ -148,78 +158,223 @@ func _ready() -> void:
 # ---------- 存档 ----------
 
 func load_save() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-		if f != null:
-			var txt := f.get_as_text()
-			f.close()
-			var parsed = JSON.parse_string(txt)
-			if parsed is Dictionary:
-				if parsed.has("settings") and parsed["settings"] is Dictionary:
-					var saved: Dictionary = parsed["settings"]
-					for k in DEFAULT_SETTINGS.keys():
-						settings[k] = saved.get(k, DEFAULT_SETTINGS[k])
-				if parsed.has("scores") and parsed["scores"] is Dictionary:
-					scores = parsed["scores"]
-				if parsed.has("boot") and parsed["boot"] is Dictionary:
-					var b: Dictionary = parsed["boot"]
-					boot["seen"] = int(b.get("seen", 0))
-					boot["demo"] = int(b.get("demo", 0))
-				if parsed.has("dev") and parsed["dev"] is Dictionary:
-					var dv: Dictionary = parsed["dev"]
-					dev["autoplay"] = int(dv.get("autoplay", 0))
-					dev["boss_unlock"] = int(dv.get("boss_unlock", 0))
-					dev["preview_tuning"] = dv.get("preview_tuning", {}) if dv.get("preview_tuning", {}) is Dictionary else {}
-				if parsed.has("ach") and parsed["ach"] is Dictionary:
-					ach = parsed["ach"]
-				if parsed.has("ach_prog") and parsed["ach_prog"] is Dictionary:
-					ach_prog = parsed["ach_prog"]
-				if parsed.has("pending_ach") and parsed["pending_ach"] is Array:
-					pending_ach = parsed["pending_ach"]
-				if parsed.has("days") and parsed["days"] is Array:
-					days = parsed["days"]
-				if parsed.has("kcoin"):
-					kcoin = int(parsed["kcoin"])
-				if parsed.has("owned_singles") and parsed["owned_singles"] is Dictionary:
-					owned_singles = (parsed["owned_singles"] as Dictionary).duplicate(true)
-				if parsed.has("gacha_pity"):
-					gacha_pity = maxi(0, int(parsed["gacha_pity"]))
-				if parsed.has("fragments"):
-					fragments = maxi(0, int(parsed["fragments"]))
-				if parsed.has("collect") and parsed["collect"] is Dictionary:
-					collect = parsed["collect"]
-				if parsed.has("collect_track"):
-					collect_track = str(parsed["collect_track"])
-				if parsed.has("story") and parsed["story"] is Dictionary:
-					story = parsed["story"].duplicate(true)
-					if not (story.get("boss_intro_seen", null) is Dictionary):
-						story["boss_intro_seen"] = {}
-				if parsed.has("credits") and parsed["credits"] is Dictionary:
-					credits["seen"] = int((parsed["credits"] as Dictionary).get("seen", 0))
-	_migrate_boot_flags()
+	save_locked = false
+	save_notice = ""
+	_save_after_load = false
+	_reset_state()
+
+	var source_path := SAVE_PATH
+	var parsed = SaveIO.read_json(SAVE_PATH)
+	var main_ok: bool = parsed is Dictionary
+	if not main_ok:
+		if FileAccess.file_exists(SAVE_PATH):
+			_preserve_corrupt_save()
+		parsed = SaveIO.read_json(SAVE_BAK_PATH)
+		if parsed is Dictionary:
+			source_path = SAVE_BAK_PATH
+			_save_after_load = true
+			save_notice = "主存档无法读取，已从最近备份恢复。"
+		else:
+			parsed = null
+			save_notice = "没有可读取的存档，已使用默认设置。"
+
+	if parsed is Dictionary:
+		var version := int(parsed.get("save_version", 1))
+		if version > SaveIO.SAVE_VERSION:
+			save_locked = true
+			save_notice = "存档来自更新版本（v%d），已停止写入以保护原文件。" % version
+			_apply_save(parsed)
+			return
+		if version < SaveIO.SAVE_VERSION:
+			SaveIO.copy_file(source_path, SAVE_PRE_MIGRATION_PATH)
+			parsed = SaveIO.migrate(parsed, version)
+			_save_after_load = true
+			save_notice = "存档已从 v%d 迁移到 v%d。" % [version, SaveIO.SAVE_VERSION]
+		_apply_save(parsed)
+	elif not main_ok:
+		_save_after_load = true
+
+	var boot_changed := _migrate_boot_flags()
+	if not save_locked and (_save_after_load or boot_changed):
+		save_game()
+
+func _apply_save(parsed: Dictionary) -> void:
+	if parsed.has("settings") and parsed["settings"] is Dictionary:
+		var saved: Dictionary = parsed["settings"]
+		for k in DEFAULT_SETTINGS.keys():
+			settings[k] = saved.get(k, DEFAULT_SETTINGS[k])
+	if parsed.has("scores") and parsed["scores"] is Dictionary:
+		scores = parsed["scores"]
+	if parsed.has("boot") and parsed["boot"] is Dictionary:
+		var b: Dictionary = parsed["boot"]
+		boot["seen"] = int(b.get("seen", 0))
+		boot["demo"] = int(b.get("demo", 0))
+	if parsed.has("dev") and parsed["dev"] is Dictionary:
+		var dv: Dictionary = parsed["dev"]
+		dev["autoplay"] = int(dv.get("autoplay", 0))
+		dev["boss_unlock"] = int(dv.get("boss_unlock", 0))
+		dev["preview_tuning"] = dv.get("preview_tuning", {}) if dv.get("preview_tuning", {}) is Dictionary else {}
+	if parsed.has("ach") and parsed["ach"] is Dictionary:
+		ach = parsed["ach"]
+	if parsed.has("ach_prog") and parsed["ach_prog"] is Dictionary:
+		ach_prog = parsed["ach_prog"]
+	if parsed.has("pending_ach") and parsed["pending_ach"] is Array:
+		pending_ach = parsed["pending_ach"]
+	if parsed.has("days") and parsed["days"] is Array:
+		days = parsed["days"]
+	if parsed.has("kcoin"):
+		kcoin = int(parsed["kcoin"])
+	if parsed.has("owned_singles") and parsed["owned_singles"] is Dictionary:
+		owned_singles = (parsed["owned_singles"] as Dictionary).duplicate(true)
+	if parsed.has("gacha_pity"):
+		gacha_pity = maxi(0, int(parsed["gacha_pity"]))
+	if parsed.has("fragments"):
+		fragments = maxi(0, int(parsed["fragments"]))
+	if parsed.has("collect") and parsed["collect"] is Dictionary:
+		collect = parsed["collect"]
+	if parsed.has("collect_track"):
+		collect_track = str(parsed["collect_track"])
+	if parsed.has("story") and parsed["story"] is Dictionary:
+		story = parsed["story"].duplicate(true)
+		if not (story.get("boss_intro_seen", null) is Dictionary):
+			story["boss_intro_seen"] = {}
+	if parsed.has("credits") and parsed["credits"] is Dictionary:
+		credits["seen"] = int((parsed["credits"] as Dictionary).get("seen", 0))
+
+func _reset_state() -> void:
+	settings = DEFAULT_SETTINGS.duplicate(true)
+	scores = {}
+	boot = {"seen": 0, "demo": 0}
+	dev = {"autoplay": 0, "boss_unlock": 0, "preview_tuning": {}}
+	ach = {}
+	ach_prog = {}
+	pending_ach = []
+	days = []
+	kcoin = 0
+	owned_singles = {}
+	gacha_pity = 0
+	fragments = 0
+	collect = {}
+	collect_track = "longyun"
+	story = {"boss_intro_seen": {}}
+	credits = {"seen": 0}
 
 ## 开机标记属于存档：旧版两处口径（settings 键 / 独立 boot_flag.json）在这里一次性收编
-func _migrate_boot_flags() -> void:
-	if FileAccess.file_exists(LEGACY_BOOT_FLAG):
-		var lf := FileAccess.open(LEGACY_BOOT_FLAG, FileAccess.READ)
-		if lf != null:
-			var parsed = JSON.parse_string(lf.get_as_text())
-			lf.close()
-			if parsed is Dictionary:
-				boot["seen"] = maxi(int(boot["seen"]), int((parsed as Dictionary).get("seen", 0)))
-				boot["demo"] = int((parsed as Dictionary).get("demo", 0))
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_BOOT_FLAG))
-		boot["seen"] = maxi(int(boot["seen"]), 1)
-		boot["demo"] = 1
-	save_game()
+## 返回是否发生了变化，由 load_save 统一决定要不要落盘，避免每次启动都白写一次。
+func _migrate_boot_flags() -> bool:
+	if not FileAccess.file_exists(LEGACY_BOOT_FLAG):
+		return false
+	var parsed = SaveIO.read_json(LEGACY_BOOT_FLAG)
+	if parsed is Dictionary:
+		boot["seen"] = maxi(int(boot["seen"]), int((parsed as Dictionary).get("seen", 0)))
+		boot["demo"] = int((parsed as Dictionary).get("demo", 0))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_BOOT_FLAG))
+	boot["seen"] = maxi(boot["seen"], 1)
+	boot["demo"] = 1
+	return true
 
-func save_game() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f == null:
+func _save_payload() -> Dictionary:
+	return {
+		"save_version": SaveIO.SAVE_VERSION,
+		"app_version": str(ProjectSettings.get_setting("application/config/version", "")),
+		"saved_at": int(Time.get_unix_time_from_system()),
+		"settings": settings,
+		"scores": scores,
+		"boot": boot,
+		"dev": dev,
+		"ach": ach,
+		"ach_prog": ach_prog,
+		"pending_ach": pending_ach,
+		"days": days,
+		"kcoin": kcoin,
+		"owned_singles": owned_singles,
+		"gacha_pity": gacha_pity,
+		"fragments": fragments,
+		"collect": collect,
+		"collect_track": collect_track,
+		"story": story,
+		"credits": credits,
+	}
+
+func save_game() -> bool:
+	if save_locked:
+		push_warning("存档已锁定，拒绝写入: " + save_notice)
+		return false
+	var ok := SaveIO.write_json_atomic(SAVE_PATH, _save_payload(), true)
+	if not ok:
+		save_notice = "存档写入失败，请检查磁盘空间或权限。"
 		push_warning("无法写入存档: " + SAVE_PATH)
-		return
-	f.store_string(JSON.stringify({"settings": settings, "scores": scores, "boot": boot, "dev": dev, "ach": ach, "ach_prog": ach_prog, "pending_ach": pending_ach, "days": days, "kcoin": kcoin, "owned_singles": owned_singles, "gacha_pity": gacha_pity, "fragments": fragments, "collect": collect, "collect_track": collect_track, "story": story, "credits": credits}, "\t"))
-	f.close()
+		return false
+	save_notice = ""
+	return true
+
+func _preserve_corrupt_save() -> void:
+	var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "-").replace(" ", "_")
+	var dest := "user://save.corrupt.%s.json" % stamp
+	if SaveIO.copy_file(SAVE_PATH, dest):
+		push_warning("已保留损坏存档: " + dest)
+
+## 导出当前存档、账号与头像；不包含曲包 / 音频。
+func export_save(path: String) -> Dictionary:
+	if save_locked:
+		return {"ok": false, "message": save_notice}
+	var p := path.strip_edges()
+	if p == "":
+		return {"ok": false, "message": "没有选择导出路径。"}
+	if not p.to_lower().ends_with(SaveIO.EXPORT_EXTENSION):
+		p += SaveIO.EXPORT_EXTENSION
+	var avatar_bytes := PackedByteArray()
+	var avatar_path := str(account.get("avatar", ""))
+	if avatar_path != "" and FileAccess.file_exists(avatar_path):
+		avatar_bytes = FileAccess.get_file_as_bytes(avatar_path)
+	var env := SaveIO.build_export(_save_payload(), account, avatar_bytes)
+	if not SaveIO.write_json_atomic(p, env, false):
+		return {"ok": false, "message": "写入导出文件失败。"}
+	return {"ok": true, "message": "存档已导出。", "path": p}
+
+## 导入 .karasave；先完整校验，再备份当前存档，最后替换。
+func import_save(path: String) -> Dictionary:
+	if save_locked:
+		return {"ok": false, "message": save_notice}
+	var parsed = SaveIO.read_json(path)
+	var checked := SaveIO.validate_export(parsed)
+	if not bool(checked.get("ok", false)):
+		return {"ok": false, "message": str(checked.get("error", "存档校验失败。"))}
+	var avatar_bytes: PackedByteArray = checked.get("avatar", PackedByteArray())
+	var avatar_img: Image = null
+	if avatar_bytes.size() > 0:
+		avatar_img = Image.new()
+		if avatar_img.load_png_from_buffer(avatar_bytes) != OK:
+			return {"ok": false, "message": "头像数据不是有效的 PNG。"}
+	var imported_save: Dictionary = checked.get("save", {})
+	var imported_account: Dictionary = checked.get("account", {})
+	SaveIO.copy_file(SAVE_PATH, SAVE_PRE_IMPORT_PATH)
+	SaveIO.copy_file(ACCOUNT_PATH, ACCOUNT_PRE_IMPORT_PATH)
+
+	var imported_id := str(imported_account.get("id", "")).strip_edges()
+	account["id"] = imported_id if imported_id != "" else account_id()
+	var imported_name := str(imported_account.get("name", "")).strip_edges().left(32)
+	account["name"] = imported_name if imported_name != "" else "旅人"
+	account["bio"] = str(imported_account.get("bio", "")).strip_edges().left(80)
+	account["avatar"] = ""
+	if avatar_img != null:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ACCOUNT_AVATAR_PATH.get_base_dir()))
+		if avatar_img.save_png(ProjectSettings.globalize_path(ACCOUNT_AVATAR_PATH)) != OK:
+			return {"ok": false, "message": "头像写入失败。"}
+		account["avatar"] = ACCOUNT_AVATAR_PATH
+	if not save_account():
+		return {"ok": false, "message": "账号写入失败。"}
+
+	_reset_state()
+	_apply_save(imported_save)
+	if not save_game():
+		return {"ok": false, "message": "存档写入失败，当前存档已备份为 save.pre_import.json。"}
+	apply_audio()
+	if is_instance_valid(Loc):
+		Loc.language = str(settings.get("language", "zh"))
+		Loc.clear_missing()
+	return {"ok": true, "message": "存档已导入。"}
+
 
 # ---------- 账号 ----------
 
@@ -244,13 +399,11 @@ func load_account() -> void:
 	account["bio"] = loaded_bio.left(80)
 	save_account()
 
-func save_account() -> void:
-	var f := FileAccess.open(ACCOUNT_PATH, FileAccess.WRITE)
-	if f == null:
+func save_account() -> bool:
+	var ok := SaveIO.write_json_atomic(ACCOUNT_PATH, account, true)
+	if not ok:
 		push_warning("无法写入账号: " + ACCOUNT_PATH)
-		return
-	f.store_string(JSON.stringify(account, "\t"))
-	f.close()
+	return ok
 
 func _make_account_id() -> String:
 	var seed_value: int = int(Time.get_unix_time_from_system() * 1000.0) ^ abs(hash(OS.get_unique_id()))
@@ -474,22 +627,7 @@ func set_preview_tuning(song_id: String, data: Dictionary) -> void:
 
 ## 清空存档：设置回默认、成绩清空、开机标记与调试位复位
 func clear_save() -> void:
-	settings = DEFAULT_SETTINGS.duplicate(true)
-	scores = {}
-	boot = {"seen": 0, "demo": 0}
-	dev = {"autoplay": 0, "boss_unlock": 0, "preview_tuning": {}}
-	ach = {}
-	ach_prog = {}
-	pending_ach = []
-	days = []
-	kcoin = 0
-	owned_singles = {}
-	gacha_pity = 0
-	fragments = 0
-	collect = {}
-	collect_track = "longyun"
-	story = {"boss_intro_seen": {}}
-	credits = {"seen": 0}
+	_reset_state()
 	save_game()
 	apply_audio()
 
@@ -538,6 +676,9 @@ func export_error_log() -> String:
 	L.append("窗口尺寸  %d x %d" % [int(DisplayServer.window_get_size().x), int(DisplayServer.window_get_size().y)])
 	L.append("语言 / 区域  " + OS.get_locale())
 	L.append("存档文件  " + ProjectSettings.globalize_path(SAVE_PATH))
+	var save_meta = SaveIO.read_json(SAVE_PATH)
+	var save_ver := int(save_meta.get("save_version", 1)) if save_meta is Dictionary else -1
+	L.append("存档版式  v%d  ·  自动备份 %s" % [save_ver, "有" if FileAccess.file_exists(SAVE_BAK_PATH) else "无"])
 	var sf := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if sf != null:
 		L.append("存档大小  %d 字节" % sf.get_length())

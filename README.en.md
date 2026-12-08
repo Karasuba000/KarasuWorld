@@ -215,7 +215,7 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 - The editor supports box-select / copy-paste / delete, but batch move and multi-select dragging are not implemented
 - Kcoin is currently spent only on gacha; no other sink yet
 - One save file at `user://save.json`; multiple slots are not supported
-- Saves: schema versioning and migration, pre-write backups, and save export/import (planned)
+- Saves: schema versioning and migration, pre-write backups, and `.karasave` export/import are implemented in 0.9.1-dev; pending release validation
 - Some legacy screens still use Chinese source strings as keys; English display is unaffected, but not all keys have migrated to dotted keys
 
 ## Release history
