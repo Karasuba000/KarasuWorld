@@ -10,7 +10,7 @@
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
-![Version](https://img.shields.io/badge/Version-0.9.2--dev-FFB000)
+![Version](https://img.shields.io/badge/Version-0.9.2--beta-FFB000)
 
 **赞助渠道：** [爱发电 Afdian](https://afdian.com/a/kskblzdjd114)
 
@@ -20,12 +20,12 @@
 
 ## 下载与安装
 
-当前公开版本仍是 **v0.9.1 测试版**；0.9.2 的 Boss 机制正在源码分支开发，出包后会替换下方下载链接。普通玩家不需要克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.1-beta) 下载。
+当前公开版本是 **v0.9.2 测试版**；0.9.2 已补上第 2/3 章终局 Boss 机制、变 BPM 与一条不公开解法的隐藏彩蛋。普通玩家不需要克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.2-beta) 下载。
 
 | 平台 | 文件 | 大小 | 安装 |
 |---|---|---|---|
-| Windows 64 位 | `KarasuWorld-v0.9.1-beta-win64.zip` | 约 118MB | 解压后双击 `乌羽世界.exe` |
-| Android 64 位 | `KarasuWorld-v0.9.1-beta-android.apk` | 约 106MB | 直接安装，要求 arm64-v8a |
+| Windows 64 位 | `KarasuWorld-v0.9.2-beta-win64.zip` | 约 60MB | 解压后双击 `乌羽世界.exe` |
+| Android 64 位 | `KarasuWorld-v0.9.2-beta-android.apk` | 约 48MB | 直接安装，要求 arm64-v8a |
 
 Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档。0.9.1 起可在设置页导出 `.karasave` 做手动备份；Android 存档在应用私有目录，覆盖安装保留，卸载清空。
 
@@ -52,7 +52,7 @@ Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档
 - **校准**：连续节拍先听 4 拍，再跟拍敲 10 次取判定中位数；画面偏移手动滑杆；换设备自动套档案。
 - **抽卡与收集**：单抽/十连、金色单曲、紫色收集品、蓝色残页、50 抽保底、残页兑换。
 - **章节地图**：等边三角形密铺，拖拽平移、滚轮/双指缩放，章节与单曲精选集在同一张地图上展开。
-- **隐藏 Boss**：不再藏在收集品连点里；通关六首魔王后，用 `thestar` 打开凯尔特三角，长按中心进入六魔王串烧「白穗 · 六魔王终局」。
+- **隐藏 Boss**：不再藏在收集品连点里；六首魔王全通后，会有一条需要自己解开的终极路线「白穗 · 六魔王终局」。
 
 ## 操作
 
@@ -62,7 +62,6 @@ Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档
 | 暂停 | `ESC` / 左上角暂停键 |
 | 设置 | 章节地图底部「设置」 |
 | 谱面编辑器 | 章节地图底部「谱面编辑器」 |
-| 隐藏入口 | 章节页键入 `thestar`；或本机诊断面板底部输入 `thestar` |
 | 编辑器撤销 / 重做 | `Ctrl+Z` / `Ctrl+Y`、`Ctrl+Shift+Z` |
 | 编辑器框选 / 复制 / 粘贴 / 删除 | `Shift+左键` / `Ctrl+C` / `Ctrl+V` / `Delete` |
 
@@ -248,15 +247,15 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 
 > 日期按版本包生成时间。旧版本只保留记录，不提供安装包下载；没有保留原包的版本会在条目里注明。
 
-### 0.9.2 · 开发中
+### 0.9.2 · 2026-12-08
 
 - **第 2 章终局 Boss「温室」**：`Buried in the Greenhouse Forest` 中会有一条轨道被黑底红框乱码方块覆盖；覆盖层按关卡透视压成扁平四边形，并跟随轨道宽度收缩，不再使用屏幕坐标轴对齐的方块。
 - **封锁轨自动演奏**：被覆盖的轨道不接受玩家输入，由系统按谱面时刻接管，避免玩家因为看不见音符被剧情杀；覆盖结束后恢复正常判定。
 - **第 3 章终局 Boss「最终绽放」**：加入分段增强的 CRT 信号干扰，画面出现行撕裂、RGB 色差、扫描线、滚动亮带与噪点；每次恶化固定增加 12%。
 - **双侧双押清除**：屏幕左右两侧非轨道区域各按一次（触屏双押），或桌面端按 `Space`，可将失真回退 50%；失真达到 100% 时链路强制切断，进入 `SIGNAL LOST` 终止页。
-- **版本号**：源码 `config/version` 与导出配置升到 `0.9.2`，Android `versionCode 24`；Windows / Android 安装包尚未重新生成。
-- **隐藏彩蛋 THE STAR**：开发者面板底部新增 `thestar` 口令框；桌面端也可在章节选择页直接键入 `thestar` 进入凯尔特三角页。
-- **凯尔特三角 / 六魔王**：三角上六个节点分别对应 `black_wings`、`snow_lament`、`greenhouse`、`embrace_shadow`、`paradise_vanity`、`the_blooming`；六首魔王全部通关后三角解锁，长按 1.5 秒进入终极关。
+- **版本号**：源码 `config/version` 与导出配置升到 `0.9.2`，Android `versionCode 24`；Windows ZIP 约 60MB，Android APK 约 48MB。
+- **隐藏彩蛋**：新增一条不公开口令的隐藏路线；游戏内不显示任何解法提示。
+- **凯尔特三角 / 六魔王**：凯尔特三角上的六个节点记录六首魔王的状态；全部完成后才会开启终极关，具体条件不公开。
 - **白穗终极串烧**：新增 `songs/_boss_star`，把六首魔王的段落串成约 96 秒的隐藏曲；谱面包含 5 次 BPM 变化（128 → 112 → 120 → 160 → 100 → 150），并同时启用第 2 章轨道封锁与第 3 章 CRT 干扰。旧的残页五次点击入口已移除。
 
 ### 0.9.1 · 2026-12-08

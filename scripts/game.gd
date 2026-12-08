@@ -57,6 +57,8 @@ const STAR_BOSSES := [
 	{"id": "paradise_vanity", "name": "Paradise of Vanity", "short": "虚荣", "chapter": "III"},
 	{"id": "the_blooming", "name": "The Blooming", "short": "绽放", "chapter": "III"},
 ]
+## 主界面给 T，六个魔王依次给 H E S T A R；连起来是 THE STAR。
+const STAR_CODE := "THESTAR"
 
 ## 键位：0..3 轨道 ← 主键 / 方向键
 const LANE_KEYS := {
@@ -1269,6 +1271,12 @@ func star_boss_cleared(boss_id: String) -> bool:
 	if s.is_empty():
 		return false
 	return boss_any_cleared(s)
+
+func star_boss_letter(boss_id: String) -> String:
+	for i in STAR_BOSSES.size():
+		if str(STAR_BOSSES[i].get("id", "")) == boss_id:
+			return STAR_CODE.substr(i + 1, 1)
+	return ""
 
 func star_cleared_count() -> int:
 	var n := 0

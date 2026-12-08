@@ -305,6 +305,7 @@ var boss_miss_label: Label
 ## 0.9.2：第 2/3 章终局 Boss 机制
 var boss_veil: BossVeil
 var boss_jam: BossJam
+var morse_sigil
 var boss_gimmick_label: Label
 var veil_lane := -1
 var veil_alpha := 0.0
@@ -522,6 +523,7 @@ func _ready() -> void:
 	_build_hud()
 	_build_screen_fx()
 	_build_boss_gimmicks()
+	_build_morse_sigil()
 	_setup_sfx()
 	get_viewport().size_changed.connect(func() -> void:
 		if stage != null:
@@ -860,6 +862,21 @@ func _set_gimmick_label(text: String) -> void:
 		return
 	boss_gimmick_label.text = text
 	boss_gimmick_label.visible = not text.is_empty()
+
+func _build_morse_sigil() -> void:
+	var code := Game.star_boss_letter(str(song.get("id", "")))
+	if code.is_empty():
+		return
+	morse_sigil = preload("res://scripts/morse_sigil.gd").new()
+	morse_sigil.configure(code, base_bpm, 180.0)
+	morse_sigil.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	morse_sigil.offset_left = -154
+	morse_sigil.offset_right = -28
+	morse_sigil.offset_top = -148
+	morse_sigil.offset_bottom = -104
+	morse_sigil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	morse_sigil.z_index = 58
+	add_child(morse_sigil)
 
 func _is_veil_lane(lane: int) -> bool:
 	return veil_lane >= 0 and lane == veil_lane and veil_alpha > 0.05
@@ -1540,6 +1557,9 @@ func _process(delta: float) -> void:
 	if state == "playing":
 		now = _song_time()
 		_update_bpm()
+		if morse_sigil != null:
+			morse_sigil.set_paused(paused or state != "playing")
+			morse_sigil.tick(delta)
 		if splice:
 			_tick_splice()
 			_apply_splice_gain()

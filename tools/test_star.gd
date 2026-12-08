@@ -24,6 +24,24 @@ func _run() -> void:
 	else:
 		print("PASS six bosses unlock triangle")
 
+	var expect_letters := ["H", "E", "S", "T", "A", "R"]
+	for i in game.star_bosses().size():
+		var got: String = game.star_boss_letter(str(game.star_bosses()[i]["id"]))
+		if got != expect_letters[i]:
+			print("FAIL morse letter ", i, " got ", got)
+			ok = false
+	if ok:
+		print("PASS six boss morse letters H E S T A R")
+	var sig = load("res://scripts/morse_sigil.gd").new()
+	sig.configure("H", 120.0, 0.0)
+	sig.tick(0.1)
+	if not bool(sig.current_on()):
+		print("FAIL morse H first dot")
+		ok = false
+	else:
+		print("PASS morse H first dot at 120 bpm")
+	sig.free()
+
 	var hidden = game.load_dir_song("res://songs/_boss_star")
 	if hidden.is_empty():
 		print("FAIL hidden song missing")

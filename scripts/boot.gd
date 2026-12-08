@@ -70,6 +70,7 @@ var dev_status: Label
 var dev_secret_input: LineEdit
 var dev_clear_until := 0
 var secret_word_buf := ""
+var home_morse
 var idle_t := 0.0
 var intro_skipped := false
 var zoom_lbl: Label
@@ -132,6 +133,17 @@ func _ready() -> void:
 		secret_zone.move_to_front()
 
 	_build_bottom()
+	home_morse = preload("res://scripts/morse_sigil.gd").new()
+	home_morse.configure("T", 120.0, 180.0)
+	home_morse.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	home_morse.offset_left = -148
+	home_morse.offset_right = -36
+	home_morse.offset_top = 58
+	home_morse.offset_bottom = 100
+	home_morse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	home_morse.z_index = 80
+	home_morse.visible = false
+	add_child(home_morse)
 	term_font = SystemFont.new()
 	term_font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "Courier New", "DejaVu Sans Mono"])
 	_build_overlay()
@@ -186,6 +198,10 @@ func _process(delta: float) -> void:
 		secret_hold = 0.0
 
 	pulse += delta
+	if home_morse != null:
+		home_morse.visible = not intro_active and dev_panel == null
+		home_morse.set_paused(intro_active or dev_panel != null)
+		home_morse.tick(delta)
 	repaint_acc += delta
 	if repaint_acc >= 0.033 and tri_layer != null:
 		repaint_acc = 0.0
@@ -775,7 +791,7 @@ func _open_dev_panel() -> void:
 	secret_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dev_secret_input = LineEdit.new()
 	dev_secret_input.custom_minimum_size = Vector2(224, 40)
-	dev_secret_input.placeholder_text = "隐藏口令 · 输入 thestar"
+	dev_secret_input.placeholder_text = ""
 	dev_secret_input.max_length = 32
 	dev_secret_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dev_secret_input.add_theme_color_override("font_color", UIKit.TEXT)
@@ -783,7 +799,7 @@ func _open_dev_panel() -> void:
 	dev_secret_input.add_theme_color_override("caret_color", UIKit.GOLD)
 	dev_secret_input.text_submitted.connect(func(_t: String) -> void: _on_dev_secret_submit())
 	secret_row.add_child(dev_secret_input)
-	var b_secret := UIKit.button(secret_row, "进入", Vector2(68, 40), 13)
+	var b_secret := UIKit.button(secret_row, "确认", Vector2(68, 40), 13)
 	b_secret.pressed.connect(_on_dev_secret_submit)
 	var b_close := UIKit.button(box, "关闭", Vector2(300, 36), 13)
 	b_close.pressed.connect(_close_dev_panel)
