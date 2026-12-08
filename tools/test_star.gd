@@ -33,6 +33,17 @@ func _run() -> void:
 	if ok:
 		print("PASS six boss morse letters H E S T A R")
 	var sig = load("res://scripts/morse_sigil.gd").new()
+	var morse_table := {
+		"T": [2], "H": [1, 1, 1, 1], "E": [1],
+		"S": [1, 1, 1], "A": [1, 2], "R": [1, 2, 1],
+	}
+	for letter in morse_table:
+		var got_morse: Array = sig.call("_morse", letter)
+		if got_morse != morse_table[letter]:
+			print("FAIL morse table ", letter, " got ", got_morse)
+			ok = false
+	if ok:
+		print("PASS morse table T H E S T A R")
 	sig.configure("H", 120.0, 0.0)
 	sig.tick(0.1)
 	if not bool(sig.current_on()):
@@ -40,6 +51,14 @@ func _run() -> void:
 		ok = false
 	else:
 		print("PASS morse H first dot at 120 bpm")
+	var h_units: Array = []
+	for item in sig.get("_seq"):
+		h_units.append(int(item["units"]))
+	if h_units != [1, 1, 1, 1, 1, 1, 1, 3]:
+		print("FAIL morse H timing units ", h_units)
+		ok = false
+	else:
+		print("PASS morse H timing dot/gap/letter-gap")
 	sig.free()
 
 	var hidden = game.load_dir_song("res://songs/_boss_star")

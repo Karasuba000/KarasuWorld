@@ -7,7 +7,7 @@ const GOLD := Color("#E8B34A")
 const DOT := 1.0
 const DASH := 3.0
 const GAP := 1.0
-const LETTER_GAP := 7.0
+const LETTER_GAP := 3.0
 
 var letter := "T"
 var bpm := 120.0
