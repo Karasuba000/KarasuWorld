@@ -331,6 +331,7 @@ var jam_hit_count := 0
 const FINALE_TAIL := 14.0
 const FINALE_SEAL_AT := 0.50
 var finale_mode := false
+var finale_start := 0.0
 var finale_song_len := 0.0
 var finale_end := 0.0
 var finale_dialog_shown := false
@@ -523,10 +524,12 @@ func _ready() -> void:
 	speed = clampf(float(Game.settings.get("speed", 1.0)), 0.5, 3.0)
 	slant = bool(Game.settings.get("slant", true))
 	duration = float(song.get("duration", 0.0))
-	finale_mode = str(song.get("id", "")) == "the_blooming" and bool(song.get("chapter_final", false))
+	# 终局机制只挂在显式标记 finale 的曲目上；原谱 the_blooming 保持原样。
+	finale_mode = bool(song.get("finale", false))
 	if finale_mode:
-		finale_song_len = duration
-		# 原曲之后多留一段失真尾奏，给 Boss 台词和假报错收尾。
+		finale_start = clampf(float(song.get("finale_start", 0.0)), 0.0, duration)
+		finale_song_len = maxf(duration - finale_start, 0.01)
+		# 尾奏接在整段串烧之后，给 Boss 台词和假报错收尾。
 		duration += FINALE_TAIL
 	approach = maxf(float(song.get("approach", 1.2)), 0.3)
 	base_bpm = maxf(float(song.get("bpm", 120.0)), 20.0)
@@ -550,7 +553,7 @@ func _ready() -> void:
 	# 否则谱面从 0 秒开始，一开局最前面的音符已经在半路上，看着像"从中间冒出来"
 	chart_lead = CHART_LEAD
 	if finale_mode:
-		finale_end = chart_lead + finale_song_len + FINALE_TAIL
+		finale_end = chart_lead + finale_start + finale_song_len + FINALE_TAIL
 	if splice:
 		b_start = chart_lead + a_len + noise_len
 	_shift_chart(chart_lead)
@@ -871,6 +874,22 @@ void fragment() {
 func _build_boss_gimmicks() -> void:
 	if finale_mode:
 		_build_finale()
+		# 串烧前半段还有普通魔王封锁轨；终局四轨只在 finale_start 后接管。
+		if finale_start > 0.01 and veil_lane >= 0:
+			boss_veil = BossVeil.new()
+			boss_veil.configure(veil_lane, 0.0, slant, abs(hash(str(song.get("id", "boss_star")))) + 17)
+			boss_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			stage.add_child(boss_veil)
+			boss_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			boss_gimmick_label = UIKit.label(self, "", 13, JAM_RED, HORIZONTAL_ALIGNMENT_CENTER)
+			boss_gimmick_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			boss_gimmick_label.offset_left = 20
+			boss_gimmick_label.offset_right = -20
+			boss_gimmick_label.offset_top = -92
+			boss_gimmick_label.offset_bottom = -58
+			boss_gimmick_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			boss_gimmick_label.z_index = 60
+			boss_gimmick_label.visible = false
 		return
 	if veil_lane >= 0:
 		boss_veil = BossVeil.new()
@@ -905,11 +924,14 @@ func _build_finale() -> void:
 		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		finale_veils.append(veil)
 		finale_veil_alpha[lane] = 0.0
-	# D / K 从第一帧就封死，F / J 留到后半段。
-	finale_veil_alpha[0] = 1.0
-	finale_veil_alpha[3] = 1.0
-	finale_veils[0].set_cover(0, 1.0)
-	finale_veils[3].set_cover(3, 1.0)
+	# D / K 从终局段落第一帧封死；若前面还有普通串烧段，先保持透明。
+	finale_veil_alpha[0] = 0.0
+	finale_veil_alpha[3] = 0.0
+	if finale_start <= 0.01:
+		finale_veil_alpha[0] = 1.0
+		finale_veil_alpha[3] = 1.0
+	finale_veils[0].set_cover(0, float(finale_veil_alpha[0]))
+	finale_veils[3].set_cover(3, float(finale_veil_alpha[3]))
 
 	boss_jam = BossJam.new()
 	boss_jam.z_index = 20
@@ -1064,12 +1086,21 @@ func _set_gimmick_label(text: String) -> void:
 
 func _is_veil_lane(lane: int) -> bool:
 	if finale_mode:
+		if now < chart_lead + finale_start:
+			return veil_lane >= 0 and lane == veil_lane and veil_alpha > 0.05
 		return lane >= 0 and lane < 4 and float(finale_veil_alpha[lane]) > 0.05
 	return veil_lane >= 0 and lane == veil_lane and veil_alpha > 0.05
 
 func _update_boss_gimmicks(delta: float) -> void:
 	if finale_mode:
-		_update_finale(delta)
+		# 串烧前五段仍走普通魔王机制；到 finale_start 才切进终局。
+		if now < chart_lead + finale_start:
+			if boss_veil != null:
+				_update_boss_veil(delta)
+			if jam_mode:
+				_update_boss_jam(delta)
+		else:
+			_update_finale(delta)
 		return
 	if boss_veil != null:
 		_update_boss_veil(delta)
@@ -1077,7 +1108,10 @@ func _update_boss_gimmicks(delta: float) -> void:
 		_update_boss_jam(delta)
 
 func _update_finale(delta: float) -> void:
-	var progress := clampf((now - chart_lead) / maxf(finale_song_len, 0.01), 0.0, 1.0)
+	# 串烧前五段的普通封锁轨在这里彻底交给四轨终局。
+	if boss_veil != null and veil_lane >= 0:
+		boss_veil.set_cover(veil_lane, 0.0)
+	var progress := clampf((now - chart_lead - finale_start) / maxf(finale_song_len, 0.01), 0.0, 1.0)
 	var sealed := progress >= FINALE_SEAL_AT
 	var covers := [true, sealed, sealed, true]
 	for lane in 4:
@@ -1110,7 +1144,7 @@ func _update_finale(delta: float) -> void:
 
 
 func _finale_stage_for(progress: float) -> int:
-	if now >= chart_lead + finale_song_len + 0.6:
+	if now >= chart_lead + finale_start + finale_song_len + 0.6:
 		return 7
 	if progress >= 0.93:
 		return 6
@@ -1275,7 +1309,7 @@ func _jam_fail() -> void:
 	back.pressed.connect(func() -> void: get_tree().reload_current_scene())
 
 func _jam_purge() -> void:
-	if finale_mode:
+	if finale_mode and now >= chart_lead + finale_start:
 		return
 	if not jam_active or jam_value <= 0.001:
 		return
@@ -2239,9 +2273,13 @@ func _tick_autoplay() -> void:
 	# 第 2 章封锁轨 / 第三章终局封锁轨：无论是否开了全自动，都由系统代打。
 	if not autoplay:
 		if finale_mode:
-			for lane in 4:
-				if _is_veil_lane(lane):
-					_tick_autoplay_lane(lane)
+			if now < chart_lead + finale_start:
+				if _is_veil_lane(veil_lane):
+					_tick_autoplay_lane(veil_lane)
+			else:
+				for lane in 4:
+					if _is_veil_lane(lane):
+						_tick_autoplay_lane(lane)
 		elif _is_veil_lane(veil_lane):
 			_tick_autoplay_lane(veil_lane)
 	if not autoplay:

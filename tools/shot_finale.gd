@@ -5,11 +5,23 @@ extends SceneTree
 func _initialize() -> void:
 	call_deferred("_run")
 
+func _clear_dialog(p: Control) -> void:
+	var ov = p.get("finale_overlay")
+	if ov == null:
+		return
+	var d = ov.get("_dialog")
+	if d != null:
+		d.queue_free()
+		ov.set("_dialog", null)
+	var q = ov.get("_dialog_queue")
+	if q != null:
+		q.clear()
+
 func _run() -> void:
 	var game = root.get_node("Game")
-	var song: Dictionary = game.find_song("the_blooming")
+	var song: Dictionary = game.load_dir_song("res://songs/_boss_star")
 	var old_play: Dictionary = game.last_play
-	game.last_play = {"song": song, "diff": "ex"}
+	game.last_play = {"song": song, "diff": "in"}
 	var p: Control = load("res://scenes/play.tscn").instantiate()
 	root.add_child(p)
 	for i in 6:
@@ -18,7 +30,7 @@ func _run() -> void:
 	if p.get("intro_layer") != null:
 		p.get("intro_layer").visible = false
 	p.set("state", "playing")
-	p.set("now", float(p.get("chart_lead")) + 12.0)
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_start")) + 2.0)
 	p.call("_update_boss_gimmicks", 0.5)
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -26,7 +38,8 @@ func _run() -> void:
 	shot.save_png("res://tools/shot_finale_dk.png")
 	print("SHOT_DK ", shot.get_size())
 
-	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_song_len")) * 0.53)
+	_clear_dialog(p)
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_start")) + float(p.get("finale_song_len")) * 0.53)
 	p.call("_update_boss_gimmicks", 0.5)
 	for i in 40:
 		await process_frame
@@ -44,7 +57,7 @@ func _run() -> void:
 		if old_dialog != null:
 			old_dialog.queue_free()
 			ov.set("_dialog", null)
-	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_song_len")) + 1.0)
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_start")) + float(p.get("finale_song_len")) + 1.0)
 	p.call("_update_boss_gimmicks", 0.5)
 	for i in 12:
 		await process_frame

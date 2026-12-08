@@ -8,27 +8,27 @@ func _initialize() -> void:
 func _run() -> void:
 	var ok := true
 	var game = root.get_node("Game")
-	var song: Dictionary = game.find_song("the_blooming")
+	var song: Dictionary = game.load_dir_song("res://songs/_boss_star")
 	if song.is_empty():
-		print("FAIL the_blooming missing")
+		print("FAIL boss_star missing")
 		quit(1)
 		return
 	var old_play: Dictionary = game.last_play
-	game.last_play = {"song": song, "diff": "ex", "from_editor": false, "practice": false}
+	game.last_play = {"song": song, "diff": "in", "from_editor": false, "practice": false}
 	var p: Control = load("res://scenes/play.tscn").instantiate()
 	root.add_child(p)
 	for i in 5:
 		await process_frame
 	p.set_process(false)
 	p.set("state", "playing")
-	p.set("now", float(p.get("chart_lead")))
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_start")) + 1.0)
 	p.call("_update_boss_gimmicks", 0.4)
 	print("finale_mode=", p.get("finale_mode"), " song_len=", p.get("finale_song_len"), " duration=", p.get("duration"), " end=", p.get("finale_end"))
-	if not bool(p.get("finale_mode")) or absf(float(p.get("duration")) - 135.2) > 0.1:
+	if not bool(p.get("finale_mode")) or absf(float(p.get("duration")) - 215.2) > 0.1:
 		print("FAIL finale duration")
 		ok = false
 	else:
-		print("PASS finale duration 135.2 (3 lead + 118.2 + 14 tail)")
+		print("PASS finale duration 215.2 (3 lead + 80 medley + 118.2 final + 14 tail)")
 	if p.get("finale_veils").size() != 4 or p.get("finale_tail") == null:
 		print("FAIL finale nodes")
 		ok = false
@@ -41,7 +41,7 @@ func _run() -> void:
 	else:
 		print("PASS first half D/K covered, F/J open")
 
-	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_song_len")) * 0.51)
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_start")) + float(p.get("finale_song_len")) * 0.51)
 	p.call("_update_boss_gimmicks", 0.4)
 	var all_covered := true
 	for lane in 4:
