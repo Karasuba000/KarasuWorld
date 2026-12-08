@@ -226,6 +226,10 @@ func _run() -> void:
 		play2.queue_free()
 
 	# ---------- 7b. 偏移单位 & 多押识别（回归：校准后全曲瞬间判完） ----------
+	# 真实存档里可能已有当前设备的校准档案；测试要验证“设置值 → play 内部单位”，
+	# 先临时清空档案，避免 apply_device_profile() 把 -120 覆盖回 0。
+	var saved_profiles = Game.settings.get("offset_profiles", {})
+	Game.settings["offset_profiles"] = {}
 	Game.settings["offset"] = -120.0
 	if not zsong.is_empty():
 		Game.last_play = {"song": zsong, "diff": "hd"}
@@ -239,6 +243,7 @@ func _run() -> void:
 		_check("多押识别（HD 含和弦）", (poff.get("chords") as Dictionary).size() > 0)
 		poff.queue_free()
 	Game.settings["offset"] = 0.0
+	Game.settings["offset_profiles"] = saved_profiles
 
 	# ---------- 7c. 长条（黄键）判定 ----------
 	var hs := Karazip.to_song_dict("res://songs/heishan.karazip")

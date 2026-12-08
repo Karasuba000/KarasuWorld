@@ -1471,6 +1471,13 @@ func _toggle_pause() -> void:
 	else:
 		_pause()
 
+## 切后台 / 失焦时自动暂停：手机端最容易被来电、通知或切应用打断。
+## 只在 intro / playing 生效，已经暂停或结算后不再重复处理。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if not paused and state in ["intro", "playing"]:
+			_pause()
+
 ## 进场和游玩中都能暂停（触屏上误触也能停）；暂停时清掉触控状态，
 ## 免得恢复后某条轨道一直停在"按住"
 func _pause() -> void:

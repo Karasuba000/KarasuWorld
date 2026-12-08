@@ -49,7 +49,7 @@ The goal is not a framework demo. It is a complete production loop in one reposi
 - **Judgement v3**: Perfect / Good windows, early/late stats, hold head timing, yellow-note hold checks, and misses that do not eat upcoming notes.
 - **Results**: P/G/M counts, accuracy, max combo, timing timeline and offset distribution.
 - **Practice**: 0.5x / 0.75x / 1.0x without score submission.
-- **Calibration**: ten metronome ticks for timing; a separate slider for visual offset; per-device profiles.
+- **Calibration**: a continuous metronome; listen to 4 beats, then tap 10 times for the median timing offset; a separate slider for visual offset; per-device profiles.
 - **Gacha & collection**: single/ten pull, gold singles, purple collectibles, blue fragments, 50-pull pity and fragment exchange.
 - **Chapter map**: triangular tessellation with pan, wheel and pinch zoom; chapters and singles share one map.
 - **Hidden boss**: a stage outside the normal song list, reached through the collectible archives, with inverted rules.
@@ -98,7 +98,7 @@ Generate the cache with `python tools/gen_waveforms.py`; files land in `assets/w
 
 Calibration keeps two values apart:
 
-- **Timing offset**: ten metronome ticks, median of your taps, applied to audio and judgement.
+- **Timing offset**: a continuous metronome; listen to 4 beats, tap 10 times, and take the median. Missing a beat does not end the test.
 - **Visual offset**: a ±200ms slider that moves note rendering and trails only, never judgement.
 - Profiles are keyed by `OS.get_name() + "|" + AudioServer.get_output_device()`; switching headsets or machines applies the matching profile.
 
@@ -211,7 +211,6 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 
 ## Known gaps / roadmap
 
-- The game does not auto-pause when sent to the background (use `ESC`)
 - The editor supports box-select / copy-paste / delete, but batch move and multi-select dragging are not implemented
 - Kcoin is currently spent only on gacha; no other sink yet
 - One save file at `user://save.json`; multiple slots are not supported
