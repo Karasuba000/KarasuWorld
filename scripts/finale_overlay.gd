@@ -25,8 +25,8 @@ func show_dialogue(lines: Array, hold := 8.0) -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.10
 	panel.anchor_right = 0.90
-	panel.anchor_top = 0.67
-	panel.anchor_bottom = 0.90
+	panel.anchor_top = 0.62
+	panel.anchor_bottom = 0.91
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", _box(Color(0.01, 0.012, 0.016, 0.88), Color("#FF3040"), 1))
 	_dialog.add_child(panel)
@@ -37,6 +37,7 @@ func show_dialogue(lines: Array, hold := 8.0) -> void:
 	margin.add_theme_constant_override("margin_bottom", 16)
 	panel.add_child(margin)
 	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 5)
 	margin.add_child(box)
 	for i in lines.size():

@@ -35,6 +35,17 @@ func _run() -> void:
 	shot.save_png("res://tools/shot_finale_seal.png")
 	print("SHOT_SEAL ", shot.get_size())
 
+	# 等半程台词自然淡出，再截尾奏前的最后一句。
+	await create_timer(11.2).timeout
+	p.set("now", float(p.get("chart_lead")) + float(p.get("finale_song_len")) * 0.975)
+	p.call("_update_boss_gimmicks", 0.5)
+	for i in 12:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	shot = root.get_texture().get_image()
+	shot.save_png("res://tools/shot_finale_end.png")
+	print("SHOT_END ", shot.get_size())
+
 	# 假报错现在直接调用系统原生弹窗，不在游戏视口里，无法用 get_texture() 截取。
 	print("SKIP_ERROR_NATIVE_DIALOG")
 

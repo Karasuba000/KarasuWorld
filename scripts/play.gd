@@ -334,6 +334,7 @@ var finale_mode := false
 var finale_song_len := 0.0
 var finale_end := 0.0
 var finale_dialog_shown := false
+var finale_end_dialog_shown := false
 var finale_crash_shown := false
 var finale_veils: Array[BossVeil] = []
 var finale_veil_alpha := [0.0, 0.0, 0.0, 0.0]
@@ -1099,12 +1100,25 @@ func _update_finale(delta: float) -> void:
 			finale_overlay.show_dialogue([
 				"你已经越界了，观察者。",
 				"这里不是你应该凝视的地方。",
-			], 8.0)
+				"你以为每一次落下，都是你按的。",
+				"可那只是我数穗时，指尖的影子。",
+				"现在抬头。屏幕外面，也有谁在看着你。",
+			], 10.0)
 	elif not sealed:
 		_set_gimmick_label("轨道封锁 / AUTO")
 
 	if sealed and boss_gimmick_label != null and not finale_dialog_shown:
 		_set_gimmick_label("全轨封锁 / AUTO")
+
+	# 尾奏前的最后一句话：把“观察者”从看的人变成被看的人。
+	if progress >= 0.97 and not finale_end_dialog_shown:
+		finale_end_dialog_shown = true
+		if finale_overlay != null:
+			finale_overlay.show_dialogue([
+				"十一穗。",
+				"数完了。",
+				"现在，轮到你来被看见了。",
+			], 6.0)
 
 
 func _update_boss_veil(delta: float) -> void:
