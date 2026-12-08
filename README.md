@@ -10,7 +10,7 @@
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
-![Version](https://img.shields.io/badge/Version-0.9.0-FFB000)
+![Version](https://img.shields.io/badge/Version-0.9.1-FFB000)
 
 **赞助渠道：** [爱发电 Afdian](https://afdian.com/a/kskblzdjd114)
 
@@ -20,14 +20,14 @@
 
 ## 下载与安装
 
-当前版本：**v0.9.0 测试版**。普通玩家不需要克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.0-beta) 下载。
+当前版本：**v0.9.1 测试版**。普通玩家不需要克隆源码，直接去 [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.1-beta) 下载。
 
 | 平台 | 文件 | 大小 | 安装 |
 |---|---|---|---|
-| Windows 64 位 | `KarasuWorld-v0.9.0-beta-win64.zip` | 约 118MB | 解压后双击 `乌羽世界.exe` |
-| Android 64 位 | `KarasuWorld-v0.9.0-beta-android.apk` | 约 106MB | 直接安装，要求 arm64-v8a |
+| Windows 64 位 | `KarasuWorld-v0.9.1-beta-win64.zip` | 约 118MB | 解压后双击 `乌羽世界.exe` |
+| Android 64 位 | `KarasuWorld-v0.9.1-beta-android.apk` | 约 106MB | 直接安装，要求 arm64-v8a |
 
-Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档。Android 存档在应用私有目录，覆盖安装保留，卸载清空。
+Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档。0.9.1 起可在设置页导出 `.karasave` 做手动备份；Android 存档在应用私有目录，覆盖安装保留，卸载清空。
 
 ## 这是什么
 
@@ -104,6 +104,18 @@ Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档
 
 练习模式从暂停页进入，支持 0.5x / 0.75x / 1.0x。变速会同步改变音高与谱面速度；练习和试玩都不写成绩、不触发成就。
 
+## 存档与迁移
+
+0.9.1 把存档从“直接覆盖一个 JSON”改成可恢复的写入流程：
+
+- `user://save.json` 使用版式 v2；旧 v1 存档启动时自动迁移，迁移前保留 `user://save.pre_v2.json`。
+- 写入先落到 `save.json.tmp`，读回校验后再替换主文件；只有旧主文件能被解析成 Dictionary 时才轮换为 `save.json.bak`。
+- 主存档损坏时自动回退 `.bak`；损坏文件另存为 `save.corrupt.<时间戳>.json`，不会直接丢掉。
+- 读到高于当前版本的存档会锁定写入，避免新版本存档被旧版本覆盖。
+- 设置页新增「存档 / SAVE DATA」：导出 `.karasave`，或导入后覆盖当前存档。导出含存档、账号、设置和头像，不含曲包与音频。
+- 导入会先校验格式、容器版本、SHA-256、存档版本和头像 PNG，再备份当前 `save.json` / `account.json` 到 `save.pre_import.json` / `account.pre_import.json`；校验失败不会覆盖。
+- 账号仍单独存 `user://account.json`；多存档槽尚未实现。
+
 ## 本地化
 
 界面文案放在 `assets/i18n/ui.json`，由 `Loc` autoload 在运行时读取。
@@ -113,7 +125,7 @@ Windows 存档在系统用户目录，升级只替换 `exe` / `pck` 不会丢档
 - 旧界面暂时保留中文原文 key 作为兼容层；旧曲包、第三方曲目和动态文本也走这层兜底。
 - 命名与审计规则见 [`docs/i18n-keys.md`](docs/i18n-keys.md)。
 
-英文模式可以用 `tools/loc_audit.gd` 跑全场景审计；当前剩余项只有人名、曲师 ID 和 `x1.40` 这类中性数值。
+英文模式可以用 `tools/loc_audit.gd` 跑全场景审计；仍会报制作名单人名、曲师 ID、结尾演出 / 蓝屏文本和 `x1.40` 这类数值。结尾演出与部分旧文案尚未翻译，其余缺口按屏迁移。
 
 ## 从源码运行
 
@@ -134,7 +146,7 @@ git lfs pull
 
 用 Godot 打开根目录的 `project.godot`，按 `F5`。Windows 也可以双击 `启动.bat`；启动器默认查找工程同级的 `godot/` 目录。
 
-首次启动进入标题页，点击后进入章节地图。第一章与单曲精选集可直接进入；后续章节需要对应曲包。
+启动后先走开机流程（Furrinist logo → 光敏性癫痫提示 → 章节地图）。发布包已包含第一章、第二章、第三章与单曲精选集，均可直接进入；玩家导入的自定义曲包归 `CUSTOM`。
 
 ## karazip 格式
 
@@ -169,7 +181,18 @@ godot --headless --path . --script res://tests/smoke_run.gd
 [SMOKE] ALL PASS
 ```
 
-0.9.0 额外自检：
+0.9.1 新增自检：
+
+```bash
+godot --headless --path . --script res://tests/test_save_store.gd
+godot --headless --path . --script res://tests/test_save_ui.gd
+godot --headless --path . --script res://tests/test_game_save_flow.gd
+godot --headless --path . --script res://tests/test_calibrate.gd
+```
+
+`test_game_save_flow.gd` 会走真实 `Game` 链路并改写本机测试存档；运行前先备份 `save*.json*` 与 `account*.json*`。
+
+0.9.0 回归脚本：
 
 ```bash
 godot --headless --path . --script res://tools/check_practice.gd
@@ -190,6 +213,7 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 
 - **Windows**：使用官方 `4.7.2.stable` 发布模板导出，不再把编辑器本体改名当游戏 exe。
 - **Android**：arm64-v8a，横屏，GL Compatibility；release 签名只在本地配置。
+- **版本号**：`project.godot` 的 `config/version`、Windows 文件 / 产品版本、Android `versionCode` / `versionName` 必须一起改；0.9.1 对应 `0.9.1`、`0.9.1.0`、`23`、`0.9.1`。
 - **发布音频**：`python tools/optimize_packs.py <暂存 songs 目录>` 只压暂存包，把 320k MP3 转 128k OGG，母版 `content/songs` 不动。
 - **波形缓存**：`python tools/gen_waveforms.py` 重新生成 `assets/waveforms`。
 - **发布前**：确认 `content/` 与 `songs/` 中第三方音频已获得再分发许可。
@@ -197,8 +221,10 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 ## 隐私
 
 - `scripts/telemetry.gd` 默认 `ENABLED = false`、`ENDPOINT = ""`，不会发起网络请求，也不会上传成绩或玩家名。
-- 存档在 `user://save.json`，包含设置、成绩、收集品与 Kcoin；删除该文件即可重置。
-- 游戏不需要账号系统即可游玩。
+- 主存档是 `user://save.json`，包含设置、成绩、收集品与 Kcoin；自动备份为 `save.json.bak`，迁移与导入前还会留 `save.pre_v2.json`、`save.pre_import.json`，损坏文件另存为 `save.corrupt.<时间戳>.json`。
+- 账号名与头像单独存在 `user://account.json`；游戏不需要联网账号即可游玩。
+- 设置页导出的 `.karasave` 由玩家自己选择保存位置，包含存档、账号、设置和头像，不包含曲包与音频；游戏不会自动上传。
+- 要彻底重置，请同时删除 `save.json`、`save.json.bak`、`save.pre_*.json` 与 `save.corrupt.*.json`；只删主文件会在下次启动从 `.bak` 回退。要清账号再删除 `account.json` 与 `account.pre_import.json`。
 
 ## 赞助
 
@@ -214,12 +240,21 @@ Copy-Item export_presets.example.cfg export_presets.cfg
 - 编辑器已支持框选 / 复制粘贴 / 删除，但批量移动与多选拖拽还没做
 - Kcoin 目前只用于抽卡，暂无其他消费出口
 - 单存档 `user://save.json`，暂不支持多存档槽
-- 存档：0.9.1 开发中已加入版式版本号与迁移、写入前自动备份，以及 `.karasave` 导出 / 导入；待出包验证
+- Android 的 `.karasave` 导入 / 导出使用系统文件选择器；桌面端已通过，Android 实机回归还没做
 - 旧界面仍保留一部分“中文原文当 key”的兼容层；英文显示不受影响，但还没全部迁移到点号 key
 
 ## 版本更新日志
 
 > 日期按版本包生成时间。旧版本只保留记录，不提供安装包下载；没有保留原包的版本会在条目里注明。
+
+### 0.9.1 · 2026-12-08
+
+- **存档安全**：版式升到 v2，旧 v1 自动迁移；写入先落临时文件再校验替换，自动维护 `save.json.bak`，主档损坏可回退；读到更高版本会锁定写入。
+- **存档导出 / 导入**：设置页加入「存档 / SAVE DATA」，支持 `.karasave`。导出含存档、账号、设置与头像，不含曲包；导入先校验格式、容器版本、SHA-256、存档版本与头像 PNG，再备份当前文件，校验失败不覆盖。
+- **校准 2.1**：改为连续节拍，先听 4 拍热身，再收集 10 次有效敲击取中位数；漏拍不会中断，同一拍不重复计，支持键盘 / 鼠标 / 触屏。
+- **后台自动暂停**：游玩中失去焦点或应用被切到后台时自动暂停，不再在后台继续跑判定。
+- **发布包**：Windows 文件 / 产品版本 `0.9.1.0`，Android `versionCode 23` / `versionName 0.9.1`；Windows ZIP 约 118MB，Android APK 约 106MB。
+- **自检**：新增存档核心、设置页 UI、真实 Game 存档链路与校准节拍测试；完整 smoke 仍为 `ALL PASS`。
 
 ### 0.9.0 · 2026-12-08
 

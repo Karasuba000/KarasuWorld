@@ -10,7 +10,7 @@ Custom `karazip` packs · built-in chart editor · gacha collection · hidden bo
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
-![Version](https://img.shields.io/badge/Version-0.9.0-FFB000)
+![Version](https://img.shields.io/badge/Version-0.9.1-FFB000)
 
 **Sponsor:** [Afdian](https://afdian.com/a/kskblzdjd114)
 
@@ -20,14 +20,14 @@ Custom `karazip` packs · built-in chart editor · gacha collection · hidden bo
 
 ## Download
 
-Current build: **v0.9.0 beta**. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.0-beta).
+Current build: **v0.9.1 beta**. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.1-beta).
 
 | Platform | File | Size | Install |
 |---|---|---|---|
-| Windows 64-bit | `KarasuWorld-v0.9.0-beta-win64.zip` | ~118MB | Unzip and run `乌羽世界.exe` |
-| Android 64-bit | `KarasuWorld-v0.9.0-beta-android.apk` | ~106MB | Install directly; arm64-v8a required |
+| Windows 64-bit | `KarasuWorld-v0.9.1-beta-win64.zip` | ~118MB | Unzip and run `乌羽世界.exe` |
+| Android 64-bit | `KarasuWorld-v0.9.1-beta-android.apk` | ~106MB | Install directly; arm64-v8a required |
 
-On Windows, saves live in the system user directory; replacing `exe` / `pck` keeps them. On Android, saves live in the app-private directory; updating keeps them, uninstalling clears them.
+On Windows, saves live in the system user directory; replacing `exe` / `pck` keeps them. Since 0.9.1, Settings can export a `.karasave` for a manual backup. On Android, saves live in the app-private directory; updating keeps them, uninstalling clears them.
 
 ## What this is
 
@@ -104,6 +104,18 @@ Calibration keeps two values apart:
 
 Practice mode is available from the pause menu at 0.5x / 0.75x / 1.0x. Playback rate changes pitch and chart speed together; practice and playtest runs do not write scores or achievements.
 
+## Save data and migration
+
+0.9.1 replaces the “overwrite one JSON” flow with a recoverable write path:
+
+- `user://save.json` uses schema v2; v1 saves migrate on boot, with `user://save.pre_v2.json` kept first.
+- Writes go to `save.json.tmp`, are read back and validated, then replace the main file; the previous main file is rotated to `save.json.bak` only if it parses as a Dictionary.
+- If the main save is corrupt, the game falls back to `.bak`; the corrupt file is kept as `save.corrupt.<timestamp>.json`.
+- A save newer than the current schema locks writes so an older build cannot overwrite it.
+- Settings → Save Data exports a `.karasave`, or imports one over the current save. The export contains save, account, settings and avatar; it does not contain song packs or audio.
+- Import validates format, container version, SHA-256, save version and avatar PNG first, then backs up `save.json` / `account.json` to `save.pre_import.json` / `account.pre_import.json`; a failed check never overwrites.
+- Account data stays separate in `user://account.json`; multiple slots are not implemented yet.
+
 ## Localization
 
 UI strings live in `assets/i18n/ui.json` and are read at runtime by the `Loc` autoload.
@@ -113,7 +125,7 @@ UI strings live in `assets/i18n/ui.json` and are read at runtime by the `Loc` au
 - Legacy screens still use Chinese source keys as a compatibility layer; old packs, third-party charts and dynamic text also fall back through it.
 - Naming and audit rules are in [`docs/i18n-keys.md`](docs/i18n-keys.md).
 
-Run `tools/loc_audit.gd` for a full English audit. The remaining entries are only staff names, artist IDs and neutral values such as `x1.40`.
+Run `tools/loc_audit.gd` for a full English audit; it still reports credits names, artist IDs, ending / BSOD text and neutral values such as `x1.40`. Ending and some legacy strings are not translated yet; the rest are being migrated screen by screen.
 
 ## Run from source
 
@@ -134,7 +146,7 @@ git lfs pull
 
 Open `project.godot` in Godot and press `F5`. On Windows you can also run `启动.bat`; the launcher looks for a sibling `godot/` directory by default.
 
-The first launch opens the title screen, then the chapter map. Chapter 1 and the singles collection are immediately playable; later chapters require their packs.
+The boot flow runs first (Furrinist logo → photosensitivity warning → chapter map). The release build contains Chapter 1, Chapter 2, Chapter 3 and the singles collection, all directly playable; player-imported charts go under `CUSTOM`.
 
 ## karazip format
 
@@ -169,7 +181,18 @@ The smoke suite covers judgement windows, holds/yellow notes, pack read-write, e
 [SMOKE] ALL PASS
 ```
 
-Extra 0.9.0 checks:
+New 0.9.1 checks:
+
+```bash
+godot --headless --path . --script res://tests/test_save_store.gd
+godot --headless --path . --script res://tests/test_save_ui.gd
+godot --headless --path . --script res://tests/test_game_save_flow.gd
+godot --headless --path . --script res://tests/test_calibrate.gd
+```
+
+`test_game_save_flow.gd` walks the real `Game` path and rewrites the local test save; back up `save*.json*` and `account*.json*` before running it.
+
+0.9.0 regression checks:
 
 ```bash
 godot --headless --path . --script res://tools/check_practice.gd
@@ -190,6 +213,7 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 
 - **Windows**: export with the official `4.7.2.stable` template; the editor binary is no longer renamed into the game `exe`.
 - **Android**: arm64-v8a, landscape, GL Compatibility; release signing stays local.
+- **Versions**: update `config/version` in `project.godot`, the Windows file/product version, and Android `versionCode` / `versionName` together; 0.9.1 uses `0.9.1`, `0.9.1.0`, `23`, `0.9.1`.
 - **Release audio**: `python tools/optimize_packs.py <staged songs dir>` transcodes 320k MP3 to 128k OGG in the staging directory only; `content/songs` masters stay untouched.
 - **Waveform cache**: `python tools/gen_waveforms.py` rebuilds `assets/waveforms`.
 - **Before shipping**: confirm redistribution rights for third-party audio under `content/` and `songs/`.
@@ -197,8 +221,10 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 ## Privacy
 
 - `scripts/telemetry.gd` defaults to `ENABLED = false` and `ENDPOINT = ""`; it makes no network requests and uploads no scores or player names.
-- Saves live in `user://save.json` and contain settings, scores, collectibles and Kcoin. Delete the file to reset.
-- No account system is required.
+- The main save is `user://save.json`, containing settings, scores, collectibles and Kcoin. It is backed up as `save.json.bak`; migration and import also leave `save.pre_v2.json` / `save.pre_import.json`, and corrupt files are kept as `save.corrupt.<timestamp>.json`.
+- Account name and avatar live separately in `user://account.json`; no online account is required to play.
+- A `.karasave` exported from Settings goes wherever the player chooses and contains save, account, settings and avatar — not song packs or audio. The game never uploads it.
+- To fully reset, delete `save.json`, `save.json.bak`, `save.pre_*.json` and `save.corrupt.*.json`; deleting only the main file lets the next launch fall back to `.bak`. To clear the account too, delete `account.json` and `account.pre_import.json`.
 
 ## Sponsor
 
@@ -214,12 +240,21 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 - The editor supports box-select / copy-paste / delete, but batch move and multi-select dragging are not implemented
 - Kcoin is currently spent only on gacha; no other sink yet
 - One save file at `user://save.json`; multiple slots are not supported
-- Saves: schema versioning and migration, pre-write backups, and `.karasave` export/import are implemented in 0.9.1-dev; pending release validation
+- Android `.karasave` import/export uses the system file picker; desktop is covered, but real-device Android regression is still pending
 - Some legacy screens still use Chinese source strings as keys; English display is unaffected, but not all keys have migrated to dotted keys
 
 ## Release history
 
 > Dates follow the package build time. Old versions are recorded here but their installers are not published; versions whose original packages were not retained are noted in the entry.
+
+### 0.9.1 · 2026-12-08
+
+- **Save safety**: schema v2 with automatic v1 migration; writes go to a temp file, are validated and then replace the main save, with `save.json.bak` maintained; a corrupt main save falls back to `.bak`; a newer schema locks writes.
+- **Save export/import**: Settings gains “Save Data” with `.karasave` export and import. The export contains save, account, settings and avatar, not song packs; import validates format, container version, SHA-256, save version and avatar PNG, then backs up the current files, and never overwrites on a failed check.
+- **Calibration 2.1**: continuous metronome with a 4-beat count-in, then 10 valid taps for the median. Missing a beat does not abort, the same beat is not counted twice, and keyboard / mouse / touch are supported.
+- **Auto-pause on background**: losing focus or sending the app to the background during play now pauses automatically instead of letting judgement continue.
+- **Builds**: Windows file/product version `0.9.1.0`, Android `versionCode 23` / `versionName 0.9.1`; Windows ZIP ~118MB, Android APK ~106MB.
+- **Checks**: new tests for the save core, Settings save UI, the real Game save path and calibration; the full smoke suite remains `ALL PASS`.
 
 ### 0.9.0 · 2026-12-08
 
