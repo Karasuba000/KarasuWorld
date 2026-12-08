@@ -48,6 +48,16 @@ const PACK_SINGLES := "singles"   # 官方单曲精选集：只读 content/songs
 const PACK_CUSTOM := "custom"     # 自定义/导入：只读 user://songs
 const CHAPTER_PACKS := ["chapter1", "chapter2", "chapter3"]
 
+## 0.9.2 隐藏彩蛋：凯尔特三角的六个节点，正好是全部六首魔王。
+const STAR_BOSSES := [
+	{"id": "black_wings", "name": "Black Wings", "short": "黑翼", "chapter": "I"},
+	{"id": "snow_lament", "name": "Lament of the Majestic Snow Mountain", "short": "雪山", "chapter": "II"},
+	{"id": "greenhouse", "name": "Buried in the Greenhouse Forest", "short": "温室", "chapter": "II"},
+	{"id": "embrace_shadow", "name": "Embrace the Shadow / Eternal Sin", "short": "暗影", "chapter": "III"},
+	{"id": "paradise_vanity", "name": "Paradise of Vanity", "short": "虚荣", "chapter": "III"},
+	{"id": "the_blooming", "name": "The Blooming", "short": "绽放", "chapter": "III"},
+]
+
 ## 键位：0..3 轨道 ← 主键 / 方向键
 const LANE_KEYS := {
 	0: [KEY_D, KEY_LEFT],
@@ -1248,6 +1258,27 @@ func boss_any_cleared(song: Dictionary) -> bool:
 		if boss_diff_cleared(song, diff):
 			return true
 	return false
+
+## ---------- 0.9.2 隐藏彩蛋：凯尔特三角 / 六魔王 ----------
+
+func star_bosses() -> Array:
+	return STAR_BOSSES.duplicate(true)
+
+func star_boss_cleared(boss_id: String) -> bool:
+	var s := find_song(boss_id)
+	if s.is_empty():
+		return false
+	return boss_any_cleared(s)
+
+func star_cleared_count() -> int:
+	var n := 0
+	for b in STAR_BOSSES:
+		if star_boss_cleared(str(b.get("id", ""))):
+			n += 1
+	return n
+
+func star_unlocked() -> bool:
+	return star_cleared_count() >= STAR_BOSSES.size()
 
 ## 魔王曲 UI 在通关前保持红色；通关任意难度后恢复原色
 func boss_ui_red(song: Dictionary) -> bool:

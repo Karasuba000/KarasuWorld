@@ -19,6 +19,15 @@ const NOTE_H := 14.0          ## 所有音符统一厚度，只改宽度
 const NOTE_W_RATIO := 0.92    ## 4K 谱面惯例：音符铺满整列（两侧只留 4% 缝），不是窄条
 const BOSS_RED := Color("#FF2B3A")
 const MULTI_RED := Color("#FF3040")   ## 多压描边：红，不用金色避免撞车
+const JAM_RED := Color("#FF3040")     ## 第 3 章 CRT 干扰的 HUD 色
+const JAM_STEP := 0.12                ## 每次信号恶化增加 12%
+const JAM_PURGE := 0.50               ## 一次双押清掉 50%
+const JAM_FIRST := 24.0              ## 第一次干扰出现的时间（秒）
+const JAM_INTERVAL := 8.5            ## 之后每隔多久恶化一次
+const JAM_FAIL := 1.0                ## 100% 强制终止
+const VEIL_OPEN := 6.0               ## 第 2 章封锁出现时间（秒）
+const VEIL_CLOSE := 18.0             ## 封锁解除时间（秒）
+const VEIL_FADE := 0.45              ## 封锁淡入/淡出
 const FAKE_FAIL_MISSES := 2   ## 假魔王谱：失误 2 次即触发假失败（HUD 仍按 2/10 显示）
 const FAKE_MISS_CAP := 10
 
@@ -293,6 +302,23 @@ var fake_failed := false
 var reveal_from_black := false
 var boss_curtain: Control
 var boss_miss_label: Label
+## 0.9.2：第 2/3 章终局 Boss 机制
+var boss_veil: BossVeil
+var boss_jam: BossJam
+var boss_gimmick_label: Label
+var veil_lane := -1
+var veil_alpha := 0.0
+var veil_was_active := false
+var jam_mode := false
+var jam_active := false
+var jam_value := 0.0
+var jam_step_timer := 0.0
+var jam_lethal := false
+var jam_purge_flash := 0.0
+var jam_hit_count := 0
+var _left_side_at := -999.0
+var _right_side_at := -999.0
+var _side_double_window := 0.16
 ## 这一把是从谱面编辑器「试玩」进来的：暂停面板多一个回编辑器的出口，成绩也不记进存档
 var from_editor := false
 
@@ -335,6 +361,11 @@ var _seg_ms := 0
 
 var approach := 1.2
 var travel := 1.2
+## 0.9.2：变 BPM。bpm_changes 按时间切换 HUD 与下落观感。
+var base_bpm := 120.0
+var cur_bpm := 120.0
+var bpm_changes: Array = []
+var hud_bpm_label: Label
 var chart_lead := 0.0      ## 开场留白（秒）：谱面整体后移这么多，音频也等这么久起播
 var audio_offset := 0.0    ## 音频 0 位置对应的谱面时间（= 留白长度）
 var audio_started := false
@@ -415,6 +446,16 @@ func _ready() -> void:
 	# 血日关也算 BOSS：整屏基调走红色（背景 / 轨道 / HUD）
 	boss_red = Game.is_boss(song) or fake_boss or boss_hp
 	track_red = 1.0 if boss_red else 0.0
+	# 0.9.2：章节终局 Boss 与隐藏终极关都可以显式挂机制。
+	var chapter := int(song.get("chapter", 0))
+	var final_boss := bool(song.get("chapter_final", false)) and bool(song.get("boss", false))
+	var veil_enabled := bool(song.get("boss_veil", false)) or (final_boss and chapter == 2)
+	var jam_enabled := bool(song.get("boss_jam", false)) or (final_boss and chapter == 3)
+	if veil_enabled:
+		veil_lane = int(song.get("veil_lane", posmod(abs(hash(str(song.get("id", "greenhouse")))), 4)))
+		veil_lane = clampi(veil_lane, 0, 3)
+	if jam_enabled:
+		jam_mode = true
 	# 背景在 boss_red 之后建：隐藏关换成「乱码曲绘」而不是银河
 	_build_background()
 	if bg_terrain != null:
@@ -453,6 +494,9 @@ func _ready() -> void:
 	slant = bool(Game.settings.get("slant", true))
 	duration = float(song.get("duration", 0.0))
 	approach = maxf(float(song.get("approach", 1.2)), 0.3)
+	base_bpm = maxf(float(song.get("bpm", 120.0)), 20.0)
+	cur_bpm = base_bpm
+	bpm_changes = ChartLoader.load_bpm_changes(song, diff)
 	# 轨道延长到全屏后保持可读的最小可见时间；除以 speed 让 1x/2x/3x 真正改变下落速度
 	var line_y := get_viewport_rect().size.y * LINE_RATIO
 	travel = maxf(approach, line_y / SPAWN_SPEED) / speed
@@ -477,6 +521,7 @@ func _ready() -> void:
 	_build_stage()
 	_build_hud()
 	_build_screen_fx()
+	_build_boss_gimmicks()
 	_setup_sfx()
 	get_viewport().size_changed.connect(func() -> void:
 		if stage != null:
@@ -627,6 +672,10 @@ func _build_hud() -> void:
 	hud_auto_label = UIKit.label(combo_box, Loc.t("hud.auto_play"), 11, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	hud_auto_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hud_auto_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_bpm_label = UIKit.label(combo_box, "BPM %d" % int(round(base_bpm)), 10, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	hud_bpm_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud_bpm_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_bpm_label.visible = not bpm_changes.is_empty()
 	# 初始状态：还没产生连击，数字与 COMBO 都不显示；AUTO PLAY 按当前模式
 	hud_combo.text = "0"
 	hud_combo.modulate.a = 0.0
@@ -779,6 +828,159 @@ void fragment() {
 	black_rect.color = Color(0, 0, 0, 0)
 	black_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(black_rect)
+
+# ---------------- 0.9.2 章节终局 Boss 机制 ----------------
+
+func _build_boss_gimmicks() -> void:
+	if veil_lane >= 0:
+		boss_veil = BossVeil.new()
+		boss_veil.configure(veil_lane, 0.0, slant, abs(hash(str(song.get("id", "greenhouse")))) + 17)
+		boss_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		# 挂在 stage 里、画在音符之后：这样它天然盖住音符，同时跟着舞台重排。
+		stage.add_child(boss_veil)
+		boss_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if jam_mode:
+		boss_jam = BossJam.new()
+		boss_jam.z_index = 20
+		add_child(boss_jam)
+		jam_step_timer = JAM_FIRST
+	if veil_lane >= 0 or jam_mode:
+		boss_gimmick_label = UIKit.label(self, "", 13, JAM_RED, HORIZONTAL_ALIGNMENT_CENTER)
+		boss_gimmick_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		boss_gimmick_label.offset_left = 20
+		boss_gimmick_label.offset_right = -20
+		boss_gimmick_label.offset_top = -92
+		boss_gimmick_label.offset_bottom = -58
+		boss_gimmick_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boss_gimmick_label.z_index = 60
+		boss_gimmick_label.visible = false
+
+func _set_gimmick_label(text: String) -> void:
+	if boss_gimmick_label == null:
+		return
+	boss_gimmick_label.text = text
+	boss_gimmick_label.visible = not text.is_empty()
+
+func _is_veil_lane(lane: int) -> bool:
+	return veil_lane >= 0 and lane == veil_lane and veil_alpha > 0.05
+
+func _update_boss_gimmicks(delta: float) -> void:
+	if boss_veil != null:
+		_update_boss_veil(delta)
+	if jam_mode:
+		_update_boss_jam(delta)
+
+func _update_boss_veil(delta: float) -> void:
+	var active := veil_lane >= 0 and now >= VEIL_OPEN and now < VEIL_CLOSE
+	var target := 1.0 if active else 0.0
+	veil_alpha = move_toward(veil_alpha, target, delta / maxf(VEIL_FADE, 0.01))
+	boss_veil.set_cover(veil_lane, veil_alpha)
+	# 进入封锁前，提前 0.6 秒提示；解除后立刻收起。
+	var labeled := veil_alpha > 0.02
+	if labeled and not veil_was_active:
+		# 玩家如果还按着这一轨，先松手；下一帧由自动演奏重新接管。
+		if veil_lane >= 0:
+			held[veil_lane] = false
+	veil_was_active = labeled
+	if labeled and boss_gimmick_label != null and boss_gimmick_label.text.is_empty():
+		_set_gimmick_label("轨道封锁 / AUTO")
+	elif not labeled and boss_gimmick_label != null and boss_gimmick_label.text.begins_with("轨道封锁"):
+		_set_gimmick_label("")
+
+func _update_boss_jam(delta: float) -> void:
+	if not jam_active:
+		jam_step_timer -= delta
+		if jam_step_timer <= 0.0:
+			jam_active = true
+			jam_value = JAM_STEP
+			jam_purge_flash = 1.0
+			jam_step_timer = JAM_INTERVAL
+	if not jam_active:
+		return
+	# 只会在「下一次恶化时刻」增长；每清一次，计时器回到下一次恶化。
+	jam_step_timer -= delta
+	if jam_step_timer <= 0.0:
+		jam_value = minf(jam_value + JAM_STEP, 1.0)
+		jam_step_timer = JAM_INTERVAL
+		jam_purge_flash = 0.7
+		shake_left = maxf(shake_left, 0.12)
+		shake_total = maxf(shake_total, 0.12)
+		shake_strength = maxf(shake_strength, 7.0)
+	if jam_purge_flash > 0.0:
+		jam_purge_flash = maxf(jam_purge_flash - delta * 2.8, 0.0)
+	boss_jam.set_intensity(jam_value)
+	boss_jam.set_pulse(jam_purge_flash)
+	if boss_gimmick_label != null:
+		var prefix := "轨道封锁 / AUTO  ·  " if _is_veil_lane(veil_lane) else ""
+		_set_gimmick_label(prefix + "信号失真 %d%%  ·  双侧双押 / SPACE 回退 50%%" % int(round(jam_value * 100.0)))
+	if jam_value >= JAM_FAIL - 0.001 and not jam_lethal:
+		jam_lethal = true
+		_jam_fail()
+
+func _jam_fail() -> void:
+	if state != "playing" or paused:
+		return
+	notes.clear()
+	state = "done"
+	if audio != null:
+		audio.stop()
+	if sp2 != null:
+		sp2.stop()
+	if sp_noise != null:
+		sp_noise.stop()
+	_set_gimmick_label("")
+	if boss_jam != null:
+		boss_jam.set_intensity(1.0)
+		boss_jam.set_pulse(1.0)
+	var layer := ColorRect.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.color = Color(0.0, 0.0, 0.0, 1.0)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = 80
+	add_child(layer)
+	var box_center := CenterContainer.new()
+	box_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box_center.z_index = 81
+	box_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box_center)
+	var box := UIKit.vbox(box_center, 10)
+	UIKit.label(box, "SIGNAL LOST", 42, JAM_RED, HORIZONTAL_ALIGNMENT_CENTER)
+	UIKit.label(box, "信号失真达到 100%，链路被强制切断。", 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var back := UIKit.button(box, "重试", Vector2(220, 48), 17)
+	back.z_index = 82
+	back.pressed.connect(func() -> void: get_tree().reload_current_scene())
+
+func _jam_purge() -> void:
+	if not jam_active or jam_value <= 0.001:
+		return
+	jam_value = maxf(jam_value - JAM_PURGE, 0.0)
+	jam_purge_flash = 1.0
+	jam_step_timer = JAM_INTERVAL
+	jam_hit_count += 1
+	if jam_value <= 0.001:
+		jam_active = false
+		jam_value = 0.0
+		jam_step_timer = JAM_INTERVAL
+		if boss_jam != null:
+			boss_jam.set_intensity(0.0)
+		_set_gimmick_label("")
+
+func _side_double_press(side: int) -> void:
+	# side: -1 左，1 右，0 桌面空格（一次按下就等价于一次双押）。
+	if not jam_mode or not jam_active or jam_lethal:
+		return
+	if side == 0:
+		_jam_purge()
+		return
+	if side < 0:
+		_left_side_at = now
+	else:
+		_right_side_at = now
+	if absf(_left_side_at - _right_side_at) <= _side_double_window:
+		_left_side_at = -999.0
+		_right_side_at = -999.0
+		_jam_purge()
+
 
 func _trigger_fx(e: Dictionary) -> void:
 	var s := float(e.get("strength", 0.5))
@@ -1063,6 +1265,27 @@ func _shift_chart(lead: float) -> void:
 	for he in hp_events:
 		var hd: Dictionary = he
 		hd["t"] = float(hd["t"]) + lead
+	for bc in bpm_changes:
+		var bd: Dictionary = bc
+		bd["t"] = float(bd["t"]) + lead
+
+## 变 BPM：按谱面时间取当前 BPM；没有 bpm_changes 时一直使用歌曲 BPM。
+func _update_bpm() -> void:
+	var b := base_bpm
+	for c in bpm_changes:
+		if now >= float(c.get("t", 0.0)):
+			b = float(c.get("bpm", b))
+		else:
+			break
+	cur_bpm = b
+	if hud_bpm_label != null and hud_bpm_label.visible:
+		hud_bpm_label.text = "BPM %d" % int(round(cur_bpm))
+
+func _bpm_travel_scale() -> float:
+	if bpm_changes.is_empty():
+		return 1.0
+	# BPM 越高，同样的绝对时间对应的可视下落越快；上限避免瞬间穿屏。
+	return clampf(base_bpm / maxf(cur_bpm, 20.0), 0.55, 2.0)
 
 ## HUD 与进场卡共用的谱面信息一行
 func _meta_text() -> String:
@@ -1071,7 +1294,7 @@ func _meta_text() -> String:
 	if diffs.has(diff) and diffs[diff] is Dictionary and (diffs[diff] as Dictionary).has("level"):
 		lv = str(" Lv.", int(float((diffs[diff] as Dictionary)["level"])))
 	return str(
-		diff.to_upper(), lv, " · BPM ", song.get("bpm", 120),
+		diff.to_upper(), lv, " · BPM ", int(round(cur_bpm)),
 		" · ", notes.size(), " ", Loc.t("play.notes"), " · ±",
 		int(windows.get("perfect_ms", 45)), "/", int(windows.get("good_ms", 100)), "ms",
 		" · x", "%.1f" % speed,
@@ -1316,6 +1539,7 @@ func _process(delta: float) -> void:
 		_tick_intro(delta)
 	if state == "playing":
 		now = _song_time()
+		_update_bpm()
 		if splice:
 			_tick_splice()
 			_apply_splice_gain()
@@ -1335,6 +1559,7 @@ func _process(delta: float) -> void:
 		_check_fake_fail()
 		if state == "playing":
 			_update_screen_fx(delta)
+			_update_boss_gimmicks(delta)
 			if stage != null:
 				stage.queue_redraw()
 			_check_finish(false)
@@ -1545,7 +1770,7 @@ func _build_pause_layer() -> void:
 		var b_edit := UIKit.button(box, "返回编辑器", Vector2(260, 46), 15)
 		b_edit.pressed.connect(func() -> void: _back_to_editor())
 	var b_quit := UIKit.button(box, "退出至选曲", Vector2(260, 46), 15)
-	b_quit.pressed.connect(func() -> void: Game.goto_scene("res://scenes/menu.tscn"))
+	b_quit.pressed.connect(func() -> void: Game.goto_scene(Game.go_back_scene("res://scenes/menu.tscn")))
 
 func _set_practice_rate(r: float) -> void:
 	play_rate = clampf(r, 0.5, 1.0)
@@ -1590,8 +1815,22 @@ func _input(event: InputEvent) -> void:
 	# 多点触控：每根手指单独记一条轨道，可同时按多个轨道（和弦不会互相顶掉）
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
+		# 第 3 章：轨道两侧的空白区域是「双押清除」输入区，不是轨道。
+		if st.pressed and jam_mode and stage != null and st.position.y > 80.0:
+			if st.position.x < stage.position.x:
+				_side_double_press(-1)
+				get_viewport().set_input_as_handled()
+				return
+			if st.position.x >= stage.position.x + stage.size.x:
+				_side_double_press(1)
+				get_viewport().set_input_as_handled()
+				return
 		var tl := _lane_from_x(st.position.x)
 		if tl >= 0:
+			# 被封锁的轨道不可见，也不接受玩家输入；它由 _tick_autoplay_lane 接管。
+			if _is_veil_lane(tl):
+				get_viewport().set_input_as_handled()
+				return
 			if st.pressed:
 				touch_lanes[st.index] = tl
 				held[tl] = true
@@ -1615,8 +1854,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:
 		return
+	# 桌面端：空格 = 一次双侧双押，直接清掉 50% 故障。
+	if jam_mode and (e.physical_keycode == KEY_SPACE or e.keycode == KEY_SPACE):
+		if e.pressed:
+			_side_double_press(0)
+			get_viewport().set_input_as_handled()
+		return
 	for lane in Game.LANE_KEYS:
 		if e.physical_keycode in Game.LANE_KEYS[lane] or e.keycode in Game.LANE_KEYS[lane]:
+			if _is_veil_lane(lane):
+				get_viewport().set_input_as_handled()
+				return
 			if e.pressed:
 				held[lane] = true
 				_press_lane(lane)
@@ -1647,7 +1895,12 @@ func _lower_bound(time: float) -> int:
 
 ## 全自动游玩：按谱面判定时刻逐轨按下，tap / hold / catch 都走游戏自己的结算路径
 func _tick_autoplay() -> void:
-	if not autoplay or paused or state != "playing":
+	if paused or state != "playing":
+		return
+	# 第 2 章封锁轨：无论是否开了全自动，都由系统代打这条轨。
+	if not autoplay and _is_veil_lane(veil_lane):
+		_tick_autoplay_lane(veil_lane)
+	if not autoplay:
 		return
 	var good_s := float(windows.get("good_ms", Judge.GOOD_MS)) / 1000.0
 	for i in notes.size():
@@ -1684,6 +1937,34 @@ func _tick_autoplay() -> void:
 					break
 		if not keep:
 			held[lane] = false
+
+func _tick_autoplay_lane(lane: int) -> void:
+	var good_s := float(windows.get("good_ms", Judge.GOOD_MS)) / 1000.0
+	var keep := false
+	for i in notes.size():
+		var n: Dictionary = notes[i]
+		if n["hit"] or int(n["lane"]) != lane:
+			continue
+		var tp := str(n.get("type", "tap"))
+		var jt := float(n["t"]) + offset
+		if bool(n.get("holding", false)):
+			held[lane] = true
+			keep = true
+			continue
+		if tp == "catch":
+			if now >= jt - 0.10 and now <= jt + 0.20:
+				held[lane] = true
+				keep = true
+			continue
+		if jt - now <= 0.012 and jt - now >= -good_s * 0.5:
+			held[lane] = true
+			_press_lane(lane)
+			if tp != "hold":
+				held[lane] = false
+	if not keep and not held[lane]:
+		return
+	if not keep:
+		held[lane] = false
 
 # ---------------- 血日关（白穗）：特殊按键 ----------------
 
@@ -2264,15 +2545,16 @@ func _x_at(base_x: float, y: float, line_y: float, center: float) -> float:
 ## 判定时刻恰好落在 line_y，和判定线严丝合缝
 func _y_at(jt: float, now: float, line_y: float) -> float:
 	var dt := jt - now          # >0 还没到判定线
+	var tr := travel * _bpm_travel_scale()
 	if not slant:
-		return line_y - dt * (line_y / maxf(travel, 0.001))
+		return line_y - dt * (line_y / maxf(tr, 0.001))
 	if dt >= 0.0:
-		var tau := maxf(travel * TOP_SCALE / maxf(1.0 - TOP_SCALE, 0.001), 0.05)
+		var tau := maxf(tr * TOP_SCALE / maxf(1.0 - TOP_SCALE, 0.001), 0.05)
 		var s := 1.0 / (1.0 + dt / tau)
 		var hy := _horizon(line_y)
 		return hy + (line_y - hy) * s
 	# 越过判定线：继续向下滑，给长条「滑进判定线」留出可见距离
-	return line_y - dt * (line_y / maxf(travel, 0.001)) * 1.45
+	return line_y - dt * (line_y / maxf(tr, 0.001)) * 1.45
 
 ## 普通音符 / 长条头：统一厚度，只改宽度
 ## 血日关下改成「很多小正方形横向拼成一条」：可玩的空心、不能按的实心，

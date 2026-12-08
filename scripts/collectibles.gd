@@ -32,10 +32,6 @@ var glitch_panel: Control
 
 var current_pkg := ""
 
-## 白穗隐藏关：虚无碎片槽位上那块红方块，连点五次进最终 BOSS
-const WHITE_TAPS := 5
-var _white_taps := 0
-
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -377,31 +373,6 @@ func _add_void_slot(parent: VBoxContainer) -> void:
 	b.pressed.connect(func() -> void: _open_package(Collect.VOID_PACKAGE))
 
 
-## 五次点击那块红方块 → 进白穗关。点不满就什么都不发生。
-func _on_white_square_input(ev: InputEvent) -> void:
-	if ev is InputEventMouseButton:
-		var mb := ev as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			_on_white_tap()
-
-
-func _on_white_tap() -> void:
-	_white_taps += 1
-	if _white_taps < WHITE_TAPS:
-		return
-	_white_taps = 0
-	# 白穗（血日观测）：走正常关卡流程，只是换一份隐藏曲目 + 特殊按键
-	var hidden := Game.load_dir_song("res://songs/_boss_riyue")
-	if hidden.is_empty():
-		push_warning("白穗曲目缺失: res://songs/_boss_riyue")
-		return
-	Game.last_play = {
-		"song": hidden,
-		"diff": "in",
-	}
-	Game.goto_scene("res://scenes/play.tscn")
-
-
 func _add_package_card(parent: GridContainer, p: Dictionary) -> void:
 	var pid := str(p.get("id", ""))
 	var unlocked := Collect.package_unlocked(pid)
@@ -574,11 +545,6 @@ func _add_entry_row(parent: VBoxContainer, e: Dictionary) -> void:
 		var mask := _corrupt_strip(left, Vector2(230, 24), "void_row:" + id, 0.9)
 		mask.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		mask.custom_minimum_size = Vector2(230, 24)
-		# IN 那一条的方块没有别的用途，点它五次就是白穗的入口（点哪一块都算）
-		if str(e.get("diff", "")).to_lower() == "in":
-			mask.mouse_filter = Control.MOUSE_FILTER_STOP
-			mask.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			mask.gui_input.connect(_on_white_square_input)
 	else:
 		var name_lbl := UIKit.label(left, title, 16, UIKit.TEXT if is_owned else Color(UIKit.DIM, 0.7))
 		name_lbl.clip_text = true

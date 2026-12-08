@@ -10,7 +10,7 @@ Custom `karazip` packs · built-in chart editor · gacha collection · hidden bo
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
-![Version](https://img.shields.io/badge/Version-0.9.1-FFB000)
+![Version](https://img.shields.io/badge/Version-0.9.2--dev-FFB000)
 
 **Sponsor:** [Afdian](https://afdian.com/a/kskblzdjd114)
 
@@ -20,7 +20,7 @@ Custom `karazip` packs · built-in chart editor · gacha collection · hidden bo
 
 ## Download
 
-Current build: **v0.9.1 beta**. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.1-beta).
+The public build is still **v0.9.1 beta**; the 0.9.2 boss mechanics are in development on the source branch and will replace the links below once packaged. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.1-beta).
 
 | Platform | File | Size | Install |
 |---|---|---|---|
@@ -52,7 +52,7 @@ The goal is not a framework demo. It is a complete production loop in one reposi
 - **Calibration**: a continuous metronome; listen to 4 beats, then tap 10 times for the median timing offset; a separate slider for visual offset; per-device profiles.
 - **Gacha & collection**: single/ten pull, gold singles, purple collectibles, blue fragments, 50-pull pity and fragment exchange.
 - **Chapter map**: triangular tessellation with pan, wheel and pinch zoom; chapters and singles share one map.
-- **Hidden boss**: a stage outside the normal song list, reached through the collectible archives, with inverted rules.
+- **Hidden boss**: no longer hidden behind repeated collectible taps. Clear all six boss tracks, open the Celtic triangle with `thestar`, then hold its centre to enter the six-boss medley “Baishui · Finale of Six Demons”.
 
 ## Controls
 
@@ -62,6 +62,7 @@ The goal is not a framework demo. It is a complete production loop in one reposi
 | Pause | `ESC` / top-left pause button |
 | Settings | Chapter map → Settings |
 | Chart editor | Chapter map → Chart Editor |
+| Hidden entry | Type `thestar` on the chapter screen, or enter it at the bottom of the local diagnostic panel |
 | Editor undo / redo | `Ctrl+Z` / `Ctrl+Y`, `Ctrl+Shift+Z` |
 | Editor box-select / copy / paste / delete | `Shift+Left click` / `Ctrl+C` / `Ctrl+V` / `Delete` |
 
@@ -213,7 +214,7 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 
 - **Windows**: export with the official `4.7.2.stable` template; the editor binary is no longer renamed into the game `exe`.
 - **Android**: arm64-v8a, landscape, GL Compatibility; release signing stays local.
-- **Versions**: update `config/version` in `project.godot`, the Windows file/product version, and Android `versionCode` / `versionName` together; 0.9.1 uses `0.9.1`, `0.9.1.0`, `23`, `0.9.1`.
+- **Versions**: update `config/version` in `project.godot`, the Windows file/product version, and Android `versionCode` / `versionName` together; 0.9.2 uses `0.9.2`, `0.9.2.0`, `24`, `0.9.2`.
 - **Release audio**: `python tools/optimize_packs.py <staged songs dir>` transcodes 320k MP3 to 128k OGG in the staging directory only; `content/songs` masters stay untouched.
 - **Waveform cache**: `python tools/gen_waveforms.py` rebuilds `assets/waveforms`.
 - **Before shipping**: confirm redistribution rights for third-party audio under `content/` and `songs/`.
@@ -246,6 +247,17 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 ## Release history
 
 > Dates follow the package build time. Old versions are recorded here but their installers are not published; versions whose original packages were not retained are noted in the entry.
+
+### 0.9.2 · in development
+
+- **Chapter 2 final boss, “Greenhouse”**: in `Buried in the Greenhouse Forest`, one lane is suddenly covered by the same black-and-red framed glitch blocks used by the boss cover. The overlay is drawn as flat perspective quads that follow the lane’s narrowing, instead of screen-axis-aligned rectangles.
+- **Covered lane auto-play**: the covered lane ignores player input and is played automatically by the chart clock, so the player cannot be killed by notes they cannot see. Normal input returns when the cover clears.
+- **Chapter 3 final boss, “The Blooming”**: a staged CRT signal failure adds row tearing, RGB separation, scanlines, a rolling bright band and noise; each deterioration step adds 12%.
+- **Two-side purge**: one tap on each side of the screen outside the lanes (a two-finger double press), or `Space` on desktop, rolls the distortion back by 50%. At 100% the link is cut and a `SIGNAL LOST` termination screen appears.
+- **Versions**: source `config/version` and export metadata are now `0.9.2`, Android `versionCode 24`; Windows / Android packages have not been rebuilt yet.
+- **Hidden Easter egg, THE STAR**: a new `thestar` passphrase box sits at the bottom of the local diagnostic panel; on desktop, typing `thestar` on the chapter-select screen also opens the Celtic triangle page.
+- **Celtic triangle / six bosses**: its six nodes map to `black_wings`, `snow_lament`, `greenhouse`, `embrace_shadow`, `paradise_vanity` and `the_blooming`. Clear all six to unlock the triangle, then hold it for 1.5 seconds to enter the ultimate stage.
+- **Baishui ultimate medley**: `songs/_boss_star` stitches excerpts of all six boss tracks into a ~96-second hidden song, with five BPM changes (128 → 112 → 120 → 160 → 100 → 150) and both the Chapter 2 lane seal and Chapter 3 CRT failure active. The old five-tap scrap entry has been removed.
 
 ### 0.9.1 · 2026-12-08
 

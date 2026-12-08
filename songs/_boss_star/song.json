@@ -1,0 +1,18 @@
+{
+  "id": "boss_star",
+  "title": "白穗 · 六魔王终局",
+  "artist": "THE STAR / SYSTEM",
+  "bpm": 128,
+  "duration": 96.0,
+  "audio": "audio.ogg",
+  "approach": 1.35,
+  "boss": true,
+  "hidden_ultimate": true,
+  "boss_veil": true,
+  "veil_lane": 2,
+  "boss_jam": true,
+  "judge": { "perfect_ms": 45.0, "good_ms": 100.0 },
+  "difficulties": {
+    "in": { "chart": "chart_in.json", "level": 18, "name": "IN · THE STAR" }
+  }
+}

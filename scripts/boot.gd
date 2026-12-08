@@ -67,7 +67,9 @@ var dev_boss_btn: Button
 var dev_kc_btn: Button
 var dev_clear_btn: Button
 var dev_status: Label
+var dev_secret_input: LineEdit
 var dev_clear_until := 0
+var secret_word_buf := ""
 var idle_t := 0.0
 var intro_skipped := false
 var zoom_lbl: Label
@@ -769,10 +771,35 @@ func _open_dev_panel() -> void:
 	dev_clear_btn.pressed.connect(_on_dev_clear)
 	var b_log := UIKit.button(box, "导出错误日志", Vector2(300, 40), 14)
 	b_log.pressed.connect(_on_dev_log)
+	var secret_row := UIKit.hbox(box, 8)
+	secret_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dev_secret_input = LineEdit.new()
+	dev_secret_input.custom_minimum_size = Vector2(224, 40)
+	dev_secret_input.placeholder_text = "隐藏口令 · 输入 thestar"
+	dev_secret_input.max_length = 32
+	dev_secret_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dev_secret_input.add_theme_color_override("font_color", UIKit.TEXT)
+	dev_secret_input.add_theme_color_override("font_placeholder_color", UIKit.DIM)
+	dev_secret_input.add_theme_color_override("caret_color", UIKit.GOLD)
+	dev_secret_input.text_submitted.connect(func(_t: String) -> void: _on_dev_secret_submit())
+	secret_row.add_child(dev_secret_input)
+	var b_secret := UIKit.button(secret_row, "进入", Vector2(68, 40), 13)
+	b_secret.pressed.connect(_on_dev_secret_submit)
 	var b_close := UIKit.button(box, "关闭", Vector2(300, 36), 13)
 	b_close.pressed.connect(_close_dev_panel)
 	dev_status = UIKit.tag(box, "", 10, UIKit.DIM)
 	_refresh_dev()
+
+func _on_dev_secret_submit() -> void:
+	var word := ""
+	if dev_secret_input != null:
+		word = dev_secret_input.text.strip_edges().to_lower()
+	if word != "thestar":
+		if dev_status != null:
+			dev_status.text = "口令无效。"
+		return
+	_close_dev_panel()
+	Game.goto_scene("res://scenes/hidden_triquetra.tscn")
 
 func _close_dev_panel() -> void:
 	if dev_panel == null:
@@ -780,6 +807,7 @@ func _close_dev_panel() -> void:
 	dev_panel.queue_free()
 	dev_panel = null
 	dev_status = null
+	dev_secret_input = null
 
 func _refresh_dev() -> void:
 	if dev_demo_btn != null:
@@ -1590,6 +1618,16 @@ func _on_intro_gui_input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	idle_t = 0.0
+	# 章节选择页直接键入 thestar：与开发者面板的口令框共用同一个隐藏页面。
+	if (event is InputEventKey and event.pressed and not (event as InputEventKey).echo
+			and not intro_active and not loading and dev_panel == null):
+		var k := event as InputEventKey
+		if k.keycode == KEY_BACKSPACE:
+			secret_word_buf = ""
+		elif k.unicode >= 32 and k.unicode < 127:
+			if _feed_secret_char(String.chr(k.unicode)):
+				Game.goto_scene("res://scenes/hidden_triquetra.tscn")
+				return
 	# 演示开关不进 UI：F8 是本机隐藏手势，玩家界面看不到
 	if event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_F8 and Game.is_author():
 		if dev_panel == null:
@@ -1611,6 +1649,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_end_intro()
 	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		_end_intro()
+
+func _feed_secret_char(ch: String) -> bool:
+	secret_word_buf = (secret_word_buf + ch.to_lower()).right(24)
+	if secret_word_buf.ends_with("thestar"):
+		secret_word_buf = ""
+		return true
+	return false
 
 func _end_intro() -> void:
 	if not intro_active:

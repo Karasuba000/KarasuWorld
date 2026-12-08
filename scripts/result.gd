@@ -507,7 +507,7 @@ func _on_menu_btn() -> void:
 	if Game.credits_pending:
 		_open_credits()
 	else:
-		Game.goto_scene("res://scenes/menu.tscn")
+		Game.goto_scene(Game.go_back_scene("res://scenes/menu.tscn"))
 
 func _open_sub(path: String) -> void:
 	Game.back_scene = "res://scenes/result.tscn"

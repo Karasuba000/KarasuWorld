@@ -52,9 +52,34 @@ static func load_chart_raw(song: Dictionary, diff: String) -> Dictionary:
 		"hp": chart.get("hp", {}),
 		"hp_events": normalize_hp_events(chart.get("hp_events", [])),
 		"bpm": float(chart.get("bpm", song.get("bpm", 120.0))),
+		"bpm_changes": normalize_bpm_changes(chart.get("bpm_changes", [])),
 		"offset": float(chart.get("offset", 0.0)),
 		"error": "",
 	}
+
+## 0.9.2：变 BPM。谱面里可写 {"t": 秒, "bpm": 数值}，按时间升序生效。
+static func normalize_bpm_changes(raw_changes) -> Array:
+	var out: Array = []
+	if not (raw_changes is Array):
+		return out
+	for raw in raw_changes:
+		if not (raw is Dictionary) or not raw.has("t") or not raw.has("bpm"):
+			continue
+		var b := clampf(float(raw["bpm"]), 20.0, 400.0)
+		if b <= 0.0:
+			continue
+		out.append({
+			"t": snappedf(maxf(float(raw["t"]), 0.0), 0.001),
+			"bpm": snappedf(b, 0.001),
+		})
+	out.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	return out
+
+static func load_bpm_changes(song: Dictionary, diff: String) -> Array:
+	var raw := load_chart_raw(song, diff)
+	if not bool(raw["ok"]):
+		return []
+	return raw.get("bpm_changes", [])
 
 ## 游玩用：带运行时状态（hit/grade）的音符数组
 static func load_chart(song: Dictionary, diff: String) -> Array:
@@ -212,7 +237,7 @@ static func load_hp(song: Dictionary, diff: String) -> Dictionary:
 	}
 
 ## 谱面 JSON 文本（统一格式，编辑器保存用）
-static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Array = [], hp: Dictionary = {}, hp_events: Array = []) -> String:
+static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Array = [], hp: Dictionary = {}, hp_events: Array = [], bpm_changes: Array = []) -> String:
 	var clean: Array = []
 	for n in normalize_notes(notes):
 		clean.append(n)
@@ -233,6 +258,8 @@ static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Arra
 		data["hp"] = h
 	if not hp_events.is_empty():
 		data["hp_events"] = normalize_hp_events(hp_events)
+	if not bpm_changes.is_empty():
+		data["bpm_changes"] = normalize_bpm_changes(bpm_changes)
 	return JSON.stringify(data, "  ")
 
 ## 写回目录形态的谱面文件
