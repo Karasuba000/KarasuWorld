@@ -6,6 +6,17 @@ extends Control
 ## - 打击音（程序合成）按 Perfect / Good / Miss 区分
 ## - 暂停：ESC，或左上角暂停键（触屏设备的主要入口）→ 继续 / 重试 / 退出
 
+## Android 系统弹窗的「确定」回调：直接 finish 掉 Activity。
+class AndroidCrashClick:
+	var activity
+	var on_ok: Callable
+
+	func onClick(_dialog, _which: int) -> void:
+		if activity != null:
+			activity.finish()
+		if on_ok.is_valid():
+			on_ok.call_deferred()
+
 const HUD_H := 76.0
 const FOOTER_H := 54.0
 const STAGE_W_RATIO := 0.62
@@ -330,6 +341,9 @@ var finale_overlay: Control
 var finale_tail: AudioStreamPlayer
 var _crash_alert_waiting := false
 var _crash_alert_focus_lost := false
+var _android_crash_click
+var _android_crash_listener
+var _android_crash_dialog
 const FinaleOverlayScript = preload("res://scripts/finale_overlay.gd")
 var _left_side_at := -999.0
 var _right_side_at := -999.0
@@ -921,7 +935,7 @@ func _on_finale_crash_ack() -> void:
 	Game.save_game()
 	get_tree().quit()
 
-## 首次通关的假报错：Windows / 桌面直接调系统原生弹窗；Android 走系统壳兜底。
+## 首次通关的假报错：Windows / 桌面直接调系统原生弹窗；Android 走原生 AlertDialog。
 ## 原生弹窗关闭后才返回，所以这里按完「确定」就 quit，不再回结算页。
 func _show_native_crash() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -934,7 +948,10 @@ func _show_native_crash() -> void:
 		OS.alert(body, title)
 		get_tree().quit()
 		return
-	# Godot 4.7 的 Android OS.alert 不一定阻塞：记录失焦，等用户关掉系统框后再退。
+	# 安卓优先用 AndroidRuntime + JavaClassWrapper 建真正的系统 AlertDialog。
+	if _show_android_native_crash(title, body):
+		return
+	# 老版本 / 非 AndroidRuntime 环境兜底：OS.alert，必要时用同款系统壳。
 	_crash_alert_waiting = true
 	_crash_alert_focus_lost = false
 	var started := Time.get_ticks_msec()
@@ -955,6 +972,43 @@ func _show_native_crash() -> void:
 	await get_tree().create_timer(12.0).timeout
 	_crash_alert_waiting = false
 	get_tree().quit()
+
+## Android 原生 AlertDialog：按钮回调里 finish 掉 Activity，系统自己收掉游戏。
+## 不依赖 OS.alert 是否阻塞，也不依赖等待焦点。
+func _show_android_native_crash(title: String, body: String) -> bool:
+	var jcw = Engine.get_singleton("JavaClassWrapper")
+	var android_runtime = Engine.get_singleton("AndroidRuntime")
+	if jcw == null or android_runtime == null:
+		return false
+	var activity = android_runtime.getActivity()
+	if activity == null:
+		return false
+	var AlertBuilder = jcw.wrap("android.app.AlertDialog$Builder")
+	if AlertBuilder == null:
+		return false
+	var builder = AlertBuilder.Builder(activity)
+	if builder == null:
+		return false
+	builder.setTitle(title)
+	builder.setMessage(body)
+	builder.setCancelable(false)
+	var click := AndroidCrashClick.new()
+	click.activity = activity
+	click.on_ok = func() -> void:
+		get_tree().quit()
+	var listener = jcw.create_proxy(click, ["android.content.DialogInterface$OnClickListener"])
+	if listener == null:
+		return false
+	_android_crash_click = click
+	_android_crash_listener = listener
+	builder.setPositiveButton("确定", listener)
+	var dialog = builder.create()
+	if dialog == null:
+		return false
+	_android_crash_dialog = dialog
+	dialog.setCanceledOnTouchOutside(false)
+	dialog.show()
+	return true
 
 func _make_finale_tail() -> AudioStreamWAV:
 	# 原曲结束后的 14 秒失真尾奏：低沉和弦 + 稀疏的钢琴残响 + 心跳与静电。
