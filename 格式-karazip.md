@@ -93,6 +93,51 @@ xxx.karazip
 - 实际判定时刻 = `t` + 玩家全局偏移（偏移只影响游玩，不写进谱面）。
 - 谱面自带的 `bpm` 优先于 manifest 的 `song.bpm`（编辑器读取时）。
 
+### 3.1 可选：HMS 运动数据
+
+谱面的 `motion` 字段用于「视觉与判定分离」的层级运动。**不写 `motion` 的旧谱面完全按原四轨显示与判定**，适配层会自动补 `stage → chart → lane_0..3`。
+
+```json
+{
+  "motion": {
+    "spaces": [
+      { "id": "free_1", "parent": "chart", "type": "free",
+        "transform": { "position": [120, -80], "rotation": 0.0, "scale": [1, 1], "skew": 0.0 } }
+    ],
+    "tracks": [
+      { "id": "fly", "target": "free_1", "interpolation": 0, "enabled": true,
+        "keyframes": [
+          { "t": 12.0, "transform": { "position": [0, 0], "rotation": 0.0, "scale": [1, 1], "skew": 0.0 } },
+          { "t": 14.0, "transform": { "position": [260, -120], "rotation": 1.57, "scale": [0.6, 0.6], "skew": 0.0 } }
+        ] }
+    ]
+  },
+  "notes": [
+    { "t": 12.5, "lane": 2, "type": "tap",
+      "motion": { "space": "free_1", "track": "fly" } }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `motion.spaces[].id` | 参考系 ID；默认有 `stage`、`chart`、`lane_0`…`lane_3` |
+| `motion.spaces[].parent` | 父参考系；空字符串表示根 |
+| `motion.spaces[].type` | `stage` / `chart` / `lane` / `note` / `free` |
+| `transform.position` | 设计画布 `1920×1080` 内的像素位移 |
+| `transform.rotation` | 弧度；编辑器 UI 显示角度 |
+| `transform.scale` | 二维缩放 |
+| `transform.skew` | 斜切，第一版编辑器不开放 |
+| `motion.tracks[].target` | 该轨道驱动的参考系 ID |
+| `motion.tracks[].interpolation` | `0` Linear、`1` Ease、`2` Bezier（占位） |
+| `motion.tracks[].keyframes[].t` | 歌曲绝对时间（秒） |
+| `note.motion.space` | 该音符的视觉参考系；**不改变 `lane` 判定** |
+| `note.motion.track` | 可选，音符自身的关键帧轨道 ID |
+
+- 求值公式：`T_world = T_parent * T_local`，使用完整 `Transform2D`。
+- 所有运动按绝对歌曲时间求值，暂停、拖动进度、重开都能重算，不依赖逐帧累加。
+- 音符视觉可以离开原轨道，但 `lane` 仍是判定目标；需要改判定请改 `lane`，不要只改 `motion.space`。
+
 ## 4. 校验规则
 
 `Karazip.validate()` / `python tools/karazip.py validate` 会检查：

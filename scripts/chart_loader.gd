@@ -49,6 +49,7 @@ static func load_chart_raw(song: Dictionary, diff: String) -> Dictionary:
 		"ok": true,
 		"notes": normalize_notes(chart.get("notes", [])),
 		"effects": normalize_effects(chart.get("effects", [])),
+		"motion": normalize_motion(chart.get("motion", {})),
 		"hp": chart.get("hp", {}),
 		"hp_events": normalize_hp_events(chart.get("hp_events", [])),
 		"bpm": float(chart.get("bpm", song.get("bpm", 120.0))),
@@ -81,6 +82,54 @@ static func load_bpm_changes(song: Dictionary, diff: String) -> Array:
 		return []
 	return raw.get("bpm_changes", [])
 
+## HMS 运动数据：{spaces: Array, tracks: Array}
+## 不在加载时生成默认 stage/chart/lane，交给 MotionChartAdapter 统一补齐，
+## 这样旧谱面没有 motion 字段也能正常工作。
+static func normalize_motion(raw) -> Dictionary:
+	var out := {"spaces": [], "tracks": []}
+	if not (raw is Dictionary):
+		return out
+	var spaces = raw.get("spaces", [])
+	if spaces is Array:
+		for item in spaces:
+			if not (item is Dictionary) or str(item.get("id", "")).strip_edges() == "":
+				continue
+			out["spaces"].append(item.duplicate(true))
+			if out["spaces"].size() >= 256:
+				break
+	var tracks = raw.get("tracks", [])
+	if tracks is Array:
+		for item in tracks:
+			if not (item is Dictionary):
+				continue
+			var target := str(item.get("target", item.get("target_id", ""))).strip_edges()
+			var tid := str(item.get("id", "")).strip_edges()
+			# 没有 target 的轨道是「音符局部轨道」，由 note.motion.track 引用。
+			if target == "" and tid == "":
+				continue
+			out["tracks"].append(item.duplicate(true))
+			if out["tracks"].size() >= 512:
+				break
+	return out
+
+static func normalize_note_motion(raw) -> Dictionary:
+	if not (raw is Dictionary):
+		return {}
+	var out := {}
+	var space := str(raw.get("space", raw.get("motion_space_id", ""))).strip_edges()
+	var track := str(raw.get("track", raw.get("motion_track_id", ""))).strip_edges()
+	if space != "":
+		out["space"] = space
+	if track != "":
+		out["track"] = track
+	return out
+
+static func load_motion(song: Dictionary, diff: String) -> Dictionary:
+	var raw := load_chart_raw(song, diff)
+	if not bool(raw["ok"]):
+		return {"spaces": [], "tracks": []}
+	return raw.get("motion", {"spaces": [], "tracks": []})
+
 ## 游玩用：带运行时状态（hit/grade）的音符数组
 static func load_chart(song: Dictionary, diff: String) -> Array:
 	var raw := load_chart_raw(song, diff)
@@ -94,6 +143,7 @@ static func load_chart(song: Dictionary, diff: String) -> Array:
 			"lane": int(n["lane"]),
 			"type": str(n.get("type", "tap")),
 			"forbidden": bool(n.get("forbidden", false)),
+			"motion": (n.get("motion", {}) as Dictionary).duplicate(true),
 			"hit": false,
 			"grade": "",
 			"delta_ms": 0.0,
@@ -160,6 +210,9 @@ static func normalize_notes(raw_notes) -> Array:
 			n["forbidden"] = true
 		var typ := str(raw.get("type", "tap"))
 		n["type"] = typ if typ in ["tap", "hold", "catch"] else "tap"
+		var motion := normalize_note_motion(raw.get("motion", {}))
+		if not motion.is_empty():
+			n["motion"] = motion
 		if raw.has("hp"):
 			n["hp"] = snappedf(float(raw["hp"]), 0.01)
 		if raw.has("hp_miss"):
@@ -237,7 +290,7 @@ static func load_hp(song: Dictionary, diff: String) -> Dictionary:
 	}
 
 ## 谱面 JSON 文本（统一格式，编辑器保存用）
-static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Array = [], hp: Dictionary = {}, hp_events: Array = [], bpm_changes: Array = []) -> String:
+static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Array = [], hp: Dictionary = {}, hp_events: Array = [], bpm_changes: Array = [], motion: Dictionary = {}) -> String:
 	var clean: Array = []
 	for n in normalize_notes(notes):
 		clean.append(n)
@@ -249,6 +302,10 @@ static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Arra
 		"notes": clean,
 		"effects": normalize_effects(effects),
 	}
+	if not motion.is_empty():
+		var m := normalize_motion(motion)
+		if not (m["spaces"] as Array).is_empty() or not (m["tracks"] as Array).is_empty():
+			data["motion"] = m
 	if not hp.is_empty():
 		var h := {}
 		for k in HP_DEFAULTS.keys():

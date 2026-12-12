@@ -253,6 +253,8 @@ const OUTRO_HOLD_T := 0.15    ## 退场：模糊到位后停一下再切结算
 var song: Dictionary = {}
 var diff := ""
 var notes: Array = []
+## HMS：旧谱面由适配层补默认层级；只有带 motion.space 的音符才额外求值。
+var motion_eval: MotionEvaluator
 var chords := {}
 var audio: AudioStreamPlayer
 var audio_missing := false
@@ -541,6 +543,7 @@ func _ready() -> void:
 	windows = Judge.windows_for_song(song)
 	windows = Judge.with_settings(windows, Game.settings)
 	notes = ChartLoader.load_chart(song, diff)
+	motion_eval = MotionChartAdapter.build({"motion": ChartLoader.load_motion(song, diff)})
 	if notes.is_empty():
 		_empty_error("谱面为空或缺失")
 		return
@@ -3138,6 +3141,43 @@ func _draw_catch(cx: float, y: float, w: float) -> void:
 	stage.draw_line(Vector2(x0 + k, y0 + 3.0), Vector2(x1 - k, y0 + 3.0), Color(1, 1, 1, 0.6), 1.0)
 	stage.draw_line(Vector2(x0 + k, y1 - 3.0), Vector2(x1 - k, y1 - 3.0), Color(1, 1, 1, 0.6), 1.0)
 
+func _note_has_motion(n: Dictionary) -> bool:
+	var motion = n.get("motion", {})
+	return motion is Dictionary and not motion.is_empty() and str(motion.get("space", "")).strip_edges() != ""
+
+func _note_motion_transform(n: Dictionary, time: float) -> Transform2D:
+	if motion_eval == null or not _note_has_motion(n):
+		return Transform2D.IDENTITY
+	return motion_eval.evaluate_note_transform(n, time)
+
+func _note_motion_offset(mt: Transform2D) -> Vector2:
+	if stage == null:
+		return Vector2.ZERO
+	return MotionChartAdapter.map_design_delta(mt.origin, stage.size)
+
+func _draw_bar_motion(n: Dictionary, cx: float, y: float, w: float, col: Color,
+		chord: bool, forbidden: bool, seed: int, time: float) -> void:
+	var mt := _note_motion_transform(n, time)
+	if mt.is_equal_approx(Transform2D.IDENTITY):
+		_draw_bar(cx, y, w, col, chord, forbidden, seed)
+		return
+	stage.draw_set_transform(Vector2(cx, y) + _note_motion_offset(mt), mt.get_rotation(), mt.get_scale())
+	_draw_bar(0.0, 0.0, w, col, chord, forbidden, seed)
+	stage.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_catch_motion(n: Dictionary, cx: float, y: float, w: float, time: float) -> void:
+	var mt := _note_motion_transform(n, time)
+	if mt.is_equal_approx(Transform2D.IDENTITY):
+		_draw_catch(cx, y, w)
+		return
+	stage.draw_set_transform(Vector2(cx, y) + _note_motion_offset(mt), mt.get_rotation(), mt.get_scale())
+	_draw_catch(0.0, 0.0, w)
+	stage.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _motion_apply_point(p: Vector2, pivot: Vector2, mt: Transform2D) -> Vector2:
+	var scaled := (p - pivot) * mt.get_scale()
+	return pivot + scaled.rotated(mt.get_rotation()) + _note_motion_offset(mt)
+
 func _dashed_line(p1: Vector2, p2: Vector2, col: Color, width: float, dash: float, gap: float) -> void:
 	var d := p1.distance_to(p2)
 	if d <= 0.1:
@@ -3257,6 +3297,7 @@ func _draw_stage() -> void:
 			if n["hit"] and not dimmed:
 				continue
 			var typ := str(n.get("type", "tap"))
+			var motion_note := _note_has_motion(n)
 			var jt := float(n["t"]) + offset + visual_offset
 			var y := _y_at(jt, now, line_y)
 			var lane := int(n["lane"])
@@ -3278,11 +3319,11 @@ func _draw_stage() -> void:
 					alpha = 0.62 * clampf(tail_gap / maxf(line_y * 0.12, 1.0), 0.0, 1.0)
 					if alpha <= 0.01 or tail_y > line_y + 2.0:
 						continue
-				if y > line_y + 2.0:
+				if y > line_y + 2.0 and not motion_note:
 					continue
 				var a_y := clampf(y, -80.0, h)
 				var b_y := clampf(tail_y, -80.0, h)
-				if a_y <= -NOTE_H and b_y <= -NOTE_H:
+				if a_y <= -NOTE_H and b_y <= -NOTE_H and not motion_note:
 					continue
 				if not dimmed:
 					alpha = clampf(y / maxf(line_y * 0.20, 1.0), 0.35, 1.0)
@@ -3292,10 +3333,14 @@ func _draw_stage() -> void:
 				var b_s := _scale_at(b_y, line_y)
 				var head_w := (lane_w * NOTE_W_RATIO) * a_s
 				var tail_w := (lane_w * NOTE_W_RATIO) * b_s
-				var qa_l := Vector2(a_cx - head_w / 2.0, a_y)
-				var qa_r := Vector2(a_cx + head_w / 2.0, a_y)
-				var qb_r := Vector2(b_cx + tail_w / 2.0, b_y)
-				var qb_l := Vector2(b_cx - tail_w / 2.0, b_y)
+				var hmt := _note_motion_transform(n, now)
+				var pivot := Vector2(a_cx, a_y)
+				var qa_l := _motion_apply_point(Vector2(a_cx - head_w / 2.0, a_y), pivot, hmt)
+				var qa_r := _motion_apply_point(Vector2(a_cx + head_w / 2.0, a_y), pivot, hmt)
+				var qb_r := _motion_apply_point(Vector2(b_cx + tail_w / 2.0, b_y), pivot, hmt)
+				var qb_l := _motion_apply_point(Vector2(b_cx - tail_w / 2.0, b_y), pivot, hmt)
+				var ha := _motion_apply_point(Vector2(a_cx, a_y), pivot, hmt)
+				var hb := _motion_apply_point(Vector2(b_cx, b_y), pivot, hmt)
 				var fill_a := 0.20 * alpha
 				var edge_a := 0.65 * alpha
 				# 血日关：长条也换成红系，压暗一点，别在深色轨道上糊成大白板
@@ -3303,41 +3348,43 @@ func _draw_stage() -> void:
 				if boss_hp:
 					fill_a = 0.11 * alpha
 					edge_a = 0.55 * alpha
-				if a_y > b_y + 1.0:
-					# 二维区域：A 的左/右到 B 的左/右（跟着轨道一起斜）
+				if qa_l.y > qb_l.y + 1.0:
+					# 二维区域：A 的左/右到 B 的左/右（跟着轨道一起斜，也吃 HMS 的旋转/缩放）
 					stage.draw_colored_polygon(PackedVector2Array([qa_l, qa_r, qb_r, qb_l]), Color(hold_col, fill_a))
 					stage.draw_line(qa_l, qb_l, Color(hold_col, edge_a), 1.0)
 					stage.draw_line(qa_r, qb_r, Color(hold_col, edge_a), 1.0)
 					# 两个音符中点用虚线连起来
-					_dashed_line(Vector2(a_cx, a_y), Vector2(b_cx, b_y), Color(hold_col, 0.45 * alpha), 1.5, 5.0, 5.0)
+					_dashed_line(ha, hb, Color(hold_col, 0.45 * alpha), 1.5, 5.0, 5.0)
 					# 尾端封口：不然长条看着像没有尽头
-					stage.draw_rect(Rect2(b_cx - tail_w / 2.0, b_y - 1.5, tail_w, 3.0), Color(hold_col, 0.6 * alpha))
+					stage.draw_line(qb_l, qb_r, Color(hold_col, 0.6 * alpha), 3.0)
 				if dimmed:
 					# 被判定线吸收的位置留一道收束光，读起来是「滑进去」而不是「碰一下就没了」
 					stage.draw_rect(Rect2(lane * lane_w, line_y - 1.0, lane_w, 2.0), Color(hold_col, 0.55 * alpha))
-				elif a_y <= line_y + 2.0:
-					_draw_bar(a_cx, a_y, head_w, Color(hold_col, alpha), false, false,
+				elif qa_l.y <= line_y + 2.0:
+					stage.draw_set_transform(ha, hmt.get_rotation(), hmt.get_scale())
+					_draw_bar(0.0, 0.0, head_w, Color(hold_col, alpha), false, false,
 						int(absf(float(n["t"]) * 997.0)) + int(n["lane"]) * 7919)
+					stage.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				continue
 
 			if typ == "catch":
-				if y < -NOTE_H or y > line_y + 2.0:
+				if (y < -NOTE_H or y > line_y + 2.0) and not motion_note:
 					continue
 				if dimmed and now - float(n.get("vanish_at", now)) > 0.45:
 					continue
 				var ccx := _x_at(base_cx, y, line_y, center)
 				var cs := _scale_at(y, line_y)
 				# 黄键（接住型）窄一点：铺满整列会和普通音符抢读，4K 里它本来就该是另一类东西
-				_draw_catch(ccx, y, (lane_w * 0.62) * cs)
+				_draw_catch_motion(n, ccx, y, (lane_w * 0.62) * cs, now)
 				continue
 
 			var far := clampf(y / maxf(line_y * 0.20, 1.0), 0.35, 1.0)
-			if y < -NOTE_H or y > line_y + 2.0:
+			if (y < -NOTE_H or y > line_y + 2.0) and not motion_note:
 				continue
 			var tcx := _x_at(base_cx, y, line_y, center)
 			var ts := _scale_at(y, line_y)
-			_draw_bar(tcx, y, (lane_w * NOTE_W_RATIO) * ts, Color(note_col, far), chords.has(idx),
-				bool(n.get("forbidden", false)), int(absf(float(n["t"]) * 997.0)) + lane * 7919)
+			_draw_bar_motion(n, tcx, y, (lane_w * NOTE_W_RATIO) * ts, Color(note_col, far), chords.has(idx),
+				bool(n.get("forbidden", false)), int(absf(float(n["t"]) * 997.0)) + lane * 7919, now)
 
 	if fx != null and state == "playing":
 		fx.draw_on(stage, now, line_y, lane_w, h)

@@ -28,6 +28,24 @@ var song: Dictionary = {}
 var diff := "ez"
 var notes_by_diff := {"ez": [], "hd": []}
 var effects_by_diff := {"ez": [], "hd": []}
+## HMS：每个难度独立一份 {spaces: Array, tracks: Array}；旧谱面为空，由适配层补默认参考系。
+var motion_by_diff := {"ez": {}, "hd": {}}
+var motion_revision := 0
+var motion_eval_cache: MotionEvaluator
+var motion_eval_rev := -1
+var motion_current_space := "chart"
+var motion_syncing := false
+var motion_btn: Button
+var motion_box: VBoxContainer
+var motion_space_list: ItemList
+var motion_kf_list: ItemList
+var motion_interp_option: OptionButton
+var motion_x_spin: SpinBox
+var motion_y_spin: SpinBox
+var motion_rot_spin: SpinBox
+var motion_scale_x_spin: SpinBox
+var motion_scale_y_spin: SpinBox
+var motion_skew_spin: SpinBox
 ## 谱面特效类型（对照 Rhythm Doctor 编辑器事件）
 const FX_TYPES := [
 	["shake", "震撼"], ["flash", "闪白"], ["zoom", "缩放"], ["rotate", "旋转"],
@@ -181,6 +199,7 @@ func _ready() -> void:
 	UIKit.bg_rect(self)
 	autosave_enabled = bool(Game.get_setting("editor_autosave", true))
 	_build_ui()
+	_motion_refresh_spaces()
 	_ensure_audio_player()
 	_refresh_song_option()
 	_build_wizard_layer()
@@ -410,6 +429,81 @@ func _build_side(side: VBoxContainer) -> void:
 		11, UIKit.DIM)
 	fx_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
+	# ---------------- HMS 运动系统 ----------------
+	motion_btn = UIKit.button(box, "运动系统 HMS ▸", Vector2(0, 34), 13)
+	motion_btn.pressed.connect(func() -> void:
+		motion_box.visible = not motion_box.visible
+		motion_btn.text = "运动系统 HMS " + ("▾" if motion_box.visible else "▸")
+	)
+	motion_box = UIKit.vbox(box, 6)
+	motion_box.visible = false
+
+	var motion_hint := UIKit.label(motion_box,
+		"层级：stage → chart → lane_N。旧谱面自动适配，不改判定。自由层可让音符离开原轨道，但判定 lane 保留。",
+		11, UIKit.DIM)
+	motion_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	motion_space_list = ItemList.new()
+	motion_space_list.custom_minimum_size = Vector2(0, 112)
+	motion_space_list.add_theme_font_size_override("font_size", 12)
+	motion_space_list.item_selected.connect(_on_motion_space_selected)
+	motion_box.add_child(motion_space_list)
+
+	var motion_btns := UIKit.hbox(motion_box, 6)
+	var b_free := UIKit.button(motion_btns, "新建自由层", Vector2(0, 32), 12)
+	b_free.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_free.pressed.connect(_create_free_space)
+	var b_del := UIKit.button(motion_btns, "删除", Vector2(0, 32), 12)
+	b_del.pressed.connect(_delete_motion_space)
+
+	var b_bind := UIKit.button(motion_box, "把当前参考系应用到选中音符", Vector2(0, 32), 12)
+	b_bind.pressed.connect(_assign_motion_to_selected)
+
+	var transform_row := UIKit.hbox(motion_box, 6)
+	motion_x_spin = _spin(-1920, 1920, 0, 1)
+	motion_y_spin = _spin(-1080, 1080, 0, 1)
+	motion_x_spin.tooltip_text = "X（设计画布 1920×1080）"
+	motion_y_spin.tooltip_text = "Y（设计画布 1920×1080）"
+	transform_row.add_child(_labeled_spin("X", motion_x_spin))
+	transform_row.add_child(_labeled_spin("Y", motion_y_spin))
+	var transform_row2 := UIKit.hbox(motion_box, 6)
+	motion_rot_spin = _spin(-3600, 3600, 0, 1)
+	motion_rot_spin.tooltip_text = "旋转角度（UI 度，内部弧度）"
+	motion_scale_x_spin = _spin(-10, 10, 1, 0.01)
+	motion_scale_y_spin = _spin(-10, 10, 1, 0.01)
+	motion_skew_spin = _spin(-89, 89, 0, 1)
+	transform_row2.add_child(_labeled_spin("角度", motion_rot_spin))
+	transform_row2.add_child(_labeled_spin("缩放X", motion_scale_x_spin))
+	transform_row2.add_child(_labeled_spin("缩放Y", motion_scale_y_spin))
+	transform_row2.add_child(_labeled_spin("斜切", motion_skew_spin))
+	for sp in [motion_x_spin, motion_y_spin, motion_rot_spin, motion_scale_x_spin, motion_scale_y_spin, motion_skew_spin]:
+		(sp as SpinBox).value_changed.connect(_on_motion_base_changed)
+
+	var kf_row := UIKit.hbox(motion_box, 6)
+	var b_kf_add := UIKit.button(kf_row, "在播放头加关键帧", Vector2(0, 32), 12)
+	b_kf_add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_kf_add.pressed.connect(_motion_add_keyframe)
+	var b_kf_del := UIKit.button(kf_row, "删关键帧", Vector2(0, 32), 12)
+	b_kf_del.pressed.connect(_motion_delete_keyframe)
+
+	motion_kf_list = ItemList.new()
+	motion_kf_list.custom_minimum_size = Vector2(0, 88)
+	motion_kf_list.add_theme_font_size_override("font_size", 11)
+	motion_box.add_child(motion_kf_list)
+
+	motion_interp_option = OptionButton.new()
+	motion_interp_option.add_theme_font_size_override("font_size", 12)
+	for t in ["Linear", "Ease", "Bezier"]:
+		motion_interp_option.add_item(t)
+	motion_interp_option.item_selected.connect(func(i: int) -> void:
+		var track := _motion_ensure_track(motion_current_space)
+		if track.is_empty():
+			return
+		track["interpolation"] = i
+		_motion_touch()
+	)
+	_row(motion_box, "插值", motion_interp_option)
+
 	_section_title(box, "视图")
 	snap_option = OptionButton.new()
 	snap_option.add_theme_font_size_override("font_size", 14)
@@ -584,7 +678,7 @@ func _save_special() -> bool:
 	var path := dir.path_join(entry)
 	var text := ChartLoader.chart_to_text(
 		notes_by_diff[diff], float(song.get("bpm", 120.0)), 0.0,
-		effects_by_diff[diff], hp_cfg, hp_events)
+		effects_by_diff[diff], hp_cfg, hp_events, [], motion_by_diff.get(diff, {}))
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		_show_toast("写入失败：" + path, UIKit.DANGER)
@@ -596,6 +690,299 @@ func _save_special() -> bool:
 	_update_status()
 	_update_footer()
 	return true
+
+## ---------------- HMS 运动系统 ----------------
+
+func _motion_payload(d := "") -> Dictionary:
+	var key := diff if d == "" else d
+	if not motion_by_diff.has(key) or not (motion_by_diff[key] is Dictionary):
+		motion_by_diff[key] = {"spaces": [], "tracks": []}
+	var payload: Dictionary = motion_by_diff[key]
+	if not (payload.get("spaces", null) is Array):
+		payload["spaces"] = []
+	if not (payload.get("tracks", null) is Array):
+		payload["tracks"] = []
+	return payload
+
+func _motion_default_parent(id: String) -> String:
+	if id == "stage":
+		return ""
+	if id == "chart":
+		return "stage"
+	if id.begins_with("lane_"):
+		return "chart"
+	return "chart"
+
+func _motion_default_type(id: String) -> String:
+	if id == "stage":
+		return "stage"
+	if id == "chart":
+		return "chart"
+	if id.begins_with("lane_"):
+		return "lane"
+	return "free"
+
+func _motion_find_space(id: String) -> Dictionary:
+	for item in _motion_payload().get("spaces", []):
+		if item is Dictionary and str(item.get("id", "")) == id:
+			return item
+	return {}
+
+func _motion_space_data(id: String) -> Dictionary:
+	var found := _motion_find_space(id)
+	if not found.is_empty():
+		return found
+	return {
+		"id": id,
+		"parent": _motion_default_parent(id),
+		"type": _motion_default_type(id),
+		"transform": {
+			"position": [0.0, 0.0],
+			"rotation": 0.0,
+			"scale": [1.0, 1.0],
+			"skew": 0.0,
+		},
+	}
+
+func _motion_upsert_space(id: String) -> Dictionary:
+	var found := _motion_find_space(id)
+	if not found.is_empty():
+		return found
+	var made := _motion_space_data(id)
+	(_motion_payload()["spaces"] as Array).append(made)
+	return made
+
+func _motion_space_ids() -> Array:
+	var out: Array = ["stage", "chart", "lane_0", "lane_1", "lane_2", "lane_3"]
+	for item in _motion_payload().get("spaces", []):
+		if item is Dictionary:
+			var id := str(item.get("id", ""))
+			if id != "" and not out.has(id):
+				out.append(id)
+	return out
+
+func _motion_space_label(id: String) -> String:
+	var kind := _motion_default_type(id)
+	match kind:
+		"stage":
+			return "[STAGE] stage"
+		"chart":
+			return "[CHART] chart"
+		"lane":
+			return "[LANE] " + id
+		_:
+			return "[FREE] " + id
+
+func _motion_refresh_spaces() -> void:
+	if motion_space_list == null:
+		return
+	motion_syncing = true
+	motion_space_list.clear()
+	var ids := _motion_space_ids()
+	var select := 0
+	for i in ids.size():
+		var id := str(ids[i])
+		motion_space_list.add_item(_motion_space_label(id))
+		motion_space_list.set_item_metadata(i, id)
+		if id == motion_current_space:
+			select = i
+	if not ids.has(motion_current_space) and not ids.is_empty():
+		motion_current_space = str(ids[0])
+	motion_space_list.select(select)
+	motion_syncing = false
+	_motion_refresh_fields()
+
+func _motion_refresh_fields() -> void:
+	if motion_x_spin == null:
+		return
+	var space := _motion_space_data(motion_current_space)
+	var tr: Dictionary = space.get("transform", {})
+	if not (tr is Dictionary):
+		tr = {}
+	var pos := _motion_vec2(tr.get("position", [0.0, 0.0]))
+	var scl := _motion_vec2(tr.get("scale", [1.0, 1.0]))
+	motion_syncing = true
+	motion_x_spin.set_value_no_signal(pos.x)
+	motion_y_spin.set_value_no_signal(pos.y)
+	motion_rot_spin.set_value_no_signal(rad_to_deg(float(tr.get("rotation", 0.0))))
+	motion_scale_x_spin.set_value_no_signal(scl.x)
+	motion_scale_y_spin.set_value_no_signal(scl.y)
+	motion_skew_spin.set_value_no_signal(rad_to_deg(float(tr.get("skew", 0.0))))
+	motion_syncing = false
+	var track := _motion_find_track(motion_current_space)
+	motion_interp_option.select(int(track.get("interpolation", 0)) if not track.is_empty() else 0)
+	_motion_refresh_keyframes()
+
+func _motion_vec2(raw) -> Vector2:
+	if raw is Array and raw.size() >= 2:
+		return Vector2(float(raw[0]), float(raw[1]))
+	return Vector2.ZERO
+
+func _motion_current_transform_dict() -> Dictionary:
+	return {
+		"position": [snappedf(motion_x_spin.value, 0.001), snappedf(motion_y_spin.value, 0.001)],
+		"rotation": snappedf(deg_to_rad(motion_rot_spin.value), 0.0001),
+		"scale": [snappedf(motion_scale_x_spin.value, 0.0001), snappedf(motion_scale_y_spin.value, 0.0001)],
+		"skew": snappedf(deg_to_rad(motion_skew_spin.value), 0.0001),
+	}
+
+func _on_motion_space_selected(index: int) -> void:
+	if motion_syncing or motion_space_list == null:
+		return
+	var id := str(motion_space_list.get_item_metadata(index))
+	motion_current_space = id
+	_motion_refresh_fields()
+
+func _on_motion_base_changed(_v: float) -> void:
+	if motion_syncing:
+		return
+	var space := _motion_upsert_space(motion_current_space)
+	space["transform"] = _motion_current_transform_dict()
+	_motion_touch()
+
+func _motion_touch() -> void:
+	motion_revision += 1
+	motion_eval_rev = -1
+	_mark_dirty()
+	_queue_draw()
+
+func _motion_find_track(space_id: String) -> Dictionary:
+	for item in _motion_payload().get("tracks", []):
+		if item is Dictionary and str(item.get("target", item.get("target_id", ""))) == space_id:
+			return item
+	return {}
+
+func _motion_ensure_track(space_id: String) -> Dictionary:
+	var found := _motion_find_track(space_id)
+	if not found.is_empty():
+		return found
+	var track := {
+		"id": space_id + "_motion",
+		"target": space_id,
+		"interpolation": 0,
+		"enabled": true,
+		"keyframes": [],
+	}
+	(_motion_payload()["tracks"] as Array).append(track)
+	return track
+
+func _motion_refresh_keyframes() -> void:
+	if motion_kf_list == null:
+		return
+	motion_kf_list.clear()
+	var track := _motion_find_track(motion_current_space)
+	if track.is_empty():
+		return
+	var keys: Array = track.get("keyframes", [])
+	var sorted: Array = keys.duplicate(true)
+	sorted.sort_custom(func(a, b): return float(a.get("t", 0.0)) < float(b.get("t", 0.0)))
+	for i in sorted.size():
+		var k: Dictionary = sorted[i]
+		var tr: Dictionary = k.get("transform", {})
+		var pos := _motion_vec2(tr.get("position", [0.0, 0.0]))
+		motion_kf_list.add_item("%s  X%.0f Y%.0f" % [_fmt_time(float(k.get("t", 0.0))), pos.x, pos.y])
+		motion_kf_list.set_item_metadata(i, float(k.get("t", 0.0)))
+
+func _motion_add_keyframe() -> void:
+	var track := _motion_ensure_track(motion_current_space)
+	var keys: Array = track["keyframes"]
+	var t := snappedf(maxf(cursor_time, 0.0), 0.001)
+	var kept: Array = []
+	for k in keys:
+		if k is Dictionary and absf(float(k.get("t", 0.0)) - t) > 0.0005:
+			kept.append(k)
+	kept.append({"t": t, "transform": _motion_current_transform_dict()})
+	kept.sort_custom(func(a, b): return float(a.get("t", 0.0)) < float(b.get("t", 0.0)))
+	track["keyframes"] = kept
+	_motion_touch()
+	_motion_refresh_keyframes()
+
+func _motion_delete_keyframe() -> void:
+	var track := _motion_find_track(motion_current_space)
+	if track.is_empty() or motion_kf_list == null or motion_kf_list.get_selected_items().is_empty():
+		return
+	var idx := int(motion_kf_list.get_selected_items()[0])
+	if idx < 0:
+		return
+	var t := float(motion_kf_list.get_item_metadata(idx))
+	var kept: Array = []
+	for k in track.get("keyframes", []):
+		if k is Dictionary and absf(float(k.get("t", 0.0)) - t) > 0.0005:
+			kept.append(k)
+	track["keyframes"] = kept
+	_motion_touch()
+	_motion_refresh_keyframes()
+
+func _create_free_space() -> void:
+	var n := 1
+	while _motion_space_ids().has("free_%d" % n):
+		n += 1
+	var id := "free_%d" % n
+	var space := {
+		"id": id,
+		"parent": "chart",
+		"type": "free",
+		"transform": {
+			"position": [0.0, 0.0],
+			"rotation": 0.0,
+			"scale": [1.0, 1.0],
+			"skew": 0.0,
+		},
+	}
+	(_motion_payload()["spaces"] as Array).append(space)
+	motion_current_space = id
+	_motion_touch()
+	_motion_refresh_spaces()
+	_show_toast("已创建自由参考系 " + id + "，选中音符后可绑定。", UIKit.ACCENT)
+
+func _delete_motion_space() -> void:
+	if motion_current_space in ["stage", "chart", "lane_0", "lane_1", "lane_2", "lane_3"]:
+		_show_toast("默认参考系不能删除。", UIKit.DIM)
+		return
+	var id := motion_current_space
+	var spaces: Array = _motion_payload()["spaces"]
+	for i in range(spaces.size() - 1, -1, -1):
+		if spaces[i] is Dictionary and str(spaces[i].get("id", "")) == id:
+			spaces.remove_at(i)
+	var tracks: Array = _motion_payload()["tracks"]
+	for i in range(tracks.size() - 1, -1, -1):
+		if tracks[i] is Dictionary and str(tracks[i].get("target", "")) == id:
+			tracks.remove_at(i)
+	for n in notes_by_diff.get(diff, []):
+		var motion = n.get("motion", {})
+		if motion is Dictionary and str(motion.get("space", "")) == id:
+			n.erase("motion")
+	motion_current_space = "chart"
+	_motion_touch()
+	_motion_refresh_spaces()
+	_show_toast("已删除 " + id + "，相关音符回到默认轨道。", UIKit.DIM)
+
+func _assign_motion_to_selected() -> void:
+	var picked := _selected_notes()
+	if picked.is_empty():
+		_show_toast("先框选或点选音符，再绑定参考系。", UIKit.DIM)
+		return
+	var id := motion_current_space
+	for n in picked:
+		if id == "lane_%d" % int(n.get("lane", 0)):
+			n.erase("motion")
+		else:
+			n["motion"] = {"space": id}
+	_motion_touch()
+	_show_toast("已把 %d 个音符绑定到 %s（判定 lane 不变）。" % [picked.size(), id], UIKit.ACCENT)
+
+func _motion_evaluator() -> MotionEvaluator:
+	if motion_eval_cache != null and motion_eval_rev == motion_revision:
+		return motion_eval_cache
+	motion_eval_cache = MotionChartAdapter.build({"motion": _motion_payload()})
+	motion_eval_rev = motion_revision
+	return motion_eval_cache
+
+func _motion_transform_for(note: Dictionary) -> Transform2D:
+	var payload := _motion_payload()
+	if (payload.get("spaces", []) as Array).is_empty() and (payload.get("tracks", []) as Array).is_empty():
+		return Transform2D.IDENTITY
+	return _motion_evaluator().evaluate_note_transform(note, float(note.get("t", 0.0)))
 
 func _toggle_info() -> void:
 	info_box.visible = not info_box.visible
@@ -737,6 +1124,15 @@ func _row(parent: Node, label_text: String, control: Control) -> HBoxContainer:
 	h.add_child(control)
 	return h
 
+func _labeled_spin(text: String, control: Control) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := UIKit.label(v, text, 10, UIKit.DIM)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(control)
+	return v
+
 func _line_edit(key: String) -> LineEdit:
 	var e := LineEdit.new()
 	e.add_theme_font_size_override("font_size", 13)
@@ -786,9 +1182,11 @@ func load_song(s: Dictionary) -> bool:
 		diff_ids = ["ez", "hd"]
 	notes_by_diff = {}
 	effects_by_diff = {}
+	motion_by_diff = {}
 	for d in diff_ids:
 		notes_by_diff[d] = []
 		effects_by_diff[d] = []
+		motion_by_diff[d] = {"spaces": [], "tracks": []}
 	audio_bytes = PackedByteArray()
 	audio_entry = str(s.get("audio", ""))
 	cover_bytes = PackedByteArray()
@@ -843,6 +1241,7 @@ func load_song(s: Dictionary) -> bool:
 		var raw := ChartLoader.load_chart_raw(song, str(d))
 		notes_by_diff[d] = raw["notes"] if bool(raw["ok"]) else []
 		effects_by_diff[d] = raw.get("effects", []) if bool(raw["ok"]) else []
+		motion_by_diff[d] = raw.get("motion", {"spaces": [], "tracks": []}) if bool(raw["ok"]) else {"spaces": [], "tracks": []}
 		if bool(raw["ok"]) and str(d) == str(diff_ids[0]):
 			# 谱面自带 bpm 时优先用它
 			var cbpm := float(raw.get("bpm", 0.0))
@@ -856,6 +1255,10 @@ func load_song(s: Dictionary) -> bool:
 	if diff == "":
 		diff = str(diff_ids[0])
 	fx_sel = -1
+	motion_current_space = "chart"
+	motion_revision += 1
+	motion_eval_rev = -1
+	_motion_refresh_spaces()
 	# 血日关：hp / hp_events 跟着谱面文件走（白穗专用）
 	var hraw := ChartLoader.load_chart_raw(song, diff)
 	hp_cfg = hraw.get("hp", {}) if hraw.get("hp", null) is Dictionary else {}
@@ -970,6 +1373,10 @@ func _switch_diff(d: String) -> void:
 	hold_pending.clear()
 	select_all = false
 	fx_sel = -1
+	motion_current_space = "chart"
+	motion_revision += 1
+	motion_eval_rev = -1
+	_motion_refresh_spaces()
 	_update_meta_fields()
 	_queue_draw()
 	_update_status()
@@ -1189,6 +1596,7 @@ func _snapshot() -> Dictionary:
 	return {
 		"notes": notes_by_diff.duplicate(true),
 		"fx": effects_by_diff.duplicate(true),
+		"motion": motion_by_diff.duplicate(true),
 		"hp": hp_events.duplicate(true),
 		"hp_cfg": hp_cfg.duplicate(true),
 	}
@@ -1215,8 +1623,12 @@ func _mark_dirty() -> void:
 func _apply_snapshot(s: Dictionary) -> void:
 	notes_by_diff = (s.get("notes", {}) as Dictionary).duplicate(true)
 	effects_by_diff = (s.get("fx", {}) as Dictionary).duplicate(true)
+	motion_by_diff = (s.get("motion", {}) as Dictionary).duplicate(true)
 	hp_events = (s.get("hp", []) as Array).duplicate(true)
 	hp_cfg = (s.get("hp_cfg", {}) as Dictionary).duplicate(true)
+	motion_revision += 1
+	motion_eval_rev = -1
+	_motion_refresh_spaces()
 	fx_sel = -1
 	select_all = false
 	hold_pending.clear()
@@ -1580,6 +1992,28 @@ func _draw_timeline() -> void:
 			else:
 				canvas.draw_rect(Rect2(x - nw / 2.0, y - nh / 2.0, nw, nh), col)
 				canvas.draw_rect(Rect2(x - nw / 2.0, y - nh / 2.0, nw * 0.3, nh), Color(1, 1, 1, 0.35))
+
+	# HMS 视觉预览：有 motion 的音符在原轨道旁画一颗变换后的幽灵，
+	# 判定/编辑命中仍以原 lane + time 为准，避免“看起来在这里、判定在别处”。
+	var motion_payload := _motion_payload()
+	if not (motion_payload.get("spaces", []) as Array).is_empty() or not (motion_payload.get("tracks", []) as Array).is_empty():
+		for n in notes_by_diff[diff]:
+			if not (n.get("motion", {}) is Dictionary) or (n.get("motion", {}) as Dictionary).is_empty():
+				continue
+			var mlane := int(n.get("lane", 0))
+			var mx := (float(n.get("t", 0.0)) - view_start) * pps
+			var my := lane_top + mlane * row_h + row_h / 2.0
+			if mx < -60 or mx > w + 60:
+				continue
+			var mt := _motion_transform_for(n)
+			if mt.is_equal_approx(Transform2D.IDENTITY):
+				continue
+			var ghost_col: Color = UIKit.LANE_COLORS[mlane]
+			canvas.draw_line(Vector2(mx, my), Vector2(mx + mt.origin.x, my + mt.origin.y), Color(UIKit.ACCENT, 0.22), 1.0)
+			canvas.draw_set_transform(Vector2(mx + mt.origin.x, my + mt.origin.y), mt.get_rotation(), mt.get_scale())
+			canvas.draw_rect(Rect2(-nw / 2.0, -nh / 2.0, nw, nh), Color(ghost_col, 0.5))
+			canvas.draw_rect(Rect2(-nw / 2.0, -nh / 2.0, nw, nh), Color(UIKit.ACCENT, 0.8), false, 1.0)
+			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 框选矩形
 	if box_selecting:
@@ -2445,7 +2879,8 @@ func build_files() -> Dictionary:
 		files[audio_entry] = audio_bytes
 	for d in diff_ids:
 		files["charts/%s.json" % str(d)] = ChartLoader.chart_to_text(
-			notes_by_diff.get(d, []), bpm, 0.0, effects_by_diff.get(d, []))
+			notes_by_diff.get(d, []), bpm, 0.0, effects_by_diff.get(d, []),
+			{}, [], [], motion_by_diff.get(d, {}))
 	if not cover_bytes.is_empty() and cover_entry != "":
 		files[cover_entry] = cover_bytes
 	return files
@@ -2738,6 +3173,10 @@ func _restore_draft() -> bool:
 	diff = str(st.get("diff", diff))
 	if not notes_by_diff.has(diff):
 		diff = str(diff_ids[0]) if not diff_ids.is_empty() else "ez"
+	motion_current_space = "chart"
+	motion_revision += 1
+	motion_eval_rev = -1
+	_motion_refresh_spaces()
 	var lv = st.get("levels", {})
 	if lv is Dictionary:
 		for d in lv.keys():
