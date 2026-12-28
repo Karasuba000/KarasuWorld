@@ -49,6 +49,26 @@
 - 未标注来源的截图与程序绘制图形由本项目生成。
 - 第三方曲绘的版权归原作者所有；本项目不声称拥有其版权。
 
+### 打击特效贴图（2026-12-29 新增）
+
+来源：**Kenney — Particle Pack**，许可 **CC0 1.0**（可商用、无需署名，署名仍被欢迎）。
+官方页面 <https://kenney.nl/assets/particle-pack>，本项目从 OpenGameArt 镜像下载
+<https://opengameart.org/sites/default/files/kenney_particlePack.zip>，
+ZIP 9.31 MiB，SHA-256 `163b839ba7f62f8a420da93a62beaa80013588d5d6b1eb30841e1a553635ad70`
+（与发行页公示哈希一致），原始许可全文随包保留在 `assets/fx/LICENSE_kenney_particle.txt`。
+
+只选收 5 张 512×512 的灰度粒子贴图，并做了一步转换：Kenney 的原图是**黑底 + 白色图形、alpha 全不透明**，直接放进 Godot 会用不透明黑块盖住画面，因此按 `alpha = 亮度`、`RGB = 白` 转成白 + 透明，再开启 mipmap（`assets/fx/*.png.import` 里 `mipmaps/generate=true`），避免缩放到 100~200px 时闪烁。
+
+| 项目内文件 | 原名 | 用途 |
+| --- | --- | --- |
+| `assets/fx/fx_star_perfect.png` | `star_06.png` | PERFECT 命中核心的四角星 |
+| `assets/fx/fx_rays_perfect.png` | `star_08.png` | PERFECT 外圈长射线 |
+| `assets/fx/fx_glow_good.png` | `circle_05.png` | 命中柔光体（PERFECT 金色底光 / GOOD 轨道色） |
+| `assets/fx/fx_ring_shock.png` | `circle_04.png` | 冲击波环的柔边 |
+| `assets/fx/fx_scorch_miss.png` | `scorch_02.png` | MISS 落空的灰白粉末 |
+
+接入点是 `scripts/hit_fx.gd`，只接管"光"的部分：轨道光带、火花线、飘字仍是程序绘制；贴图缺失或删除时自动退回纯矢量画法，不影响判定与帧率。
+
 ### 探索地图 · 稻荷神社（2026-12-24 重制）
 
 - 场景物件：`assets/east_shrine_free/` 选收 **EAST — Free Sample**（作者 **mmorwynn**，<https://mmorwynn.itch.io/east-free-sample>）的 large 尺寸子集（shrines / gardens / houses / bamboo）。许可：可用于任何项目（含商用），无需署名，但不得把素材文件本身作为素材包转售或再分发；原文见 [`assets/east_shrine_free/README.txt`](assets/east_shrine_free/README.txt)。页面披露其素材由程序化生成器绘制（AI 辅助写代码，不是 AI 图像模型绘制）。

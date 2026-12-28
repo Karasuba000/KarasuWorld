@@ -16,6 +16,21 @@ const POPUP_RISE := 30.0
 const MISS_TIME := 0.42
 const MISS_ALPHA := 0.24
 
+## 贴图（Kenney Particle Pack，CC0）：矢量画不出柔边光晕，这里只接管"光"的部分，
+## 光带、火花线、飘字仍然程序绘制。贴图缺失时自动退回纯矢量，不影响判定与帧率。
+const TEX_STAR := "res://assets/fx/fx_star_perfect.png"
+const TEX_GLOW := "res://assets/fx/fx_glow_good.png"
+const TEX_RING := "res://assets/fx/fx_ring_shock.png"
+const TEX_RAYS := "res://assets/fx/fx_rays_perfect.png"
+const TEX_SCORCH := "res://assets/fx/fx_scorch_miss.png"
+
+var _tex_star: Texture2D
+var _tex_glow: Texture2D
+var _tex_ring: Texture2D
+var _tex_rays: Texture2D
+var _tex_scorch: Texture2D
+var _tex_ready := false
+
 var quality := 1.0
 var _glows: Array = []    ## {lane, t0, color}
 var _rings: Array = []    ## {lane, t0, color}
@@ -33,7 +48,7 @@ func clear() -> void:
 ## 命中：轨道光带 + 扩散环 + 火花 + 飘字
 func spawn_hit(lane: int, grade: String, tag: String, now: float) -> void:
 	var color: Color = UIKit.GOLD if grade == "perfect" else UIKit.LANE_COLORS[lane]
-	_glows.append({"lane": lane, "t0": now, "color": color})
+	_glows.append({"lane": lane, "t0": now, "color": color, "kind": grade})
 	_rings.append({"lane": lane, "t0": now, "color": color})
 	_sparks.append({"lane": lane, "t0": now, "color": color, "seed": int(now * 1000.0) + lane * 7919})
 	var text := "PERFECT" if grade == "perfect" else "GOOD"
@@ -52,6 +67,7 @@ func spawn_miss(lane: int, now: float) -> void:
 ## 每帧绘制；line_y 为判定线纵坐标，lane_w 为单轨宽
 func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage_h: float) -> void:
 	_prune(now)
+	_ensure_tex()
 	for g in _glows:
 		var age: float = now - float(g["t0"])
 		if age < 0.0 or age > GLOW_TIME:
@@ -76,8 +92,19 @@ func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage
 		canvas.draw_rect(Rect2(x, line_y - 2.0, lane_w, 4.0), Color(col, 0.62 * k))
 		canvas.draw_line(Vector2(x, line_y - 3.0), Vector2(x, line_y + 3.0), Color(col, 0.85 * k), 2.0)
 		canvas.draw_line(Vector2(x + lane_w, line_y - 3.0), Vector2(x + lane_w, line_y + 3.0), Color(col, 0.85 * k), 2.0)
-		# 命中核心：小白点，让眼睛先抓到落点
-		canvas.draw_circle(Vector2(cx, line_y), 7.0 + 4.0 * (1.0 - k), Color(col, 0.22 * k))
+		# 命中核心：perfect 用柔光 + 四角星 + 长射线三层叠出爆点，good 只用一层柔光球
+		var age_n: float = age / GLOW_TIME
+		var kind := str(g["kind"])
+		if kind == "perfect":
+			_draw_sprite(canvas, _tex_glow, Vector2(cx, line_y), 124.0 + 74.0 * age_n, 0.0, Color(UIKit.GOLD, 0.60 * pow(k, 1.2)))
+			_draw_sprite(canvas, _tex_star, Vector2(cx, line_y), 84.0 + 96.0 * age_n, age * 2.1, Color(1.0, 1.0, 1.0, 0.98 * pow(k, 0.8)))
+			_draw_sprite(canvas, _tex_rays, Vector2(cx, line_y), 104.0 + 132.0 * age_n, -age * 1.3, Color(col, 0.58 * pow(k, 1.4)))
+		else:
+			_draw_sprite(canvas, _tex_glow, Vector2(cx, line_y), 96.0 + 56.0 * age_n, 0.0, Color(col, 0.70 * pow(k, 1.1)))
+		if _tex_glow == null and _tex_star == null:
+			# 贴图全缺时的老样子：一个软圆 + 一个白点，保证低配/删素材也能看
+			canvas.draw_circle(Vector2(cx, line_y), 7.0 + 4.0 * (1.0 - k), Color(col, 0.22 * k))
+		# 无论有没有贴图，都留一个极小的白点：连打时眼睛抓的还是这个落点
 		canvas.draw_circle(Vector2(cx, line_y), 2.2 + 1.2 * k, Color(1.0, 1.0, 1.0, 0.55 * k))
 
 	for r in _rings:
@@ -87,11 +114,17 @@ func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage
 		var lane: int = int(r["lane"])
 		var cx: float = lane * lane_w + lane_w / 2.0
 		var k: float = 1.0 - age / RING_TIME
-		var max_r: float = minf(lane_w * 0.34, 92.0)
+		var max_r: float = minf(lane_w * 0.42, 118.0)
 		var radius: float = 6.0 + (1.0 - k) * max_r
 		var col: Color = r["color"]
 		var a: float = RING_ALPHA * pow(k, 1.35)
-		canvas.draw_arc(Vector2(cx, line_y), radius, 0.0, TAU, 48, Color(col, a), 2.5, true)
+		# 冲击环：贴图负责柔光，细矢量环负责锐利边缘（只剩矢量时直接用粗线顶上）
+		var ring_d: float = radius * 2.06
+		_draw_sprite(canvas, _tex_ring, Vector2(cx, line_y), ring_d, 0.0, Color(col, a * 0.78))
+		if _tex_ring == null:
+			canvas.draw_arc(Vector2(cx, line_y), radius, 0.0, TAU, 48, Color(col, a), 2.5, true)
+		else:
+			canvas.draw_arc(Vector2(cx, line_y), radius * 0.94, 0.0, TAU, 48, Color(col, a * 0.72), 1.8, true)
 		# 内圈：让"命中"有一瞬间的双层冲击，而不是只有一条细线
 		canvas.draw_arc(Vector2(cx, line_y), radius * 0.58, 0.0, TAU, 32, Color(col, a * 0.45), 1.2, true)
 
@@ -106,7 +139,7 @@ func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage
 		var color: Color = s["color"]
 		var n := 3 if quality < 0.7 else 5
 		var base := float(seed % 97) / 97.0 * TAU
-		var max_r: float = minf(lane_w * 0.34, 92.0)
+		var max_r: float = minf(lane_w * 0.42, 118.0)
 		var ring_r: float = 6.0 + (1.0 - k) * max_r
 		for i in n:
 			# 火花只在扩散环外侧，避免在环内形成"齿轮"状放射线
@@ -129,6 +162,9 @@ func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage
 		var k: float = 1.0 - age / MISS_TIME
 		var cx: float = lane * lane_w + lane_w / 2.0
 		canvas.draw_rect(Rect2(x, line_y - 16.0, lane_w, 32.0), Color(UIKit.DANGER, MISS_ALPHA * k))
+		# 灰烬/焦痕贴图：让"没打中"落下来的是一团散开的影子，而不是只有两条红线
+		# 落空留的是"灰烟"：红底压红看不见、红底压黑在暗背景上也看不见，灰白粉末状才读得出来
+		_draw_sprite(canvas, _tex_scorch, Vector2(cx, line_y), 140.0 + 92.0 * (1.0 - k), 0.0, Color(0.62, 0.58, 0.60, 0.62 * pow(k, 0.9)))
 		var span: float = minf(lane_w * 0.10, 20.0)
 		canvas.draw_line(Vector2(cx - span, line_y - span), Vector2(cx + span, line_y + span), Color(UIKit.DANGER, 0.85 * k), 2.0, true)
 		canvas.draw_line(Vector2(cx + span, line_y - span), Vector2(cx - span, line_y + span), Color(UIKit.DANGER, 0.85 * k), 2.0, true)
@@ -165,3 +201,31 @@ func _prune(now: float) -> void:
 	_sparks = _sparks.filter(func(e): return now - float(e["t0"]) <= SPARK_TIME)
 	_popups = _popups.filter(func(e): return now - float(e["t0"]) <= POPUP_TIME)
 	_misses = _misses.filter(func(e): return now - float(e["t0"]) <= MISS_TIME)
+
+## 贴图只加载一次；文件被删掉或换成矢量风格时自动退化成 null，绘制分支会跳过
+func _ensure_tex() -> void:
+	if _tex_ready:
+		return
+	_tex_ready = true
+	_tex_star = _load_tex(TEX_STAR)
+	_tex_glow = _load_tex(TEX_GLOW)
+	_tex_ring = _load_tex(TEX_RING)
+	_tex_rays = _load_tex(TEX_RAYS)
+	_tex_scorch = _load_tex(TEX_SCORCH)
+
+func _load_tex(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+## 居中绘制一张贴图，可选旋转；rot 为 0 时走最快的一条路径（不设变换）
+func _draw_sprite(canvas: CanvasItem, tex: Texture2D, center: Vector2, size: float, rot: float, col: Color) -> void:
+	if tex == null or size <= 0.0 or col.a <= 0.004:
+		return
+	var half := Vector2(size, size) * 0.5
+	if absf(rot) < 0.0001:
+		canvas.draw_texture_rect(tex, Rect2(center - half, Vector2(size, size)), false, col)
+		return
+	canvas.draw_set_transform(center, rot, Vector2.ONE)
+	canvas.draw_texture_rect(tex, Rect2(-half, Vector2(size, size)), false, col)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
