@@ -1,0 +1,22 @@
+{
+ "grid": 32,
+ "anchor": "bottom centre of the image",
+ "layers": "top: draw over characters; posts: y-sort with characters; rope: straw rope under the tie beam, draw over the gate (same canvas as the gate)",
+ "gates": [
+  {
+   "name": "torii_small",
+   "file": "gates/torii_small.png",
+   "size": [
+    48,
+    64
+   ],
+   "anchor": [
+    24,
+    63
+   ],
+   "layers": {
+    "rope": "torii_small_rope.png"
+   }
+  }
+ ]
+}

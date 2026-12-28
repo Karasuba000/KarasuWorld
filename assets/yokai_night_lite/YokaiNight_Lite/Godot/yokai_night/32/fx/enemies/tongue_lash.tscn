@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="res://yokai_night/32/fx/enemies/tongue_lash_frames.tres" id="1_tongue_lash_frames"]
+
+[node name="tongue_lash" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("1_tongue_lash_frames")
+animation = &"tongue_lash_east"
+autoplay = "tongue_lash_east"
+centered = false
+offset = Vector2(-20, -20)

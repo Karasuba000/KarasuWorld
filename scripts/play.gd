@@ -47,7 +47,7 @@ const FAKE_MISS_CAP := 10
 ## 几何计算放在后台线程，主线程只做频谱采样和一次 draw_multiline_colors，避免拖慢判定。
 class SpectrumTerrain extends Control:
 	var levels: Array = []
-	var accent: Color = Color("#1FF0C0")
+	var accent: Color = UIKit.ACCENT
 	var analyzer
 	var _t := 0.0
 	var _bass := 0.0
@@ -399,6 +399,7 @@ var base_bpm := 120.0
 var cur_bpm := 120.0
 var bpm_changes: Array = []
 var hud_bpm_label: Label
+var net_hud: Control
 var chart_lead := 0.0      ## 开场留白（秒）：谱面整体后移这么多，音频也等这么久起播
 var audio_offset := 0.0    ## 音频 0 位置对应的谱面时间（= 留白长度）
 var audio_started := false
@@ -456,6 +457,18 @@ var cam_total := 1.0
 var cam_vec := Vector2.ZERO
 var invert_left := 0.0
 var invert_total := 1.0
+var chroma_left := 0.0
+var chroma_total := 1.0
+var chroma_strength := 1.0
+var gray_left := 0.0
+var gray_total := 1.0
+var gray_strength := 1.0
+var fish_left := 0.0
+var fish_total := 1.0
+var fish_strength := 1.0
+var noise_left := 0.0
+var noise_total := 1.0
+var noise_strength := 1.0
 var window_left := 0.0
 var window_total := 1.0
 var window_origin := Vector2i.ZERO
@@ -476,8 +489,8 @@ func _ready() -> void:
 	boss_hp = bool(song.get("boss_hp", false)) or bool(Game.last_play.get("boss_hp", false))
 	# 节能模式：方块簇换成扁平长条，弱显卡用
 	note_lite = bool(Game.get_setting("note_lite", false))
-	# 血日关也算 BOSS：整屏基调走红色（背景 / 轨道 / HUD）
-	boss_red = Game.is_boss(song) or fake_boss or boss_hp
+	# 血日关 / 红档曲目（About death）一屏基调走红：背景 / 轨道 / HUD 只在游玩这一首时切红
+	boss_red = Game.is_boss(song) or fake_boss or boss_hp or Game.song_red_skin(song)
 	track_red = 1.0 if boss_red else 0.0
 	# 0.9.2：章节终局 Boss 与隐藏终极关都可以显式挂机制。
 	var chapter := int(song.get("chapter", 0))
@@ -547,9 +560,17 @@ func _ready() -> void:
 	if notes.is_empty():
 		_empty_error("谱面为空或缺失")
 		return
+	# 禁键（forbidden）不只在血日关生效：普通曲 / 试玩里也统一是 tap 型，不能按
+	forbidden_total = 0
+	for n in notes:
+		if bool(n.get("forbidden", false)):
+			n["type"] = "tap"
+			n.erase("end")
+			forbidden_total += 1
 	if boss_hp:
 		_boss_prepare()
 	fx = HitFx.new()
+	fx.quality = 0.6 if bool(Game.settings.get("perf_low", false)) else 1.0
 	_prepare_chords()
 	effects = ChartLoader.load_effects(song, diff)
 	# 开场留白：整份谱面往后挪，音频也等这么久才起播（见 _start_audio）。
@@ -563,6 +584,7 @@ func _ready() -> void:
 	duration += chart_lead
 	_build_stage()
 	_build_hud()
+	_build_net_hud()
 	_build_screen_fx()
 	_build_boss_gimmicks()
 	_setup_sfx()
@@ -641,10 +663,14 @@ func _prepare_chords() -> void:
 
 # ---------------- HUD ----------------
 
+func _build_net_hud() -> void:
+	net_hud = preload("res://scripts/net_hud.gd").new()
+	add_child(net_hud)
+
 func _build_hud() -> void:
 	var top := UIKit.hbox(self, 12)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 106     # 左边让出暂停键的位置（键 30..94）
+	top.offset_left = 200     # 左边让出暂停键（30..94）与伪造延迟读数（104..160）
 	top.offset_right = -30
 	top.offset_top = 14
 	top.offset_bottom = 62
@@ -707,6 +733,14 @@ func _build_hud() -> void:
 	combo_box.offset_bottom = 224
 	combo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_combo = UIKit.label(combo_box, "", 76, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	if boss_red:
+		# 魔王关 / About death：界面主色从蓝切换为红（特效颜色保持 BOSS_RED 原值不动）
+		hud_combo.add_theme_color_override("font_color", BOSS_RED)
+		pause_btn.add_theme_color_override("icon_hover_color", BOSS_RED)
+		mute_btn.add_theme_color_override("font_hover_color", BOSS_RED)
+		top_line.color = Color("#3B1E24", 0.9)
+		_style_red_button(pause_btn, false)
+		_style_red_button(mute_btn, false)
 	hud_combo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hud_combo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_combo_label = UIKit.label(combo_box, Loc.t("hud.combo"), 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
@@ -724,6 +758,31 @@ func _build_hud() -> void:
 	hud_combo.modulate.a = 0.0
 	hud_combo_label.modulate.a = 0.0
 	hud_auto_label.visible = autoplay
+
+## 红黑按钮：只给魔王关 / About death 游玩界面局部换皮用，不改 UIKit 全局色
+func _style_red_button(b: Button, primary := false) -> void:
+	if b == null:
+		return
+	var dark := Color("#150A0C")
+	var line_col := Color("#3B1E24")
+	if primary:
+		b.add_theme_stylebox_override("normal", UIKit._sb(BOSS_RED, line_col, 0))
+		b.add_theme_stylebox_override("hover", UIKit._sb(UIKit.TEXT, BOSS_RED, 0))
+		b.add_theme_stylebox_override("pressed", UIKit._sb(Color("#6E1B26"), BOSS_RED, 0))
+		b.add_theme_stylebox_override("focus", UIKit._sb(BOSS_RED, UIKit.TEXT, 0))
+		b.add_theme_color_override("font_color", dark)
+		b.add_theme_color_override("font_hover_color", dark)
+		b.add_theme_color_override("font_pressed_color", UIKit.TEXT)
+		b.add_theme_color_override("font_focus_color", dark)
+	else:
+		b.add_theme_stylebox_override("normal", UIKit._sb(dark, line_col, 0))
+		b.add_theme_stylebox_override("hover", UIKit._sb(Color(BOSS_RED, 0.10), BOSS_RED, 0))
+		b.add_theme_stylebox_override("pressed", UIKit._sb(BOSS_RED, BOSS_RED, 0))
+		b.add_theme_stylebox_override("focus", UIKit._sb(Color("#1B0D10"), BOSS_RED, 0))
+		b.add_theme_color_override("font_color", UIKit.TEXT)
+		b.add_theme_color_override("font_hover_color", BOSS_RED)
+		b.add_theme_color_override("font_pressed_color", dark)
+		b.add_theme_color_override("font_focus_color", UIKit.TEXT)
 
 func _mute_text() -> String:
 	return Loc.t("play.muted") if bool(Game.settings.get("muted", false)) else Loc.t("play.mute")
@@ -854,11 +913,55 @@ func _build_screen_fx() -> void:
 	sh.code = """
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
-uniform float amount = 1.0;
+uniform float amount = 0.0;
+uniform float gray_amount = 0.0;
+uniform float chroma_amount = 0.0;
+uniform float fish_amount = 0.0;
+uniform float noise_amount = 0.0;
+
+float _hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
 void fragment() {
-	vec4 c = texture(screen_tex, SCREEN_UV);
-	c.rgb = mix(c.rgb, vec3(1.0) - c.rgb, amount);
-	COLOR = c;
+	vec2 uv = SCREEN_UV;
+	if (noise_amount > 0.001) {
+		// 信号丢失：扫描线横向错位 + 轻微滚动条
+		float row = floor(uv.y * 240.0);
+		float line_jump = (_hash(vec2(row, floor(TIME * 22.0))) - 0.5) * 0.014 * noise_amount;
+		float roll = smoothstep(0.045, 0.0, abs(fract(uv.y - TIME * 0.17) - 0.5));
+		uv.x = clamp(uv.x + line_jump + roll * 0.008 * noise_amount, 0.0, 1.0);
+	}
+	if (fish_amount > 0.001) {
+		vec2 cc = uv - vec2(0.5);
+		float k = 1.0 - fish_amount * 0.22 * dot(cc, cc) * 4.0;
+		uv = clamp(0.5 + cc * k, vec2(0.0), vec2(1.0));
+	}
+	vec3 col;
+	if (chroma_amount > 0.001) {
+		vec2 d = (uv - vec2(0.5)) * chroma_amount * 0.012;
+		col.r = texture(screen_tex, clamp(uv + d, vec2(0.0), vec2(1.0))).r;
+		col.g = texture(screen_tex, uv).g;
+		col.b = texture(screen_tex, clamp(uv - d, vec2(0.0), vec2(1.0))).b;
+	} else {
+		col = texture(screen_tex, uv).rgb;
+	}
+	col = mix(col, vec3(1.0) - col, amount);
+	float lum = dot(col, vec3(0.299, 0.587, 0.114));
+	col = mix(col, vec3(lum), gray_amount);
+	if (noise_amount > 0.001) {
+		// 静态雪花、暗扫描线、红色偏色与横向撕裂条
+		float grain = _hash(floor(uv * vec2(640.0, 360.0)) + floor(TIME * 28.0));
+		float scan = step(0.5, fract(uv.y * 260.0));
+		col = mix(col, vec3(lum * 0.82 + 0.04), noise_amount * 0.72);
+		col += (grain - 0.5) * 0.22 * noise_amount;
+		col *= 1.0 - 0.16 * noise_amount * scan;
+		float tear = step(0.985, _hash(vec2(floor(uv.y * 90.0), floor(TIME * 18.0))));
+		col = mix(col, vec3(0.95, 0.18, 0.22), tear * noise_amount * 0.55);
+		// 右侧一截小红条，模拟录像机 "NO SIGNAL" 角标底色
+		col += vec3(0.18, 0.01, 0.03) * noise_amount * smoothstep(0.0, 0.02, uv.y - 0.92);
+	}
+	COLOR = vec4(col, 1.0);
 }
 """
 	var mat := ShaderMaterial.new()
@@ -1381,9 +1484,9 @@ func _trigger_fx(e: Dictionary) -> void:
 			vignette_total = d
 			vignette_strength = s
 		"notify":
-			_spawn_notify(str(e.get("text", "SYSTEM")))
+			_spawn_notify(str(e.get("text", "SYSTEM")), d)
 		"text":
-			_spawn_text(str(e.get("text", "乌羽世界")))
+			_spawn_text(str(e.get("text", "乌羽世界")), d)
 		"camera":
 			cam_left = d
 			cam_total = d
@@ -1408,12 +1511,33 @@ func _trigger_fx(e: Dictionary) -> void:
 			invert_left = d
 			invert_total = d
 			invert_rect.visible = true
+		"chromatic":
+			chroma_left = d
+			chroma_total = d
+			chroma_strength = s
+			invert_rect.visible = true
+		"grayscale":
+			gray_left = d
+			gray_total = d
+			gray_strength = s
+			invert_rect.visible = true
+		"fisheye":
+			fish_left = d
+			fish_total = d
+			fish_strength = s
+			invert_rect.visible = true
+		"no_signal":
+			noise_left = d
+			noise_total = d
+			noise_strength = s
+			invert_rect.visible = true
+			_spawn_no_signal(str(e.get("text", "NO SIGNAL")), d)
 
-## 假通知（节奏医生的“通知刷屏”）
-func _spawn_notify(text: String) -> void:
+## 假通知（节奏医生的“通知刷屏”）：duration 支持持续显示
+func _spawn_notify(text: String, dur := 1.4) -> void:
 	for i in 3:
 		var card := ColorRect.new()
-		card.color = Color("#10161A")
+		card.color = UIKit.PANEL
 		card.size = Vector2(280, 54)
 		card.position = Vector2(get_viewport_rect().size.x - 320, 92 + i * 62)
 		add_child(card)
@@ -1422,29 +1546,68 @@ func _spawn_notify(text: String) -> void:
 		var l2 := UIKit.tag(card, "NOTIFICATION", 9, UIKit.ACCENT)
 		l2.position = Vector2(12, 34)
 		card.modulate.a = 0.0
+		var hold_t := maxf(dur - 0.35 - 0.1 * i, 0.12)
 		var tw := create_tween()
 		tw.tween_property(card, "modulate:a", 1.0, 0.10)
-		tw.tween_interval(0.9 + 0.2 * i)
-		tw.tween_property(card, "modulate:a", 0.0, 0.25)
+		tw.tween_interval(hold_t)
+		tw.tween_property(card, "modulate:a", 0.25, 0.25)
 		tw.tween_callback(card.queue_free)
 
-## 屏幕大字
-func _spawn_text(text: String) -> void:
+## 屏幕大字：duration 支持长驻
+func _spawn_text(text: String, dur := 1.0) -> void:
 	var l := UIKit.label(self, text, 42, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	l.offset_top = 120
 	l.offset_bottom = 190
 	l.modulate.a = 0.0
+	var hold_t := maxf(dur - 0.47, 0.05)
 	var tw := create_tween()
 	tw.tween_property(l, "modulate:a", 1.0, 0.12)
-	tw.tween_interval(0.5)
+	tw.tween_interval(hold_t)
 	tw.tween_property(l, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(l.queue_free)
+
+## 持续型 NO SIGNAL 叠字：整段信号丢失期间一直挂在画面上
+func _spawn_no_signal(text: String, dur: float) -> void:
+	var box := Control.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.modulate.a = 0.0
+	add_child(box)
+	var l := UIKit.label(box, text, 34, Color(0.96, 0.94, 0.94, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	l.offset_top = 112
+	l.offset_bottom = 164
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 6)
+	var sub := UIKit.tag(box, "SIGNAL LOST // 信号中断", 11, Color(0.92, 0.26, 0.30, 0.92))
+	sub.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	sub.offset_top = 164
+	sub.offset_bottom = 184
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 轻微闪烁感，但始终保持可见
+	var tw := create_tween()
+	tw.tween_property(box, "modulate:a", 1.0, 0.12)
+	tw.tween_callback(func() -> void:
+		if not is_instance_valid(box):
+			return
+		var flick := box.create_tween().set_loops()
+		flick.tween_property(l, "modulate:a", 0.70, 0.07)
+		flick.tween_property(l, "modulate:a", 0.98, 0.10)
+	)
+	var end_t := maxf(dur - 0.42, 0.20)
+	get_tree().create_timer(end_t).timeout.connect(func() -> void:
+		if not is_instance_valid(box):
+			return
+		var out := box.create_tween()
+		out.tween_property(box, "modulate:a", 0.0, 0.30)
+		out.tween_callback(box.queue_free)
+	)
 
 ## 对话框：血日关放到屏幕上方（不挡判定线），其它关卡仍在底部
 func _spawn_dialogue(text: String, dur: float) -> void:
 	var panel := ColorRect.new()
-	panel.color = Color("#0B0F13") if not boss_red else Color("#150A0C")
+	panel.color = Color(UIKit.PANEL) if not boss_red else Color("#150A0C")
 	panel.size = Vector2(minf(760.0, get_viewport_rect().size.x - 160.0), 92.0)
 	var vh := get_viewport_rect().size.y
 	# 血日关：放到判定线以下（谱面已经过去了的那块空地），不挡落下来的音符
@@ -1537,13 +1700,26 @@ func _update_screen_fx(delta: float) -> void:
 		vignette_left = maxf(vignette_left - delta, 0.0)
 		vignette_layer.queue_redraw()
 
-	# 反色
+	# 反色 / 色差 / 去色 / 鱼眼（共用同一张全屏后处理层）
 	if invert_left > 0.0:
 		invert_left = maxf(invert_left - delta, 0.0)
+	if chroma_left > 0.0:
+		chroma_left = maxf(chroma_left - delta, 0.0)
+	if gray_left > 0.0:
+		gray_left = maxf(gray_left - delta, 0.0)
+	if fish_left > 0.0:
+		fish_left = maxf(fish_left - delta, 0.0)
+	if noise_left > 0.0:
+		noise_left = maxf(noise_left - delta, 0.0)
+	if invert_left > 0.0 or chroma_left > 0.0 or gray_left > 0.0 or fish_left > 0.0 or noise_left > 0.0:
 		invert_rect.visible = true
 		var m := invert_rect.material as ShaderMaterial
 		if m != null:
 			m.set_shader_parameter("amount", clampf(_sustain_k(invert_left, invert_total) * 1.2, 0.0, 1.0))
+			m.set_shader_parameter("chroma_amount", clampf(_sustain_k(chroma_left, chroma_total) * 1.4 * chroma_strength, 0.0, 1.0))
+			m.set_shader_parameter("gray_amount", clampf(_sustain_k(gray_left, gray_total) * 1.4 * gray_strength, 0.0, 1.0))
+			m.set_shader_parameter("fish_amount", clampf(_sustain_k(fish_left, fish_total) * 1.4 * fish_strength, 0.0, 1.0))
+			m.set_shader_parameter("noise_amount", clampf(_sustain_k(noise_left, noise_total) * 1.4 * noise_strength, 0.0, 1.0))
 	elif invert_rect.visible:
 		invert_rect.visible = false
 
@@ -2119,15 +2295,17 @@ func _build_pause_layer() -> void:
 	pause_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(pause_layer)
 	var dim := ColorRect.new()
-	dim.color = Color(0.008, 0.010, 0.013, 0.88)
+	dim.color = Color(0.05, 0.012, 0.016, 0.9) if boss_red else Color(0.008, 0.010, 0.013, 0.88)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause_layer.add_child(dim)
-	UIKit.frame_ticks(pause_layer, 26)
+	var pause_accent := BOSS_RED if boss_red else UIKit.ACCENT
+	var pause_tick := Color("#3B1E24", 0.9) if boss_red else Color(UIKit.LINE, 0.9)
+	UIKit.frame_ticks(pause_layer, 26, pause_tick, pause_accent)
 	var center_box := CenterContainer.new()
 	center_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause_layer.add_child(center_box)
 	var box := UIKit.vbox(center_box, 10)
-	UIKit.tag(box, "PAUSED / 已暂停", 11, UIKit.ACCENT)
+	UIKit.tag(box, "PAUSED / 已暂停", 11, pause_accent)
 	UIKit.label(box, "暂停", 44, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var b_resume := UIKit.primary_button(box, "继续", Vector2(260, 50), 17)
 	b_resume.pressed.connect(_resume)
@@ -2135,18 +2313,31 @@ func _build_pause_layer() -> void:
 	b_retry.pressed.connect(func() -> void: _restart_song(false))
 	UIKit.tag(box, "练习模式 · 慢速不写成绩", 11, UIKit.GOLD)
 	var rate_row := UIKit.hbox(box, 8)
+	var rate_btns: Array = []
 	for r in [0.5, 0.75, 1.0]:
 		var rb := UIKit.button(rate_row, "%.2fx" % r, Vector2(80, 38), 14)
 		rb.pressed.connect(func() -> void: _set_practice_rate(float(r)))
+		rate_btns.append(rb)
 	pause_rate_label = UIKit.label(box, "当前 %.2fx" % play_rate, 12, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	var b_seg := UIKit.button(box, "从头重开（保留速度）", Vector2(260, 42), 14)
 	b_seg.pressed.connect(func() -> void: _restart_song(true))
+	var extra_btns: Array = []
 	if from_editor:
 		UIKit.tag(box, "试玩模式 · 编辑进度将保存在草稿中，不会丢失。", 11, UIKit.GOLD)
 		var b_edit := UIKit.button(box, "返回编辑器", Vector2(260, 46), 15)
 		b_edit.pressed.connect(func() -> void: _back_to_editor())
+		extra_btns.append(b_edit)
 	var b_quit := UIKit.button(box, "退出至选曲", Vector2(260, 46), 15)
 	b_quit.pressed.connect(func() -> void: Game.goto_scene(Game.go_back_scene("res://scenes/menu.tscn")))
+	if boss_red:
+		_style_red_button(b_resume, true)
+		_style_red_button(b_retry, false)
+		_style_red_button(b_seg, false)
+		_style_red_button(b_quit, false)
+		for rb in rate_btns:
+			_style_red_button(rb as Button, false)
+		for eb in extra_btns:
+			_style_red_button(eb as Button, false)
 
 func _set_practice_rate(r: float) -> void:
 	play_rate = clampf(r, 0.5, 1.0)
@@ -2292,6 +2483,9 @@ func _tick_autoplay() -> void:
 		var n: Dictionary = notes[i]
 		if n["hit"]:
 			continue
+		# 禁键不能按：全自动也绕开，让它自己滑过去算放过
+		if bool(n.get("forbidden", false)):
+			continue
 		var lane := int(n["lane"])
 		var tp := str(n.get("type", "tap"))
 		var jt := float(n["t"]) + offset
@@ -2329,6 +2523,8 @@ func _tick_autoplay_lane(lane: int) -> void:
 	for i in notes.size():
 		var n: Dictionary = notes[i]
 		if n["hit"] or int(n["lane"]) != lane:
+			continue
+		if bool(n.get("forbidden", false)):
 			continue
 		var tp := str(n.get("type", "tap"))
 		var jt := float(n["t"]) + offset
@@ -2396,18 +2592,20 @@ func _tick_hp_events() -> void:
 		_boss_drain_check()
 
 func _boss_press_forbidden(note: Dictionary, lane: int) -> void:
+	# 血日关 / 普通曲统一：误按禁键 = 误按，不进入评分正常流程
 	note["hit"] = true
 	note["grade"] = "forbidden"
 	note["tag"] = "late"
 	forbidden_wrong += 1
 	combo = 0
 	counts["miss"] += 1
-	hp = maxf(0.0, hp - absf(hp_forb_press))
 	fx.spawn_miss(lane, now)
 	_play_sfx("miss", lane)
-	_boss_edge_flash()
+	if boss_hp:
+		hp = maxf(0.0, hp - absf(hp_forb_press))
+		_boss_edge_flash()
+		_boss_drain_check()
 	_refresh_hud()
-	_boss_drain_check()
 
 ## 误按 / 谱面事件触发的边缘红光：强度与淡出时长都可调
 func _boss_edge_flash(strength := -1.0, duration := -1.0) -> void:
@@ -2500,8 +2698,8 @@ func _press_lane(lane: int) -> void:
 	if best < 0:
 		return
 	var note: Dictionary = notes[best]
-	# 血日关：命中「不能按」的音符＝误按，直接扣血，不进入评分
-	if boss_hp and bool(note.get("forbidden", false)):
+	# 禁键（不能按）：不管是不是血日关，误按都走同一套禁键误按逻辑
+	if bool(note.get("forbidden", false)):
 		_boss_press_forbidden(note, lane)
 		return
 	# 长条：按下头部，记录头部评级；尾部不判，松手容差 1s
@@ -2564,14 +2762,16 @@ func _check_misses() -> void:
 		if str(n.get("type", "tap")) == "catch":
 			break
 		var jt := float(n["t"]) + offset
-		# 血日关：不能按的音符滑过判定线＝放过，只掉一点血，不算 Miss
-		if boss_hp and bool(n.get("forbidden", false)):
+		# 禁键（不能按）滑过判定线 = 成功放过：统一记 clean，不加分不断连也不播延迟音效
+		# 血日关额外扣一点血；普通曲 / 试玩不再延迟到窗口结束才补 Perfect
+		if bool(n.get("forbidden", false)):
 			if now - jt > good_s:
 				n["hit"] = true
 				n["grade"] = "clean"
 				n["tag"] = "late"
 				miss_cursor += 1
-				_hp_add(-absf(hp_forb_pass))
+				if boss_hp:
+					_hp_add(-absf(hp_forb_pass))
 			break
 		if now - jt > good_s:
 			n["hit"] = true
@@ -2811,6 +3011,8 @@ func _goto_result() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	# 每次结算先清掉上一局的片尾请求，避免试玩 / 自动游玩继承旧状态
+	Game.credits_pending = false
 	# 没有在退场时抓到糊图（例如无头/无渲染）就现在补一张
 	if Game.result_bg == null:
 		var shot := _capture_image()
@@ -2829,11 +3031,8 @@ func _goto_result() -> void:
 		finale_crash_shown = true
 		_show_native_crash()
 		return
-	# 通关片尾：只认每章的最后一首魔王（第一章黑翼 / 第二章温室花海 / 第三章最终绽放），
-	# 不是每个魔王都播；试玩 / 自动游玩 / 已经播过都不再触发
-	var is_finale := bool(song.get("chapter_final", false)) or str(song.get("id", "")) == "black_wings"
-	Game.credits_pending = is_finale and Game.grade_is_clear(grade) \
-		and not from_editor and not Game.autoplay_on() and not Game.credits_seen()
+	# 通关片尾：六首魔王曲全部通关才触发，不是打完任意一章 Boss 就播。
+	# 试玩 / 自动游玩 / 已经播过都不再触发；当前这首的成绩在下面写入后再判断。
 	var rec := {
 		"score": score,
 		"acc": acc,
@@ -2869,6 +3068,8 @@ func _goto_result() -> void:
 	# 试玩 / 练习不写成绩：临时包用的是正曲 id，记进去等于拿改过的谱面刷榜
 	if not from_editor and not practice:
 		Game.record_score(sid, diff, rec)
+		# 当前这首刚写入成绩后再判断，确保“最后一只魔王”也算进六首里
+		Game.credits_pending = not Game.autoplay_on() and Game.should_request_credits(sid, grade)
 		if not Game.autoplay_on():
 			AchLib.on_result(song, diff, rec)
 			if Game.is_boss(song):
@@ -2877,6 +3078,7 @@ func _goto_result() -> void:
 				Game.last_reward = Collect.on_result(rec)
 	else:
 		Game.last_reward = {}
+		Game.credits_pending = false
 	Game.last_result = {
 		"title": str(song.get("title", "未命名")),
 		"diff": diff,
@@ -2957,6 +3159,14 @@ func _y_at(jt: float, now: float, line_y: float) -> float:
 ## 血日关下改成「很多小正方形横向拼成一条」：可玩的空心、不能按的实心，
 ## 总宽度与原版音符一致，判定位置不变，玩家能照着小方块数格子校准。
 func _draw_bar(cx: float, y: float, w: float, col: Color, chord: bool, forbidden := false, seed := 0) -> void:
+	# 普通曲 / 试玩的禁键：实心红块 + 白框 + 中间白杠，和编辑器画法一致
+	if forbidden and not boss_hp:
+		var frect := Rect2(cx - w / 2.0, y - NOTE_H / 2.0, w, NOTE_H)
+		var fa := clampf(col.a, 0.0, 1.0)
+		stage.draw_rect(frect, Color("#E0453A", fa))
+		stage.draw_rect(frect, Color(1, 1, 1, 0.92 * fa), false, 1.5)
+		stage.draw_line(Vector2(cx - w * 0.32, y), Vector2(cx + w * 0.32, y), Color(1, 1, 1, 0.85 * fa), 1.5)
+		return
 	if boss_hp:
 		if note_lite:
 			_draw_lite_bar(cx, y, w, col.a, forbidden)
@@ -3200,12 +3410,12 @@ func _draw_stage() -> void:
 	var top_y := 0.0
 	var bot_y := h
 	var red_k := clampf(track_red, 0.0, 1.0)
-	var board_col := Color("#080B0E").lerp(Color("#230609"), red_k)
+	var board_col := Color("#0B0F11").lerp(Color("#230609"), red_k)
 	# 魔王轨道压得更实一点：不然红色日晕透上来会把整块板子洗成亮红，音符对比度掉下去
 	board_col.a = 0.68 + red_k * 0.12
 	var shade_col := Color(0.0, 0.0, 0.0, 0.26).lerp(Color(0.10, 0.0, 0.012, 0.30), red_k)
 	var stripe_col := Color(1, 1, 1, 0.045).lerp(Color(BOSS_RED, 0.055), red_k)
-	var edge_outer := Color("#34434C").lerp(Color("#7A1C22"), red_k)
+	var edge_outer := Color("#2A3340").lerp(Color("#7A1C22"), red_k)
 	var edge_inner := Color(1, 1, 1, 0.13).lerp(Color(BOSS_RED, 0.14), red_k)
 	var accent := Color(UIKit.ACCENT).lerp(BOSS_RED, red_k)
 

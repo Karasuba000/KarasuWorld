@@ -7,7 +7,7 @@ const MAX_LANES := 10
 const LANE_KEYS := ["X", "C", "V", "B", "N", "M", ",", ".", "/", ";"]
 const LANE_CODES := [KEY_X, KEY_C, KEY_V, KEY_B, KEY_N, KEY_M, KEY_COMMA, KEY_PERIOD, KEY_SLASH, KEY_SEMICOLON]
 const PALETTE := [
-	Color("#EAF6F8"), Color("#1FF0C0"), Color("#5AA8FF"), Color("#FF4D5E"), Color("#FFC845"),
+	Color("#E9EDF2"), Color("#4C8FDB"), Color("#6E93C9"), Color("#D9583F"), Color("#E3B04B"),
 	Color("#B48CFF"), Color("#FF9A3C"), Color("#4DE1FF"), Color("#FF6FD8"), Color("#7CFF6B"),
 ]
 const TICK_PATH := "res://assets/sfx/boot/boot_term_tick.ogg"
@@ -51,7 +51,7 @@ var tap_speed := 300.0
 var glow_on := true
 var grid_on := true
 var grid_gap := 40.0
-var grid_color := Color("#1B3A3F")
+var grid_color := Color("#2A3340")
 var tap_lbl_count: Label
 var tap_lbl_rate: Label
 var tap_canvas: Control

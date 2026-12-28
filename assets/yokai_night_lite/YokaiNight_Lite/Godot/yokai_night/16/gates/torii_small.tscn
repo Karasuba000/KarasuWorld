@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://yokai_night/16/gates/torii_small.png" id="1_torii_small"]
+[ext_resource type="Texture2D" path="res://yokai_night/16/gates/torii_small_rope.png" id="2_torii_small_rope"]
+
+[node name="torii_small" type="Sprite2D"]
+texture_filter = 1
+texture = ExtResource("1_torii_small")
+centered = false
+offset = Vector2(-12, -31)
+
+[node name="Rope" type="Sprite2D" parent="."]
+z_index = 1
+texture_filter = 1
+texture = ExtResource("2_torii_small_rope")
+centered = false
+offset = Vector2(-12, -31)

@@ -1,0 +1,20 @@
+{
+	"bpm_anchor": 120.0,
+	"cursor_time": 8.0,
+	"diff": "ez",
+	"levels": {
+		"ez": 6,
+		"hd": 9,
+		"in": 15
+	},
+	"portrait": true,
+	"pps": 150.0,
+	"reason": "auto",
+	"save_path": "user://songs/foolish.karazip",
+	"saved_at": 1797736821,
+	"scroll_y": 0.0,
+	"snap_idx": 2,
+	"source_path": "E:/乌羽世界/乌羽世界-godot/content/songs/foolish.karazip",
+	"tool": "tap",
+	"view_start": 0.0
+}

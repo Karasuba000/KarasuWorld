@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="res://yokai_night/32/fx/enemies/kappa_water_spit_frames.tres" id="1_kappa_water_spit_frames"]
+
+[node name="kappa_water_spit" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("1_kappa_water_spit_frames")
+animation = &"kappa_water_spit"
+autoplay = "kappa_water_spit"
+centered = false
+offset = Vector2(-16, -8)

@@ -1,0 +1,4 @@
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+   at: GDScript::reload (res://tools/test_custom_io.gd:16)
+ERROR: Failed to load script "res://tools/test_custom_io.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)

@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="res://yokai_night/16/fx/heroes/dash_dust_frames.tres" id="1_dash_dust_frames"]
+
+[node name="dash_dust" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("1_dash_dust_frames")
+animation = &"dash_dust"
+autoplay = "dash_dust"
+centered = false
+offset = Vector2(-8, -12)

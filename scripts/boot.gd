@@ -14,6 +14,14 @@ const SECRET_TAPS := 5
 const SECRET_TAP_WINDOW := 3.0
 const DEV_KC_GRANT := 10000
 const BOOT_SFX_DIR := "res://assets/sfx/boot/"
+# 新存档开机演示（假篡改系统 cmd）：时间轴绝对秒数
+const DEMO_BLACK1 := 7.75
+const DEMO_RUN2 := 10.75
+const DEMO_FLOOD := 17.70
+const DEMO_FLOOD_LEN := 5.50
+const DEMO_FINAL := 23.20
+const DEMO_END := 26.30
+const DESKTOP_LEN := 3.30
 const BOOT_SFX_FILES := [
 	"boot_amb_industrial",
 	"boot_amb_deep_wind",
@@ -92,6 +100,9 @@ var term_done := false
 var term_timer := 0.0
 var term_font: SystemFont
 var frame_ui: Control
+var top_bar: Control
+var bottom_bar: Control
+var bottom_line: Control
 var phase := 0
 var phase_t := 0.0
 var loading := false
@@ -108,6 +119,10 @@ var article: Control
 var splash_logo: TextureRect
 var article_text: RichTextLabel
 var intro_tween: Tween
+var boot_demo_active := false
+var boot_desktop_active := false
+var demo_font: Font
+var desktop_tex: Texture2D
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -145,9 +160,23 @@ func _ready() -> void:
 	home_morse.visible = false
 	add_child(home_morse)
 	term_font = SystemFont.new()
-	term_font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "Courier New", "DejaVu Sans Mono"])
+	term_font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "Courier New", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "DejaVu Sans Mono"])
+	# 开机演示统一用随包内置的像素字体（缝合像素 Fusion Pixel 12px 等宽，OFL），三端表现一致
+	demo_font = load("res://assets/fonts/fusion-pixel-12px-monospaced-zh_hans.ttf")
+	if demo_font is FontFile:
+		(demo_font as FontFile).antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		(demo_font as FontFile).subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	if ResourceLoader.exists("res://assets/tex/feather.png"):
+		desktop_tex = load("res://assets/tex/feather.png")
 	_build_overlay()
 	frame_ui = UIKit.frame_ticks(self, 26)
+	# 首启在 _maybe_play_intro 延迟执行前先盖黑，避免章节地图的原标题闪出一帧
+	var st0 := _boot_flag_read()
+	var need_intro := int(st0.get("demo", 0)) == 1 or (int(st0.get("seen", 0)) == 0 and not bool(Engine.get_meta("wuyu_intro_played_session", false)))
+	if need_intro:
+		overlay.visible = true
+		overlay.color = Color(0.0, 0.0, 0.0, 1.0)
+		_set_base_ui_visible(false)
 	_setup_boot_audio()
 
 	tri_layer.resized.connect(_on_resized)
@@ -212,15 +241,35 @@ func _process(delta: float) -> void:
 		elif loading:
 			_tick_loading(delta)
 
+func _set_base_ui_visible(v: bool) -> void:
+	if top_bar != null:
+		top_bar.visible = v
+	if bottom_bar != null:
+		bottom_bar.visible = v
+	if bottom_line != null:
+		bottom_line.visible = v
+	if tri_layer != null:
+		tri_layer.visible = v
+	if decor_layer != null:
+		decor_layer.visible = v
+	if secret_zone != null:
+		secret_zone.visible = v
+	if frame_ui != null:
+		frame_ui.visible = v
+	if home_morse != null:
+		home_morse.visible = v and not intro_active and dev_panel == null
+
 func _build_background() -> void:
 	var black := ColorRect.new()
-	black.color = Color(0.0, 0.0, 0.0, 1.0)
+	black.color = UIKit.BG
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(black)
+	UIKit.paper_bg(self, 0.028)
 
 func _build_top() -> void:
 	var top := UIKit.hbox(self, 10)
+	top_bar = top
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 48
 	top.offset_right = -48
@@ -235,7 +284,7 @@ func _build_top() -> void:
 	ic.modulate = Color(0.95, 1.0, 1.0, 0.95)
 	top.add_child(ic)
 	UIKit.tag(top, "乌羽世界", 13, UIKit.TEXT)
-	UIKit.tag(top, "4K 下落音游", 11, UIKit.DIM)
+	UIKit.tag(top, "4K 下落音游 · DEMO", 11, UIKit.DIM)
 
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -297,9 +346,11 @@ func _build_bottom() -> void:
 	line.offset_top = -70
 	line.offset_bottom = -69
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_line = line
 	add_child(line)
 
 	var bottom := UIKit.hbox(self, 10)
+	bottom_bar = bottom
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 48
 	bottom.offset_right = -48
@@ -311,6 +362,9 @@ func _build_bottom() -> void:
 	var b_tut := UIKit.button(bottom, "新手教程", Vector2(104, 32), 13)
 	b_tut.tooltip_text = "四键入门独立练习关，不计成绩。"
 	b_tut.pressed.connect(func() -> void: _open_sub("res://scenes/tutorial.tscn"))
+	var b_story := UIKit.button(bottom, "common.story", Vector2(76, 32), 13)
+	b_story.tooltip_text = "主线剧情：按章节顺序阅读，读完一章开放下一章。"
+	b_story.pressed.connect(func() -> void: _open_sub("res://scenes/story_hub.tscn"))
 	var b_ach := UIKit.button(bottom, "成就", Vector2(76, 32), 13)
 	b_ach.tooltip_text = "查看已解锁的成就"
 	b_ach.pressed.connect(func() -> void: _open_sub("res://scenes/achievements.tscn"))
@@ -325,7 +379,6 @@ func _build_bottom() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(sp)
 
-	UIKit.tag(bottom, "拖动平移 · 滚轮 / 双指缩放", 11, UIKit.DIM)
 	var b_out := UIKit.button(bottom, "－", Vector2(38, 32), 14)
 	b_out.tooltip_text = "缩小网格"
 	b_out.pressed.connect(_zoom_out_click)
@@ -606,22 +659,19 @@ func _draw_texts(ctr: Vector2, kind: String, idx: int) -> void:
 		var f2 := clampf(edge * 0.115, 9, 14)
 		_text_at(ctr + Vector2(0, -edge * 0.30), "第 一 章", f1, UIKit.TEXT, true)
 		_text_at(ctr + Vector2(0, -edge * 0.06), "残 响", f2, UIKit.ACCENT, false)
-		_text_at(ctr + Vector2(0, edge * 0.22), "点 击 进 入 游 戏", f2 * 0.95, UIKit.ACCENT if hot else Color(UIKit.ACCENT, 0.75), false)
-		_text_at(ctr + Vector2(0, edge * 0.44), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER).size(), f2 * 0.82, UIKit.DIM, false)
+		_text_at(ctr + Vector2(0, edge * 0.20), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER).size(), f2 * 0.82, UIKit.DIM, false)
 	elif kind == "chapter2":
 		var g1 := clampf(edge * 0.20, 12, 27)
 		var g2 := clampf(edge * 0.105, 8, 13)
 		_text_at(ctr + Vector2(0, -edge * 0.28), "第 二 章", g1, UIKit.TEXT, true)
 		_text_at(ctr + Vector2(0, -edge * 0.06), "薄 暮", g2, UIKit.ACCENT, false)
-		_text_at(ctr + Vector2(0, edge * 0.20), "点 击 进 入", g2 * 0.95, UIKit.ACCENT if hot else Color(UIKit.ACCENT, 0.75), false)
-		_text_at(ctr + Vector2(0, edge * 0.40), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER2).size(), g2 * 0.82, UIKit.DIM, false)
+		_text_at(ctr + Vector2(0, edge * 0.16), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER2).size(), g2 * 0.82, UIKit.DIM, false)
 	elif kind == "chapter3":
 		var h1 := clampf(edge * 0.20, 12, 27)
 		var h2 := clampf(edge * 0.105, 8, 13)
 		_text_at(ctr + Vector2(0, -edge * 0.28), "第 三 章", h1, UIKit.TEXT, true)
 		_text_at(ctr + Vector2(0, -edge * 0.06), "长 夜", h2, UIKit.ACCENT, false)
-		_text_at(ctr + Vector2(0, edge * 0.20), "点 击 进 入", h2 * 0.95, UIKit.ACCENT if hot else Color(UIKit.ACCENT, 0.75), false)
-		_text_at(ctr + Vector2(0, edge * 0.40), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER3).size(), h2 * 0.82, UIKit.DIM, false)
+		_text_at(ctr + Vector2(0, edge * 0.16), "%d 首曲目" % Game.songs_of_pack(Game.PACK_CHAPTER3).size(), h2 * 0.82, UIKit.DIM, false)
 	elif kind == "singles":
 		var f1 := clampf(edge * 0.125, 9, 16)
 		var f2 := clampf(edge * 0.13, 9, 15)
@@ -885,7 +935,11 @@ func _on_dev_clear() -> void:
 	Game.clear_save()
 	_refresh_dev()
 	if dev_status != null:
-		dev_status.text = "存档已清空：成绩、设置与启动标记均已重置。"
+		dev_status.text = "存档已清空，正在重走新玩家启动流程…"
+	# 清空后不留在当前章节页：重新载入 boot，让开机演示、教程与主线从头走一遍
+	_close_dev_panel()
+	Game.boot_restore = false
+	Game.goto_scene("res://scenes/boot.tscn")
 
 func _on_dev_log() -> void:
 	var path := Game.export_error_log()
@@ -966,15 +1020,15 @@ func _build_article(parent: Control) -> void:
 	margin.add_child(col)
 
 	var meta := Label.new()
-	meta.text = "NEUROLOGY ARCHIVE   /   PUBLIC INFORMATION        REF. PSE-1997"
+	meta.text = "HEALTH & SAFETY NOTICE        PHOTOSENSITIVE SEIZURE WARNING"
 	meta.add_theme_font_override("font", mono)
 	meta.add_theme_font_size_override("font_size", 11)
-	meta.add_theme_color_override("font_color", Color(0.42, 0.56, 0.52))
+	meta.add_theme_color_override("font_color", Color(0.62, 0.56, 0.46))
 	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(meta)
 
 	var rule := ColorRect.new()
-	rule.color = Color(0.35, 0.52, 0.47, 0.55)
+	rule.color = Color(0.76, 0.32, 0.22, 0.6)
 	rule.custom_minimum_size = Vector2(0, 1)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(rule)
@@ -989,16 +1043,16 @@ func _build_article(parent: Control) -> void:
 	article_text.add_theme_font_size_override("normal_font_size", 18)
 	article_text.add_theme_font_size_override("bold_font_size", 18)
 	article_text.add_theme_constant_override("line_separation", 8)
-	article_text.add_theme_color_override("default_color", Color(0.78, 0.86, 0.83))
+	article_text.add_theme_color_override("default_color", Color(0.87, 0.83, 0.75))
 	article_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	article_text.text = "[center][font_size=44][color=#e8f2ee]光敏性癫痫[/color][/font_size]\n[font_size=11][color=#7d968f]PHOTOSENSITIVE EPILEPSY[/color][/font_size][/center]\n\n[font_size=18][color=#c2d0cc]光敏性癫痫是反射性癫痫的一种。闪烁的灯光、快速切换的画面、高对比条纹与电子屏幕，都可能成为触发因素。常见敏感频段集中在每秒 10–20 次闪烁；屏幕距离越近、环境越暗、观看时间越长，风险越高。[/color][/font_size]\n\n[font_size=18][color=#c2d0cc]发作前，部分人会先出现视物模糊、色觉异常或短暂失神；随后可能出现眼睑抽动、肢体肌阵挛，严重时发展为全面性强直阵挛发作。多数人在刺激停止后逐渐缓解。[/color][/font_size]\n\n[font_size=18][color=#c2d0cc]如果身边有人发作：移开闪光源，保持环境安静，让其侧卧、松开衣领；不要按压肢体，也不要往口中塞任何东西。持续超过五分钟或反复发作时，立即呼救。[/color][/font_size]\n\n[font_size=18][color=#c2d0cc]1997 年，日本动画《精灵宝可梦》第 38 集因高频红蓝闪烁，导致数百名儿童出现光敏性癫痫样症状。此后，动画与游戏行业开始加入闪烁频率与画面亮度规范。[/color][/font_size]\n\n[font_size=18][color=#d8b46a]本作包含高强度闪烁与快速画面变化。\n请在光线充足的环境下游玩，并适当休息。[/color][/font_size]"
+	article_text.text = "[center][font_size=44][color=#E9EDF2]光敏性癫痫警告[/color][/font_size]\n[font_size=11][color=#9A8F7C]PHOTOSENSITIVE SEIZURE WARNING[/color][/font_size][/center]\n\n[font_size=18][color=#DED5C3]极少数人在接触闪烁的光线或图形时，可能会突发癫痫。如果您或家人曾因闪光、快速切换的画面而出现不适或抽搐，请在游玩前咨询医生。[/color][/font_size]\n\n[font_size=18][color=#DED5C3]游玩过程中，如出现头晕、视物模糊、眼睛或面部抽搐、肢体不自主抽动、意识模糊等症状，请立即停止游玩；症状持续时请及时就医。[/color][/font_size]\n\n[font_size=18][color=#DED5C3]请在光线充足的房间内游玩，与屏幕保持适当距离；长时间游玩时，建议每隔一小时休息片刻。[/color][/font_size]\n\n[font_size=18][color=#D9A441]本游戏包含闪光与快速变化的画面。\n如感不适，请立即停止游玩。[/color][/font_size]"
 	col.add_child(article_text)
 
 	var foot := Label.new()
-	foot.text = "资料整理 · 公开医学资料 / 1997 年日本放送事件记录"
+	foot.text = "请仔细阅读并妥善保管本提示"
 	foot.add_theme_font_override("font", font)
 	foot.add_theme_font_size_override("font_size", 11)
-	foot.add_theme_color_override("font_color", Color(0.34, 0.44, 0.41))
+	foot.add_theme_color_override("font_color", Color(0.45, 0.41, 0.34))
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
 
@@ -1109,7 +1163,7 @@ func _boot_intro_start() -> void:
 func _boot_console_line(line: String, idx: int) -> void:
 	if not boot_audio_ok or line == "":
 		return
-	if line.begins_with("WUYU RHYTHM"):
+	if line.begins_with("KARA RHYTHM"):
 		_boot_sfx("boot_ready_chime", -8.0)
 		_boot_bed_fade("industrial", 0.6)
 	elif line.begins_with("[ WARN ]"):
@@ -1162,8 +1216,15 @@ func _boot_reboot_cues() -> void:
 func _maybe_play_intro() -> void:
 	var st := _boot_flag_read()
 	var demo := int(st.get("demo", 0)) == 1
+	var seen := int(st.get("seen", 0)) == 1
+	# 开机动画 = 衔接剧情的开场演示，只在首次启动（seen=0）或作者打开演示覆盖时播。
+	# 日常启动不播，直接停在章节地图；开始画面由 title.tscn 每次承担。
+	if not demo and seen:
+		_after_intro_route()
+		return
 	# 每个进程只在第一次进入时播；回设置/选曲再回来不重播。
 	if not demo and bool(Engine.get_meta("wuyu_intro_played_session", false)):
+		_after_intro_route()
 		return
 	Engine.set_meta("wuyu_intro_played_session", true)
 	_play_intro()
@@ -1179,6 +1240,8 @@ func _boot_flag_set(key: String, value: int) -> void:
 func _play_intro() -> void:
 	intro_active = true
 	intro_skipped = false
+	boot_demo_active = false
+	boot_desktop_active = false
 	phase = 0
 	phase_t = 0.0
 	term_done = true
@@ -1195,6 +1258,7 @@ func _play_intro() -> void:
 		article.position = Vector2(0, 10)
 	if frame_ui != null:
 		frame_ui.visible = false
+	_set_base_ui_visible(false)
 	_boot_intro_start()
 	if intro_tween != null and intro_tween.is_valid():
 		intro_tween.kill()
@@ -1208,11 +1272,28 @@ func _play_intro() -> void:
 	intro_tween.parallel().tween_property(article, "position", Vector2.ZERO, 2.8).set_trans(Tween.TRANS_SINE)
 	intro_tween.tween_interval(8.2)
 	intro_tween.tween_property(article, "modulate:a", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
-	intro_tween.tween_interval(0.5)
-	intro_tween.tween_callback(_end_intro)
+	intro_tween.tween_interval(0.45)
+	intro_tween.tween_callback(_begin_boot_demo)
 
 func _tick_intro(delta: float) -> void:
 	phase_t += delta
+	if boot_demo_active:
+		if term != null:
+			term.queue_redraw()
+		_tick_demo_audio()
+		if phase_t >= DEMO_END:
+			_begin_desktop_shell()
+		return
+	if boot_desktop_active:
+		if term != null:
+			term.queue_redraw()
+		if phase_t >= 0.16 and _boot_cue_once("desk_window"):
+			_boot_sfx("boot_relay_click", -16.0)
+		if phase_t >= 1.35 and _boot_cue_once("desk_bar"):
+			_boot_sfx("boot_term_tick", -18.0)
+		if phase_t >= DESKTOP_LEN:
+			_end_intro()
+		return
 
 func _tick_console(delta: float) -> void:
 	if term_done:
@@ -1252,6 +1333,388 @@ func _sleep_seconds(line: String) -> float:
 		tail = tail.substr(0, cut)
 	return clampf(tail.to_float(), 0.2, 3.0)
 
+# ---------------- 新存档开机演示：被篡改的 cmd（假代码，纯视觉） ----------------
+
+func _begin_boot_demo() -> void:
+	if not intro_active:
+		return
+	if splash_logo != null:
+		splash_logo.visible = false
+	if article != null:
+		article.visible = false
+		article.modulate.a = 0.0
+	boot_demo_active = true
+	boot_desktop_active = false
+	phase = 3
+	phase_t = 0.0
+	if term != null:
+		term.visible = true
+		term.queue_redraw()
+
+func _tick_demo_audio() -> void:
+	var t := phase_t
+	if t >= 0.05 and _boot_cue_once("demo_start"):
+		_boot_bed_fade("user_start", 0.45)
+		_boot_sfx("boot_relay_click", -13.0)
+	if t >= 5.30 and _boot_cue_once("demo_deny"):
+		_boot_sfx("boot_warn_beep", -7.0)
+		_boot_sfx("boot_warn_sweep", -12.0)
+	if t >= DEMO_BLACK1 and _boot_cue_once("demo_black1"):
+		_boot_sfx("boot_relay_click", -17.0)
+	if t >= DEMO_RUN2 and _boot_cue_once("demo_run2"):
+		_boot_sfx("boot_power_on", -8.0)
+	if t >= DEMO_RUN2 + 0.88 and _boot_cue_once("demo_plugins"):
+		_boot_sfx("boot_term_tick", -15.0)
+	if t >= DEMO_RUN2 + 1.95 and _boot_cue_once("demo_jump1"):
+		_boot_sfx("boot_relay_click", -15.0)
+	if t >= DEMO_RUN2 + 2.95 and _boot_cue_once("demo_jump2"):
+		_boot_sfx("boot_term_select", -16.0)
+	if t >= DEMO_RUN2 + 4.25 and _boot_cue_once("demo_jump3"):
+		_boot_sfx("boot_relay_click", -15.0)
+	if t >= DEMO_RUN2 + 5.35 and _boot_cue_once("demo_jump4"):
+		_boot_sfx("boot_term_select", -15.0)
+	if t >= DEMO_FLOOD and _boot_cue_once("demo_flood"):
+		_boot_bed_start("glitch_bed", "boot_glitch_bed", -16.0, false)
+		_boot_sfx("boot_glitch_buzz", -10.0)
+		_boot_sfx("boot_load_riser", -12.0)
+	if t >= DEMO_FLOOD + 3.80 and _boot_cue_once("demo_color_4f"):
+		_boot_sfx("boot_warn_beep", -10.0)
+	if t >= DEMO_FLOOD + 4.75 and _boot_cue_once("demo_color_07"):
+		_boot_sfx("boot_relay_click", -15.0)
+	if t >= DEMO_FINAL and _boot_cue_once("demo_final"):
+		_boot_bed_fade("glitch_bed", 0.7)
+		_boot_sfx("boot_ready_chime", -10.0)
+	if t >= DEMO_FINAL + 1.62 and _boot_cue_once("demo_start_ch"):
+		_boot_sfx("boot_term_select", -14.0)
+
+func _dl(t: float, c: String, s: String, type_sec: float = 0.0, extra: Dictionary = {}) -> Dictionary:
+	var d: Dictionary = {"t": t, "c": c, "s": s}
+	if type_sec > 0.0:
+		d["type"] = type_sec
+	for k in extra.keys():
+		d[k] = extra[k]
+	return d
+
+# 第一遍：进入被篡改的系统 → 一路拒绝访问
+func _demo_script_run1() -> Array:
+	return [
+		_dl(0.15, "hdr", "KarASuba XII [Version 6.1.7601]"),
+		_dl(0.42, "hdr", "Copyright (c) 2009 KarASuba XII. All rights reserved."),
+		_dl(0.75, "cmd", "C:\\KarASubaXII\\system32>ver", 0.25),
+		_dl(1.15, "out", "KarASuba XII [Version 6.1.7601]"),
+		_dl(1.55, "cmd", "C:\\KarASubaXII\\system32>systeminfo | findstr /C:\"OS Name\" /C:\"System Model\"", 0.60),
+		_dl(2.25, "out", "OS Name:          KarASuba XII Ultimate"),
+		_dl(2.46, "out", "System Model:     TAMPERED-NODE-01"),
+		_dl(2.80, "cmd", "C:\\KarASubaXII\\system32>sfc /verifyonly", 0.32),
+		_dl(3.20, "out", "Beginning system scan.  This process will take some time."),
+		_dl(3.38, "out", "Verification 37% complete."),
+		_dl(3.52, "out", "Verification 100% complete."),
+		_dl(3.70, "out", "KarASuba XII Resource Protection found corrupt files."),
+		_dl(3.98, "cmd", "C:\\KarASubaXII\\system32>chkdsk C: /f", 0.30),
+		_dl(4.35, "out", "The type of the file system is NTFS."),
+		_dl(4.52, "out", "Volume label is System."),
+		_dl(4.69, "out", "Cannot lock current drive."),
+		_dl(4.88, "out", "Schedule volume check on next restart? (Y/N) Y"),
+		_dl(5.04, "out", "This volume will be checked on next restart."),
+		_dl(5.20, "cmd", "C:\\KarASubaXII\\system32>kara_boot.exe --override", 0.30),
+		_dl(5.56, "err", "System error 5 has occurred."),
+		_dl(5.74, "err", "Access is denied."),
+		_dl(6.00, "err", "[ACCESS DENIED] Unable to access system core. (0x00000005)", 0.0, {"bang": true}),
+	]
+
+# 第二遍：不按正常顺序滚动，而是硬切多个不同的终端画面，像被注入后跳出来的
+func _demo_run2_screens() -> Array:
+	return [
+		{
+			"t0": 0.00, "t1": 1.95,
+			"lines": [
+				_dl(0.05, "hdr", "KarASuba XII [Version 6.1.7601]"),
+				_dl(0.22, "hdr", "Copyright (c) 2009 KarASuba XII. All rights reserved."),
+				_dl(0.38, "cmd", "C:\\KarASubaXII\\system32>inject /install kara_plugins/*.sys", 0.35),
+				_dl(0.78, "plugin", "[KARA] Found 7 plugins pending injection. Injecting into kernel..."),
+				_dl(0.88, "ok", "  [ OK ] KARA_KRNL.SYS       Kernel takeover        LOADED"),
+				_dl(0.97, "ok", "  [ OK ] CLFS_PATCH.SYS      Log bypass patch       LOADED"),
+				_dl(1.06, "ok", "  [ OK ] CMD_HOOK.DLL        Command hook           LOADED"),
+				_dl(1.15, "ok", "  [ OK ] KARAZIP_FS.SYS      Pack filesystem        LOADED"),
+				_dl(1.24, "ok", "  [ OK ] RING0_LOADER.EXE    Ring-0 bootloader      LOADED"),
+				_dl(1.33, "ok", "  [ OK ] BAISHUI_AUDIO.DRV   Baishui audio driver   LOADED"),
+				_dl(1.42, "ok", "  [ OK ] FEATHER_UI.DLL      Feather UI module      LOADED"),
+				_dl(1.66, "plugin", "[KARA] Injected 7/7 plugins."),
+			],
+		},
+		{
+			"t0": 1.95, "t1": 2.95,
+			"lines": [
+				_dl(0.04, "cmd", "C:\\KarASubaXII\\system32>sc query KARA_KRNL", 0.22),
+				_dl(0.32, "out", "SERVICE_NAME: KARA_KRNL"),
+				_dl(0.40, "out", "        TYPE               : 1  KERNEL_DRIVER"),
+				_dl(0.48, "out", "        STATE              : 4  RUNNING"),
+				_dl(0.56, "out", "        WIN32_EXIT_CODE    : 0  (0x0)"),
+				_dl(0.66, "ok", "  [ OK ] Kernel hooks active."),
+				_dl(0.78, "plugin", "[KARA] CLFS_PATCH.SYS / CMD_HOOK.DLL attached."),
+			],
+		},
+		{
+			"t0": 2.95, "t1": 4.25,
+			"lines": [
+				_dl(0.04, "cmd", "C:\\KarASubaXII\\system32>ver", 0.16),
+				_dl(0.26, "out", "KarASuba XII [Version 5.1.2600]"),
+				_dl(0.38, "out", "(C) Copyright 1985-2001 KarASuba XII."),
+				_dl(0.50, "out", "KarASuba XII [Version 6.1.7601]"),
+				_dl(0.62, "out", "KarASuba XII"),
+				_dl(0.74, "out", "   (C)Copyright KarASuba XII 1981-2001."),
+				_dl(0.92, "plugin", "[PLUGIN] CMD_HOOK.DLL rewrote version tables."),
+				_dl(1.06, "plugin", "[KARA] Runtime identity layers: 3"),
+			],
+		},
+		{
+			"t0": 4.25, "t1": 5.35,
+			"lines": [
+				_dl(0.04, "cmd", "C:\\KarASubaXII\\system32>sfc /verifyonly", 0.20),
+				_dl(0.34, "ok", "KarASuba XII Resource Protection did not find any integrity violations."),
+				_dl(0.48, "cmd", "C:\\KarASubaXII\\system32>chkdsk C: /f", 0.22),
+				_dl(0.78, "out", "The type of the file system is NTFS."),
+				_dl(0.86, "out", "Volume label is System."),
+				_dl(0.94, "out", "Scanning 3 large file records..."),
+				_dl(1.02, "ok", "Cleared 1 orphan file."),
+			],
+		},
+		{
+			"t0": 5.35, "t1": 6.95,
+			"lines": [
+				_dl(0.05, "cmd", "C:\\KarASubaXII\\system32>kara_boot.exe --override", 0.26),
+				_dl(0.40, "ok", "[Plugin] Permission check bypassed."),
+				_dl(0.54, "ok", "[Plugin] Writing kernel code section..."),
+				_dl(0.68, "ok", "[Plugin] Ring-0 loader armed."),
+				_dl(0.82, "plugin", "[KARA] 7/7 plugins live."),
+			],
+		},
+	]
+
+# 代码洪流结束后的收尾
+func _demo_script_final() -> Array:
+	return [
+		_dl(0.10, "cmd", "C:\\KarASubaXII\\system32>kara_boot.exe --status", 0.28),
+		_dl(0.50, "ok", "[ OK ] Kernel patch ........... Applied"),
+		_dl(0.68, "ok", "[ OK ] Permission check ....... Bypassed"),
+		_dl(0.86, "ok", "[ OK ] KARAZIP_FS ............. Mounted"),
+		_dl(1.04, "ok", "[ OK ] Legacy layer ........... Online"),
+		_dl(1.22, "ok", "[ OK ] KARASUBA CORE SYSTEM ..... READY"),
+		_dl(1.62, "cmd", "C:\\KarASubaXII\\system32>start ch.01", 0.26),
+		_dl(2.02, "out", "Starting graphical shell..."),
+	]
+
+func _draw_boot_demo() -> void:
+	var t := phase_t
+	if t < DEMO_BLACK1:
+		_draw_cmd_script(_demo_script_run1(), t)
+	elif t < DEMO_RUN2:
+		term.draw_rect(Rect2(0.0, 0.0, term.size.x, term.size.y), Color(0.0, 0.0, 0.0, 1.0), true)
+	elif t < DEMO_FLOOD:
+		_draw_cmd_screens(_demo_run2_screens(), t - DEMO_RUN2)
+	elif t < DEMO_FINAL:
+		_draw_cmd_flood(t - DEMO_FLOOD)
+	else:
+		_draw_cmd_script(_demo_script_final(), t - DEMO_FINAL)
+
+func _demo_col(_code: String) -> Color:
+	# cmd 默认就是黑底银字（RGB 192,192,192），错误提示也不变色
+	return Color(0.753, 0.753, 0.753, 1.0)
+
+func _draw_grad_rect(rect: Rect2, top: Color, bottom: Color) -> void:
+	var bands := 16
+	var bh := rect.size.y / float(bands)
+	for i in bands:
+		var k := float(i) / float(maxi(bands - 1, 1))
+		term.draw_rect(Rect2(rect.position.x, rect.position.y + bh * float(i), rect.size.x, bh + 0.6), top.lerp(bottom, k), true)
+
+# 无边框全屏 cmd：整屏就是控制台本体，只有右侧一条不按匀速走的滚动条
+func _draw_cmd_window(bg_col: Color, scroll_t: float) -> Rect2:
+	var w := term.size.x
+	var hgt := term.size.y
+	term.draw_rect(Rect2(0.0, 0.0, w, hgt), bg_col, true)
+	var sb_w := 12.0
+	var track := Rect2(w - sb_w - 5.0, 8.0, sb_w, hgt - 16.0)
+	term.draw_rect(track, Color(0.12, 0.12, 0.12, 0.92), true)
+	var p := 0.0
+	var thumb_frac := 0.30
+	if scroll_t >= 0.0:
+		p = _demo_scroll_jitter(scroll_t)
+		thumb_frac = 0.09
+	var thumb_h := maxf(24.0, track.size.y * thumb_frac)
+	var thumb_y := track.position.y + (track.size.y - thumb_h) * p
+	term.draw_rect(Rect2(track.position.x, thumb_y, sb_w, thumb_h), Color(0.43, 0.45, 0.48, 0.96), true)
+	return Rect2(16.0, 14.0, w - 16.0 - sb_w - 14.0, hgt - 26.0)
+
+# 洪流阶段滚动条不是匀速下滑，而是卡顿 + 突然乱跳，像缓冲区被反复冲垮
+func _demo_scroll_jitter(ft: float) -> float:
+	var ticks := ft * 5.5
+	var seg := int(floor(ticks))
+	var ease := smoothstep(0.70, 1.0, ticks - float(seg))
+	var a := float((seg * 73 + 41) % 29) / 28.0
+	var b := float(((seg + 1) * 73 + 41) % 29) / 28.0
+	return clampf(0.46 + lerpf(a, b, ease) * 0.54, 0.0, 1.0)
+
+func _draw_cmd_lines(lines: Array, t: float, content: Rect2) -> void:
+	var font: Font = demo_font if demo_font != null else ThemeDB.fallback_font
+	var fsi := 16
+	var fs := 16.0
+	var lh := 19.0
+	var x0 := content.position.x + 11.0
+	var y := content.position.y + fs + 7.0
+	var max_w := content.size.x - 16.0
+	var last_x := x0
+	var last_y := y
+	for ev in lines:
+		var at: float = float(ev.get("t", 0.0))
+		if t < at:
+			break
+		var txt: String = str(ev.get("s", ""))
+		var typ: float = float(ev.get("type", 0.0))
+		var typing := false
+		if typ > 0.0 and t < at + typ:
+			var frac := clampf((t - at) / typ, 0.0, 1.0)
+			txt = txt.substr(0, int(ceil(float(txt.length()) * frac)))
+			typing = true
+		var code := str(ev.get("c", "out"))
+		var col := _demo_col(code)
+		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsi).x
+		term.draw_string(font, Vector2(x0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, max_w, fsi, col)
+		if typing or code == "cmd":
+			last_x = x0 + tw
+			last_y = y
+		else:
+			last_x = x0
+			last_y = y + lh
+		y += lh
+	if int(phase_t * 2.4) % 2 == 0:
+		term.draw_rect(Rect2(last_x + 2.0, last_y - fs + 1.0, 8.0, fs + 1.0), Color(0.753, 0.753, 0.753, 0.95), true)
+
+func _draw_cmd_script(lines: Array, t: float) -> void:
+	var content := _draw_cmd_window(Color(0.0, 0.0, 0.0, 1.0), -1.0)
+	_draw_cmd_lines(lines, t, content)
+
+# 第二遍：每个画面都是硬切清屏；切换瞬间扫一条亮线，强调是界面被顶掉
+func _draw_cmd_screens(screens: Array, t: float) -> void:
+	var act: Dictionary = screens[screens.size() - 1]
+	for s in screens:
+		var sd: Dictionary = s
+		if t >= float(sd.get("t0", 0.0)) and t < float(sd.get("t1", 0.0)):
+			act = sd
+			break
+	var content := _draw_cmd_window(Color(0.0, 0.0, 0.0, 1.0), -1.0)
+	var t0: float = float(act.get("t0", 0.0))
+	var lt := t - t0
+	var page_lines: Array = act.get("lines", [])
+	_draw_cmd_lines(page_lines, lt, content)
+	if t0 > 0.0 and lt < 0.08:
+		var sweep_y := content.position.y + content.size.y * fposmod(float(int(t * 100.0)) * 0.37, 1.0)
+		term.draw_rect(Rect2(0.0, sweep_y, term.size.x, 2.0), Color(0.82, 0.82, 0.82, 0.6), true)
+func _demo_flood_total(ft: float) -> int:
+	return 96 + int(6.0 * ft * ft * ft + 25.0 * ft * ft + 55.0 * ft)
+
+func _draw_cmd_flood(ft: float) -> void:
+	# 用真正的 cmd color 命令换色：color 0A（黑底亮绿）→ color 4F（红底白字）→ color 07（黑底白字）
+	var fg := Color(0.0, 1.0, 0.0, 1.0)
+	var bg := Color(0.0, 0.0, 0.0, 1.0)
+	if ft >= 3.80:
+		fg = Color(1.0, 1.0, 1.0, 1.0)
+		bg = Color(0.5, 0.0, 0.0, 1.0)
+	if ft >= 4.75:
+		fg = Color(0.933, 0.933, 0.933, 1.0)
+		bg = Color(0.0, 0.0, 0.0, 1.0)
+	var content := _draw_cmd_window(bg, ft)
+	var font: Font = demo_font if demo_font != null else ThemeDB.fallback_font
+	var fsi := 16
+	var fs := 16.0
+	var lh := 19.0
+	var rows := maxi(int((content.size.y - 10.0) / lh), 1)
+	var total := _demo_flood_total(ft)
+	var base := total - rows
+	var x0 := content.position.x + 11.0
+	var max_w := content.size.x - 16.0
+	var y := content.position.y + fs + 5.0
+	for r in rows:
+		var idx := base + r
+		if idx < 0:
+			continue
+		var ln := _demo_flood_line(idx)
+		var txt: String = str(ln.get("s", ""))
+		term.draw_string(font, Vector2(x0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, max_w, fsi, fg)
+		y += lh
+
+func _demo_flood_line(i: int) -> Dictionary:
+	var a := (i * 40503 + 12345) & 0xFFFF
+	var b := (i * 7919 + 97) & 0xFFFF
+	# 颜色切换行：与 _draw_cmd_flood 的时间阈值一一对应
+	var i4f := _demo_flood_total(3.80)
+	var i07 := _demo_flood_total(4.75)
+	if i == i4f:
+		return {"c": "cmd", "s": "C:\\KarASubaXII\\system32>color 4F"}
+	if i == i07:
+		return {"c": "cmd", "s": "C:\\KarASubaXII\\system32>color 07"}
+	if i == 95:
+		return {"c": "cmd", "s": "C:\\KarASubaXII\\system32>color 0A"}
+	match i % 26:
+		0:
+			return {"c": "cmd", "s": "C:\\KarASubaXII\\system32>sc create KaraBoot binPath= C:\\KarASubaXII\\System32\\kara_krnl.sys type= kernel start= boot"}
+		1:
+			return {"c": "out", "s": "[SC] CreateService SUCCESS"}
+		2:
+			return {"c": "cmd", "s": "C:\\KARASUBAXII>reg add HKLM\\SYSTEM\\CurrentControlSet\\Services\\KaraBoot /v Start /t REG_DWORD /d 0 /f"}
+		3:
+			return {"c": "out", "s": "The operation completed successfully."}
+		4:
+			return {"c": "cmd", "s": "C:\\KarASubaXII\\system32>bcdedit /set {current} testsigning on"}
+		5:
+			return {"c": "out", "s": "The operation completed successfully."}
+		6:
+			return {"c": "asm", "s": "00007FF7`A2C4%04X  48 8B 05 %02X %02X 00 00   mov     rax, qword ptr [rip+%X]" % [a, b & 3, a & 255, (b & 7) + 8]}
+		7:
+			var hex := "0x%08X  " % [0x0A3D7000 + i * 16]
+			for k in 8:
+				hex += "%02X " % [(i * 37 + k * 53 + 0x5A) & 0xFF]
+			hex += " "
+			for k in 4:
+				hex += "%02X " % [(i * 91 + k * 29 + 0x13) & 0xFF]
+			return {"c": "hex", "s": hex}
+		8:
+			return {"c": "cmd", "s": "C:\\KarASubaXII\\system32>net start KaraFS"}
+		9:
+			return {"c": "out", "s": "The KaraFS service has started successfully."}
+		10:
+			return {"c": "cmd", "s": "C:\\KARASUBAXII>attrib -r -s -h C:\\KARASUBAXII\\SYSTEM.DAT"}
+		11:
+			return {"c": "cmd", "s": "C:\\KarASubaXII\\system32>kara_boot --trace 0x%X" % [0x1000 + (i % 0xEFF)]}
+		12:
+			return {"c": "code", "s": "NTSTATUS KaraHook%02d(PDEVICE_OBJECT DeviceObject, PIRP Irp) {" % [i % 32]}
+		13:
+			return {"c": "code", "s": "    PIO_STACK_LOCATION irpSp = IoGetCurrentIrpStackLocation(Irp);"}
+		14:
+			return {"c": "code", "s": "    if (irpSp->Parameters.DeviceIoControl.IoControlCode == 0x%08X) {" % [0x00220000 + (i % 7) * 4]}
+		15:
+			return {"c": "code", "s": "        return KaraPatchMemory(Irp, 0x%08X, %d);" % [0xC0000000 + ((i * 4096) & 0xFFFF), (i % 16) + 1]}
+		16:
+			return {"c": "code", "s": "    }"}
+		17:
+			return {"c": "asm", "s": "00007FF7`A2C5%04X  E8 %02X %02X 00 00   call    KaraDispatch+0x%X" % [a, b & 255, a & 255, (b & 0x3F) + 8]}
+		18:
+			return {"c": "cmd", "s": "C:\\KarASubaXII\\Users\\Administrator>for %i in (*.karazip) do call :load %i"}
+		19:
+			return {"c": "out", "s": "Processing: C:\\KaraSuba\\songs\\ch%02d.karazip" % [(i % 3) + 1]}
+		20:
+			return {"c": "ok", "s": "[ OK ] Mounted karazip -> C:\\KaraSuba\\songs\\ch%02d" % [(i % 3) + 1]}
+		21:
+			return {"c": "code", "s": "    KeAcquireSpinLockAtDpcLevel(&g_KaraLock);"}
+		22:
+			return {"c": "code", "s": "    InterlockedIncrement(&g_KaraRefCount);  // %d" % [(i % 997) + 1]}
+		23:
+			return {"c": "plugin", "s": "[PLUGIN] 0x%08X -> KARA_KRNL.SYS injected into kernel · ring0" % [0xFFFFF800 + ((i * 64) & 0xFFFF)]}
+		24:
+			return {"c": "asm", "s": "00007FF7`A2C6%04X  48 89 5C 24 08   mov     qword ptr [rsp+8], rbx" % [a]}
+		_:
+			return {"c": "code", "s": "    InterlockedExchange(&g_KaraState, %d);  // 0x%08X" % [(i % 7) + 1, 0x4B415241 + (i % 0xFFFF)]}
+
 # ---------------- 载入过渡（非首启点进去也走一遍） ----------------
 
 func _enter_chapter(i: int) -> void:
@@ -1288,11 +1751,148 @@ func _tick_loading(delta: float) -> void:
 			term.visible = false
 		Game.goto_scene("res://scenes/menu.tscn")
 
+# ---------------- 启动系统后的图形化桌面壳 ----------------
+
+func _begin_desktop_shell() -> void:
+	boot_demo_active = false
+	boot_desktop_active = true
+	phase_t = 0.0
+	_boot_sfx("boot_power_on", -10.0)
+	if term != null:
+		term.visible = true
+		term.queue_redraw()
+
+func _draw_desk_icon(pos: Vector2, kind: String, label: String, font: Font) -> void:
+	var body := Rect2(pos.x + 16.0, pos.y, 36.0, 32.0)
+	if kind == "cmd":
+		term.draw_rect(body, Color(0.02, 0.03, 0.05, 0.95), true)
+		term.draw_rect(body, Color(0.55, 0.68, 0.85, 0.80), false, 1.0)
+		term.draw_string(font, Vector2(body.position.x + 6.0, body.position.y + 21.0), ">_", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.85, 0.92, 1.0, 0.95))
+	elif kind == "folder":
+		term.draw_rect(Rect2(body.position.x + 3.0, body.position.y + 1.0, 16.0, 7.0), Color(0.70, 0.55, 0.24, 0.95), true)
+		term.draw_rect(Rect2(body.position.x, body.position.y + 5.0, 34.0, 27.0), Color(0.56, 0.42, 0.16, 0.95), true)
+		term.draw_rect(Rect2(body.position.x, body.position.y + 5.0, 34.0, 27.0), Color(0.90, 0.74, 0.36, 0.75), false, 1.0)
+	else:
+		term.draw_line(Vector2(body.position.x + 28.0, body.position.y + 3.0), Vector2(body.position.x + 8.0, body.position.y + 28.0), Color(0.63, 0.82, 1.0, 0.95), 4.0)
+		term.draw_line(Vector2(body.position.x + 25.0, body.position.y + 9.0), Vector2(body.position.x + 12.0, body.position.y + 22.0), Color(0.95, 0.96, 1.0, 0.85), 1.5)
+	var label_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	term.draw_string(font, Vector2(pos.x + 34.0 - label_w * 0.5, pos.y + 50.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.86, 0.92, 0.98, 0.88))
+
+func _draw_desktop_shell() -> void:
+	var w := term.size.x
+	var hgt := term.size.y
+	var t := phase_t
+	var font: Font = demo_font if demo_font != null else ThemeDB.fallback_font
+	# 壁纸：深蓝渐变 + 右侧半透明水墨羽
+	var top := Color(0.035, 0.075, 0.125, 1.0)
+	var bot := Color(0.006, 0.012, 0.022, 1.0)
+	var bands := 24
+	var bh := hgt / float(bands)
+	for i in bands:
+		var k := float(i) / float(maxi(bands - 1, 1))
+		term.draw_rect(Rect2(0.0, bh * float(i), w, bh + 1.0), top.lerp(bot, k), true)
+	for i in 5:
+		var gy := hgt * 0.22 + float(i) * 46.0
+		term.draw_line(Vector2(0.0, gy), Vector2(w, gy), Color(0.35, 0.55, 0.80, 0.045), 1.0)
+	if desktop_tex != null:
+		var fsize := minf(hgt * 0.94, 660.0)
+		var drift := sin(t * 0.7) * 5.0
+		term.draw_texture_rect(desktop_tex, Rect2(w - fsize * 0.86 + drift, hgt * 0.10, fsize, fsize), false, Color(0.55, 0.76, 1.0, 0.26))
+
+	# 桌面图标
+	_draw_desk_icon(Vector2(34.0, 30.0), "cmd", "Command Prompt", font)
+	_draw_desk_icon(Vector2(34.0, 126.0), "folder", "system_core", font)
+	_draw_desk_icon(Vector2(34.0, 222.0), "feather", "karazip_xii", font)
+
+	# 打开的 boot_loader 启动窗口
+	var appear := clampf((t - 0.10) / 0.30, 0.0, 1.0)
+	var ae := 1.0 - pow(1.0 - appear, 3.0)
+	var win_w := minf(w * 0.58, 690.0)
+	var win_h := minf(hgt * 0.56, 380.0)
+	var wx := (w - win_w) * 0.5 + (1.0 - ae) * 28.0
+	var wy := (hgt - win_h) * 0.5 - 14.0 + (1.0 - ae) * 20.0
+	term.draw_rect(Rect2(wx + 9.0, wy + 11.0, win_w, win_h), Color(0.0, 0.0, 0.0, 0.42 * ae), true)
+	term.draw_rect(Rect2(wx, wy, win_w, win_h), Color(0.045, 0.062, 0.088, 0.98 * ae), true)
+	term.draw_rect(Rect2(wx, wy, win_w, win_h), Color(0.33, 0.56, 0.84, 0.90 * ae), false, 1.0)
+	var tb_h := 34.0
+	term.draw_rect(Rect2(wx + 1.0, wy + 1.0, win_w - 2.0, tb_h - 1.0), Color(0.085, 0.145, 0.230, 0.98 * ae), true)
+	term.draw_rect(Rect2(wx + 1.0, wy + tb_h, win_w - 2.0, 1.0), Color(0.33, 0.56, 0.84, 0.55 * ae), true)
+	term.draw_rect(Rect2(wx + 12.0, wy + 10.0, 16.0, 14.0), Color(0.02, 0.03, 0.05, ae), true)
+	term.draw_rect(Rect2(wx + 12.0, wy + 10.0, 16.0, 14.0), Color(0.70, 0.82, 0.95, 0.85 * ae), false, 1.0)
+	term.draw_string(font, Vector2(wx + 16.0, wy + 21.0), ">_", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.90, 0.95, 1.0, ae))
+	term.draw_string(font, Vector2(wx + 36.0, wy + 22.0), "boot_loader.exe  -  KarASuba XII", HORIZONTAL_ALIGNMENT_LEFT, win_w - 150.0, 16, Color(0.90, 0.95, 1.0, ae))
+	term.draw_string(font, Vector2(wx + win_w - 92.0, wy + 21.0), "_   []   X", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 0.84, 0.95, 0.80 * ae))
+
+	# 窗口内容：左侧标题，右侧系统状态
+	var pad := 26.0
+	var cy := wy + tb_h + 44.0
+	term.draw_string(font, Vector2(wx + pad, cy), "KARASUBA XII", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.87, 0.93, 1.0, ae))
+	term.draw_string(font, Vector2(wx + pad, cy + 28.0), "KARASUBA XII  //  SYSTEM READY", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.42, 0.68, 0.95, ae))
+	term.draw_rect(Rect2(wx + pad, cy + 48.0, 58.0, 3.0), Color(0.35, 0.64, 0.97, 0.90 * ae), true)
+	var split_x := wx + win_w * 0.54
+	term.draw_line(Vector2(split_x, wy + tb_h + 18.0), Vector2(split_x, wy + win_h - 78.0), Color(0.30, 0.45, 0.62, 0.35 * ae), 1.0)
+	var rx := split_x + 22.0
+	var rlines := [
+		["SYSTEM", "KarASuba XII"],
+		["USER", "administrator"],
+		["LINK", "ONLINE // 135 BPM"],
+		["PLUGINS", "7 / 7 ACTIVE"],
+	]
+	var ry := wy + tb_h + 42.0
+	for row_v in rlines:
+		var row: Array = row_v
+		term.draw_string(font, Vector2(rx, ry), str(row[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.35, 0.52, 0.68, 0.85 * ae))
+		term.draw_string(font, Vector2(rx + 72.0, ry), str(row[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.80, 0.88, 0.96, 0.95 * ae))
+		ry += 25.0
+
+	# 底部进度条
+	var prog := clampf((t - 0.55) / maxf(DESKTOP_LEN - 1.15, 0.1), 0.0, 1.0)
+	var bar_y := wy + win_h - 46.0
+	var bar_w := win_w - pad * 2.0
+	var status := "Launching graphical shell..."
+	if prog >= 1.0:
+		status = "Ready."
+	elif prog > 0.65:
+		status = "Mounting karazip..."
+	elif prog > 0.30:
+		status = "Loading audio kernel..."
+	term.draw_string(font, Vector2(wx + pad, bar_y - 12.0), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.66, 0.78, 0.90, 0.90 * ae))
+	term.draw_string(font, Vector2(wx + win_w - pad - 48.0, bar_y - 12.0), "%d%%" % int(round(prog * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.42, 0.68, 0.95, 0.90 * ae))
+	term.draw_rect(Rect2(wx + pad, bar_y, bar_w, 10.0), Color(0.10, 0.14, 0.20, ae), true)
+	term.draw_rect(Rect2(wx + pad, bar_y, bar_w * prog, 10.0), Color(0.30, 0.62, 0.96, 0.95 * ae), true)
+	var segs := 24
+	for i in segs:
+		var sx := wx + pad + bar_w * float(i) / float(segs)
+		term.draw_rect(Rect2(sx + bar_w / float(segs) - 2.0, bar_y, 2.0, 10.0), Color(0.045, 0.062, 0.088, 0.90 * ae), true)
+
+	# 底部任务栏
+	var tb := 46.0
+	var ty := hgt - tb
+	term.draw_rect(Rect2(0.0, ty, w, tb), Color(0.035, 0.060, 0.090, 0.96), true)
+	term.draw_rect(Rect2(0.0, ty, w, 1.0), Color(0.33, 0.56, 0.84, 0.55), true)
+	term.draw_rect(Rect2(10.0, ty + 7.0, 92.0, tb - 14.0), Color(0.16, 0.36, 0.62, 0.92), true)
+	term.draw_rect(Rect2(10.0, ty + 7.0, 92.0, tb - 14.0), Color(0.48, 0.72, 0.98, 0.75), false, 1.0)
+	term.draw_string(font, Vector2(22.0, ty + 29.0), "START", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.92, 0.96, 1.0, 0.96))
+	term.draw_rect(Rect2(112.0, ty + 7.0, 148.0, tb - 14.0), Color(0.08, 0.13, 0.19, 0.92), true)
+	term.draw_rect(Rect2(112.0, ty + 7.0, 148.0, tb - 14.0), Color(0.42, 0.64, 0.90, 0.35), false, 1.0)
+	term.draw_string(font, Vector2(124.0, ty + 29.0), "cmd.exe", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.76, 0.85, 0.95, 0.82))
+	term.draw_rect(Rect2(268.0, ty + 7.0, 164.0, tb - 14.0), Color(0.10, 0.18, 0.28, 0.95), true)
+	term.draw_rect(Rect2(268.0, ty + 7.0, 164.0, tb - 14.0), Color(0.42, 0.70, 1.0, 0.55), false, 1.0)
+	term.draw_string(font, Vector2(280.0, ty + 29.0), "boot_loader.exe", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.90, 0.95, 1.0, 0.95))
+	term.draw_string(font, Vector2(w - 212.0, ty + 29.0), "LINK  ONLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.50, 0.82, 0.96, 0.90))
+	term.draw_string(font, Vector2(w - 112.0, ty + 29.0), "23:58", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.85, 0.92, 1.0, 0.92))
+
 # ---------------- 三块屏幕 ----------------
 
 func _draw_terminal() -> void:
 	if loading:
 		_draw_loading()
+		return
+	if boot_demo_active:
+		_draw_boot_demo()
+		return
+	if boot_desktop_active:
+		_draw_desktop_shell()
 		return
 	if phase == 1:
 		_draw_crash()
@@ -1313,7 +1913,7 @@ func _draw_console() -> void:
 	term.draw_rect(Rect2(0, 0, w, hgt), Color(0.0, 0.0, 0.0, 1.0), true)
 	term.draw_rect(Rect2(pad, top - 34, w - pad * 2, 24), Color(UIKit.ACCENT, 0.045), true)
 	term.draw_line(Vector2(pad, top - 9), Vector2(w - pad, top - 9), Color(UIKit.ACCENT, 0.40), 1.0)
-	term.draw_string(font, Vector2(pad + 8, top - 18), "WUYU//BOOT — RECOVERY CONSOLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(UIKit.ACCENT, 0.9))
+	term.draw_string(font, Vector2(pad + 8, top - 18), "KARA//BOOT — RECOVERY CONSOLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(UIKit.ACCENT, 0.9))
 	term.draw_string(font, Vector2(w - pad - 232, top - 18), "TTY0 / OFFLINE / NO HANDOFF", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.45, 0.52, 0.50))
 
 	var y := top + 12.0
@@ -1329,9 +1929,9 @@ func _draw_console() -> void:
 			col = Color(UIKit.GOLD, 0.95)
 		elif full.find("sleep ") >= 0:
 			col = Color(0.50, 0.58, 0.56, 0.50)
-		elif full.begins_with("WUYU RHYTHM"):
+		elif full.begins_with("KARA RHYTHM"):
 			col = Color(0.92, 1.0, 0.98)
-		elif full.begins_with("WUYU/BOOT") or full.begins_with("cold start"):
+		elif full.begins_with("KARA/BOOT") or full.begins_with("cold start"):
 			col = Color(UIKit.ACCENT, 0.9)
 		elif full.begins_with("[ dump ]"):
 			col = Color(0.40, 0.56, 0.52)
@@ -1381,7 +1981,7 @@ func _draw_crash() -> void:
 	term.draw_rect(Rect2(0, hgt - 3, w, 3), Color(0.88, 0.12, 0.10, 0.35), true)
 
 	var head_a := 0.86 + sin(phase_t * 9.0) * 0.10
-	term.draw_string(font, Vector2(pad, 54), "*** WUYU KERNEL PANIC — NOT SYNCHRONIZED ***", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.32, 0.28, head_a))
+	term.draw_string(font, Vector2(pad, 54), "*** KARASUBA KERNEL PANIC — NOT SYNCHRONIZED ***", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.32, 0.28, head_a))
 	var stamp := int(phase_t * 60.0)
 	term.draw_string(font, Vector2(w - pad - 210, 54), "T+0.%03d  ·  UTC+8 12:43:%02d" % [stamp * 4 % 1000, (int(phase_t) + 7) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.72, 0.36, 0.32))
 	term.draw_line(Vector2(pad, 66), Vector2(w - pad, 66), Color(0.62, 0.14, 0.12, 0.55), 1.0)
@@ -1390,9 +1990,9 @@ func _draw_crash() -> void:
 		"BUG: unable to handle kernel paging request at ffffc900`0a3d7000",
 		"PGD 1a2b3067 P4D 1a2b3067 PUD 1a2b4067 PMD 0",
 		"Oops: 0002 [#1] PREEMPT SMP NOPTI",
-		"CPU: 2 PID: 1337 Comm: karazip-mount Tainted: G   O E   6.4.7-wuyu",
-		"Hardware name: WUYU RHYTHM SYSTEM / KARAZIP0",
-		"RIP: 0010:karazip_mount+0x1c4/0x2f0 [wuyu_fs]",
+		"CPU: 2 PID: 1337 Comm: karazip-mount Tainted: G   O E   6.4.7-karasuba",
+		"Hardware name: KARASUBA CORE SYSTEM / KARAZIP0",
+		"RIP: 0010:karazip_mount+0x1c4/0x2f0 [kara_fs]",
 		"RSP: 0018:ffffb41c40b97c80 EFLAGS: 00010246",
 		"RAX: 0000000000000000 RBX: ffff9d2a0c3f8000 RCX: 00000000deadbeef",
 		"RDX: 0000000000000004 RSI: ffffffff81a2c0e0 RDI: ffff9d2a0c3f8018",
@@ -1405,7 +2005,7 @@ func _draw_crash() -> void:
 		"",
 		"Call Trace:",
 		" <TASK>",
-		" karazip_read_chunk+0x88/0x1a0 [wuyu_fs]",
+		" karazip_read_chunk+0x88/0x1a0 [kara_fs]",
 		" clfs_flush_log+0x2aa/0x9c0",
 		" vfs_read+0x9c/0x1b0",
 		" ksys_read+0x5f/0xb0",
@@ -1467,14 +2067,14 @@ func _draw_reboot() -> void:
 		if t < 0.45:
 			return
 		var mem := int(clampf((t - 1.1) / 1.9, 0.0, 1.0) * 16384.0)
-		term.draw_string(font, Vector2(w - pad - 300, 96), "WUYU", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.30, 0.36, 0.34))
+		term.draw_string(font, Vector2(w - pad - 300, 96), "KARA", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.30, 0.36, 0.34))
 		term.draw_string(font, Vector2(w - pad - 300, 122), "UEFI BIOS · x64 · Build 20261129", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.30, 0.36, 0.34))
-		term.draw_string(font, Vector2(pad, 96), "WUYU BIOS v0.4.0   (C) 2026 YU LABS. All Rights Reserved.", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.50, 0.58, 0.56))
+		term.draw_string(font, Vector2(pad, 96), "KARA BIOS v0.4.0   (C) 2026 YU LABS. All Rights Reserved.", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.50, 0.58, 0.56))
 		term.draw_string(font, Vector2(pad, 126), "Version 0.4.0.1   ·   UEFI 2.9   ·   ACPI 6.4   ·   SMBIOS 3.5", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.42, 0.50, 0.48))
 		term.draw_line(Vector2(pad, 146), Vector2(w - pad, 146), Color(0.16, 0.20, 0.19, 1.0), 1.0)
 		term.draw_string(font, Vector2(w * 0.5 - 96, hgt - 150), "W U Y U", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(0.20, 0.26, 0.25))
 		term.draw_string(font, Vector2(w * 0.5 - 96, hgt - 118), "RHYTHM SYSTEM   ·   UEFI", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.16, 0.21, 0.20))
-		term.draw_string(font, Vector2(pad, 176), "CPU      :  WUYU-CORE 4C/4T @ 3.20 GHz   L2 512KB   uCode 0x0B00021A", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.64, 0.72, 0.69))
+		term.draw_string(font, Vector2(pad, 176), "CPU      :  KARA-CORE 4C/4T @ 3.20 GHz   L2 512KB   uCode 0x0B00021A", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.64, 0.72, 0.69))
 		term.draw_string(font, Vector2(pad, 200), "DDR4     :  16384 MB @ 3200 MHz   dual-channel   22-22-22-52", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.64, 0.72, 0.69))
 		term.draw_string(font, Vector2(pad, 224), "Memory Test :  %5d MB     0 errors" % mem, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(UIKit.ACCENT if mem >= 16384 else Color(0.64, 0.72, 0.69)))
 		if t > 2.20:
@@ -1505,7 +2105,7 @@ func _draw_reboot() -> void:
 			"identifier        {current}",
 			"device            \\Device\\HarddiskVolume2",
 			"path              \\Windows\\system32\\winload.efi",
-			"description       WUYU RHYTHM SYSTEM (ch.01)",
+			"description       KARASUBA CORE SYSTEM (ch.01)",
 			"osdevice          \\Device\\HarddiskVolume2",
 			"systemroot        \\Windows",
 			"nx                OptIn",
@@ -1528,7 +2128,7 @@ func _draw_reboot() -> void:
 		for gx in 2:
 			for gy in 2:
 				term.draw_rect(Rect2(lx + float(gx) * 22.0, ly + float(gy) * 22.0, 18, 18), pane, true)
-		term.draw_string(font, Vector2(w * 0.5 - 92.0, 502.0), "WUYU RHYTHM SYSTEM", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.62, 0.68, 0.66, 0.75))
+		term.draw_string(font, Vector2(w * 0.5 - 92.0, 502.0), "KARASUBA CORE SYSTEM", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.62, 0.68, 0.66, 0.75))
 		term.draw_string(font, Vector2(w * 0.5 - 60.0, 522.0), "NT 10.0.26100  ·  x64", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.46, 0.52, 0.50, 0.7))
 		term.draw_string(font, Vector2(pad, 96), Loc.t("boot.windows_boot_loader_winload_efi_nt_10_0_"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.52, 0.60, 0.58))
 		var steps := [
@@ -1561,7 +2161,7 @@ func _draw_reboot() -> void:
 
 	# ---- 4. 内核 / 会话 / 服务 8.30 ~ 13.20s ----
 	else:
-		term.draw_string(font, Vector2(pad, 96), "ntoskrnl.exe   ·   WUYU RHYTHM SYSTEM   ·   kernel init", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.42, 0.50, 0.48))
+		term.draw_string(font, Vector2(pad, 96), "ntoskrnl.exe   ·   KARASUBA CORE SYSTEM   ·   kernel init", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.42, 0.50, 0.48))
 		term.draw_line(Vector2(pad, 108), Vector2(w - pad, 108), Color(UIKit.LINE, 0.5), 1.0)
 		var klines := [
 			"[    0.000000] KeInitSystem  :  4 logical processors, 1 boot CPU, APIC x2",
@@ -1575,7 +2175,7 @@ func _draw_reboot() -> void:
 			"[    0.011044] Wininit.exe   :  services.exe / lsass.exe starting",
 			"[    0.012773] services.exe  :  audio / input / glyph / pack-mount  ok",
 			"[    0.014366] winlogon.exe  :  shell handoff, desktop session ready",
-			"[    0.015912] WUYU          :  karazip 挂载 ch.01 + singles, 只读",
+			"[    0.015912] KARA          :  karazip 挂载 ch.01 + singles, 只读",
 		]
 		var shown := int(clampf((phase_t - 8.30) / 0.38, 0.0, float(klines.size())))
 		var y := 138.0
@@ -1626,11 +2226,23 @@ func _on_intro_gui_input(event: InputEvent) -> void:
 	if not intro_active:
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		intro_skipped = true
-		_end_intro()
+		_skip_intro_to_demo()
 	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-		intro_skipped = true
-		_end_intro()
+		_skip_intro_to_demo()
+
+## 跳过启动图/光敏提示只跳到开机演示，不能连演示一起跳过；演示与桌面壳本身不可跳过
+func _skip_intro_to_demo() -> void:
+	if not intro_active or boot_demo_active or boot_desktop_active:
+		return
+	if intro_tween != null and intro_tween.is_valid():
+		intro_tween.kill()
+	if splash_logo != null:
+		splash_logo.visible = false
+		splash_logo.modulate.a = 0.0
+	if article != null:
+		article.visible = false
+		article.modulate.a = 0.0
+	_begin_boot_demo()
 
 func _unhandled_input(event: InputEvent) -> void:
 	idle_t = 0.0
@@ -1658,13 +2270,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not intro_active:
 		return
-	intro_skipped = true
 	if event is InputEventKey and event.pressed:
-		_end_intro()
+		_skip_intro_to_demo()
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		_end_intro()
+		_skip_intro_to_demo()
 	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-		_end_intro()
+		_skip_intro_to_demo()
 
 func _feed_secret_char(ch: String) -> bool:
 	secret_word_buf = (secret_word_buf + ch.to_lower()).right(24)
@@ -1677,6 +2288,10 @@ func _end_intro() -> void:
 	if not intro_active:
 		return
 	intro_active = false
+	boot_demo_active = false
+	boot_desktop_active = false
+	if term != null:
+		term.visible = false
 	if intro_tween != null and intro_tween.is_valid():
 		intro_tween.kill()
 	if int(_boot_flag_read().get("demo", 0)) == 1:
@@ -1708,8 +2323,30 @@ func _on_intro_faded() -> void:
 	if term != null:
 		term.visible = false
 		term.queue_redraw()
-	if frame_ui != null:
-		frame_ui.visible = true
+	_after_intro_route()
+
+## 启动主流程收尾：
+## 1) 本次是自动新建存档的新玩家 → 自动进入新手教程（只走一次）；
+## 2) 老玩家 / 教程结束后 → 在章节页底部提示一次账号同步结论。
+## 剧情不再由启动流程接管：入口是底栏「剧情」，从 story_hub.tscn 自己读。
+func _after_intro_route() -> void:
+	var demo_mode := int(_boot_flag_read().get("demo", 0)) == 1
+	# 新存档：开机演示结束后必须进入新手教程
+	if not demo_mode and Game.needs_onboarding():
+		# 标记“引导已开始”，避免玩家从教程中途返回章节页又被反复拉回教程
+		Game.set_boot_flag("guide", 1)
+		Game.goto_scene("res://scenes/tutorial.tscn")
+		return
+	_set_base_ui_visible(true)
+	if bool(Engine.get_meta("wuyu_sync_notice_shown_session", false)):
+		return
+	Engine.set_meta("wuyu_sync_notice_shown_session", true)
+	var info: Dictionary = Game.account_sync
+	if info.is_empty():
+		info = Game.run_account_sync()
+	var notice := str(info.get("notice", ""))
+	if notice != "":
+		_toast(notice)
 
 # ---------------- 小回调 ----------------
 

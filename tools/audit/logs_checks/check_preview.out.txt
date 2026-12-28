@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+GAME=true
+PREVIEW id=black_wings playing=true stream=AudioStreamGenerator bus=Preview bus_idx=1
+PREVIEW bytes=0.0 start=10.0 levels=48
+BARS visible=true active=true art_scale=(1.0, 1.0) cover=false
+GLOBAL_UI streams=true list=true
+LAST id=black_wings playing=true stream=AudioStreamGenerator boss=true cleared=false
+BARS2 visible=true active=true
+PANEL visible=true

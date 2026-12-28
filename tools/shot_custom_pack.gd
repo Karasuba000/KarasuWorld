@@ -5,6 +5,9 @@ func _ready() -> void:
 	Game.refresh_songs()
 	Game.current_pack = Game.PACK_CUSTOM
 	Game.menu_pick[Game.PACK_CUSTOM] = ""
+	var custom := Game.songs_of_pack(Game.PACK_CUSTOM)
+	if not custom.is_empty():
+		Game.menu_pick[Game.PACK_CUSTOM] = str(custom[0].get("id", ""))
 	var scene: Control = load("res://scenes/menu.tscn").instantiate()
 	add_child(scene)
 	await get_tree().process_frame

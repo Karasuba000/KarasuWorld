@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://18cxr5fmnivq"
+
+[deps]
+
+files=["res://tools/audit/results_tests.Status.translation", "res://tools/audit/results_tests.Milliseconds.translation", "res://tools/audit/results_tests.ScriptErrors.translation", "res://tools/audit/results_tests.EngineErrors.translation", "res://tools/audit/results_tests.Summary.translation", "res://tools/audit/results_tests.Stdout.translation", "res://tools/audit/results_tests.Stderr.translation"]
+
+source_file="res://tools/audit/results_tests.csv"
+dest_files=["res://tools/audit/results_tests.Status.translation", "res://tools/audit/results_tests.Milliseconds.translation", "res://tools/audit/results_tests.ScriptErrors.translation", "res://tools/audit/results_tests.EngineErrors.translation", "res://tools/audit/results_tests.Summary.translation", "res://tools/audit/results_tests.Stdout.translation", "res://tools/audit/results_tests.Stderr.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

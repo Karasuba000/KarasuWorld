@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://w1ydrb13n3ik"
+
+[deps]
+
+files=["res://tools/audit/inventory.Ext.translation", "res://tools/audit/inventory.Lines.translation", "res://tools/audit/inventory.Bytes.translation"]
+
+source_file="res://tools/audit/inventory.csv"
+dest_files=["res://tools/audit/inventory.Ext.translation", "res://tools/audit/inventory.Lines.translation", "res://tools/audit/inventory.Bytes.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

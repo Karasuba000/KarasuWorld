@@ -1,7 +1,7 @@
 extends Control
 
 ## 制作人员名单（STAFF ROLL）
-## 两种入口：设置里手动观看；首次通关魔王曲后由结算页自动接进来。
+## 两种入口：设置里手动观看；六首魔王曲全部通关后由结算页自动接进来。
 ## 版式按片尾字幕的老规矩：黑场、上下渐隐、职责右对齐 + 姓名左对齐、匀速慢滚，
 ## 最后在“你”上停住再淡出——不是把名单一次性糊在屏幕上。
 
@@ -16,15 +16,19 @@ const INPUT_LOCK := 0.7      ## 进场后短暂锁输入，防止上一次点击
 
 const ROLES := [
 	["总制作", "鸦羽"],
-	["编曲", "鸦羽 / 暮夜小黑cat"],
-	["AI 调教（素材）", "鸦羽"],
+	["开场影像", "Furrinist"],
+	["音乐", "暮夜小黑cat"],
+	["部分音乐 / 系统曲", "鸦羽"],
+	["编曲", "暮夜小黑cat / 鸦羽"],
+	["素材整理 / 系统", "鸦羽"],
 	["代码搭建", "鸦羽"],
 	["技术指导", "鸦羽"],
+	["UI 设计", "鸦羽"],
 	["冒烟测试", "鸦羽"],
 	["难度定级", "鸦羽"],
 	["谱面制作", "鸦羽"],
 	["文案编写", "鸦羽"],
-	["绘画", "爆炒耀耀"],
+	["绘画 / 曲绘", "爆炒耀耀"],
 ]
 
 const THANKS := [
@@ -103,6 +107,7 @@ func _build_roll() -> void:
 
 	UIKit.label(roll, "乌 羽 世 界", 52, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_tag_c("K A R A S U W O R L D   ·   S T A F F   R O L L", 10, Color(UIKit.DIM, 0.85))
+	_tag_c("D E M O   B U I L D", 10, Color(UIKit.ACCENT, 0.9))
 	_add_spacer(26)
 	_rule(180, Color(UIKit.LINE, 1.0), 1)
 	_add_spacer(62)
@@ -112,6 +117,14 @@ func _build_roll() -> void:
 	for row in ROLES:
 		_credit_row(str(row[0]), str(row[1]))
 		_add_spacer(12)
+	_add_spacer(58)
+
+	_section("A S S E T S   &   E N G I N E", "素材与引擎")
+	_add_spacer(14)
+	_tag_c("Godot Engine 4.7.2  ·  MIT License", 11, Color(UIKit.DIM, 0.9))
+	_tag_c("UI / 抽卡音效  ·  CC0 1.0", 11, Color(UIKit.DIM, 0.9))
+	_tag_c("开场影像  ·  ©2026 Furrinist", 11, Color(UIKit.DIM, 0.9))
+	_tag_c("曲目版权归各曲目作者所有", 10, Color(UIKit.DIM, 0.8))
 	_add_spacer(74)
 
 	_section("S P E C I A L   T H A N K S", "感谢名单")
@@ -306,7 +319,7 @@ func _play_clear_card() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(v)
 
-	UIKit.label(v, "C H A P T E R   0 1   ·   R E S I D U A L   E C H O", 10, Color(UIKit.DIM, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	UIKit.label(v, "K A R A S U W O R L D   ·   D E M O   C L E A R", 10, Color(UIKit.DIM, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 	UIKit.label(v, "CLEAR", 92, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var line := ColorRect.new()
 	line.color = Color(UIKit.ACCENT, 0.9)
@@ -314,7 +327,7 @@ func _play_clear_card() -> void:
 	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(line)
-	UIKit.label(v, "第一章 · 通关", 18, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	UIKit.label(v, "Demo 版 · 通关", 18, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	UIKit.label(v, "感谢你的游玩", 13, Color(UIKit.DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 
 	start_delay = 3.2

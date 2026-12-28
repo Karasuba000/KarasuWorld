@@ -1,0 +1,79 @@
+{
+ "name": "kappa",
+ "label": "Kappa",
+ "group": "enemies",
+ "folder": "enemies/kappa",
+ "rows": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "native_directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north"
+ ],
+ "mirrored": {
+  "west": "east",
+  "north-west": "north-east",
+  "south-west": "south-east"
+ },
+ "no_move": false,
+ "hover": 0,
+ "lights": [],
+ "fx": [
+  "fx/enemies/kappa_water_spit.png"
+ ],
+ "variant_of": null,
+ "anims": {
+  "idle": {
+   "sheet": "kappa_idle_sheet.png",
+   "cell": [
+    20,
+    20
+   ],
+   "foot": [
+    10,
+    19
+   ],
+   "frames": 4,
+   "fps": 4,
+   "loop": true
+  },
+  "move": {
+   "sheet": "kappa_move_sheet.png",
+   "cell": [
+    20,
+    20
+   ],
+   "foot": [
+    10,
+    19
+   ],
+   "frames": 6,
+   "fps": 10,
+   "loop": true
+  },
+  "attack": {
+   "sheet": "kappa_attack_sheet.png",
+   "cell": [
+    36,
+    36
+   ],
+   "foot": [
+    18,
+    29
+   ],
+   "frames": 8,
+   "fps": 12,
+   "loop": false
+  }
+ }
+}

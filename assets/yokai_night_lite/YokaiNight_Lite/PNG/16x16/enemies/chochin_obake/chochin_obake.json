@@ -1,0 +1,88 @@
+{
+ "name": "chochin_obake",
+ "label": "Chochin Obake",
+ "group": "enemies",
+ "folder": "enemies/chochin_obake",
+ "rows": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "native_directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north"
+ ],
+ "mirrored": {
+  "north-west": "north-east",
+  "west": "east",
+  "south-west": "south-east"
+ },
+ "no_move": false,
+ "hover": 5,
+ "lights": [
+  {
+   "kind": "warm",
+   "dx": 0,
+   "dy": -12,
+   "r": "m"
+  }
+ ],
+ "fx": [
+  "fx/enemies/tongue_lash_sheet.png"
+ ],
+ "variant_of": null,
+ "anims": {
+  "idle": {
+   "sheet": "chochin_obake_idle_sheet.png",
+   "cell": [
+    28,
+    28
+   ],
+   "foot": [
+    14,
+    26
+   ],
+   "frames": 4,
+   "fps": 6,
+   "loop": true
+  },
+  "move": {
+   "sheet": "chochin_obake_move_sheet.png",
+   "cell": [
+    28,
+    28
+   ],
+   "foot": [
+    14,
+    26
+   ],
+   "frames": 6,
+   "fps": 8,
+   "loop": true
+  },
+  "attack": {
+   "sheet": "chochin_obake_attack_sheet.png",
+   "cell": [
+    36,
+    36
+   ],
+   "foot": [
+    18,
+    29
+   ],
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit_frame": 4,
+   "hold_last_ms": 0
+  }
+ }
+}

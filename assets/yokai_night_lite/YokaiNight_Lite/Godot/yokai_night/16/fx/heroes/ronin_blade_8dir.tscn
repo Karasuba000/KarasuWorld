@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="res://yokai_night/16/fx/heroes/ronin_blade_8dir_frames.tres" id="1_ronin_blade_8dir_frames"]
+
+[node name="ronin_blade_8dir" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("1_ronin_blade_8dir_frames")
+animation = &"ronin_blade_8dir_south"
+autoplay = "ronin_blade_8dir_south"
+centered = false
+offset = Vector2(-8, -8)

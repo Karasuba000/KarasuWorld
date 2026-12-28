@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://yokai_night/16/props/graveyard/bamboo_clump_small.tscn" id="1_bamboo_clump_small"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
+size = Vector2(19, 8)
+
+[node name="bamboo_clump_small_body" type="StaticBody2D"]
+
+[node name="Sprite" parent="." instance=ExtResource("1_bamboo_clump_small")]
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(-0.5, -3)
+shape = SubResource("RectangleShape2D_1")

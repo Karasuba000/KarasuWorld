@@ -1,0 +1,1257 @@
+{
+ "name": "Shrine Corner (Lite)",
+ "slug": "_lite_shrine_corner",
+ "tile_size": 32,
+ "width": 16,
+ "height": 12,
+ "terrains": [
+  "dirt",
+  "paving",
+  "moss"
+ ],
+ "vertices": [
+  [
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss"
+  ],
+  [
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss"
+  ],
+  [
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "paving",
+   "paving",
+   "paving",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss"
+  ],
+  [
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "paving",
+   "paving",
+   "paving",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss"
+  ],
+  [
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "paving",
+   "paving",
+   "paving",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss"
+  ],
+  [
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "paving",
+   "paving",
+   "paving",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss"
+  ],
+  [
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "paving",
+   "paving",
+   "paving",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss",
+   "moss"
+  ],
+  [
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving",
+   "paving"
+  ],
+  [
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "paving",
+   "paving",
+   "paving",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt"
+  ],
+  [
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "paving",
+   "paving",
+   "paving",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt"
+  ],
+  [
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "paving",
+   "paving",
+   "paving",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt"
+  ],
+  [
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "paving",
+   "paving",
+   "paving",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt"
+  ],
+  [
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "paving",
+   "paving",
+   "paving",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt",
+   "dirt"
+  ]
+ ],
+ "cells": [
+  [
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 0
+   },
+   {
+    "set": "fill_moss",
+    "index": 11
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 0
+   },
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 12
+   },
+   {
+    "set": "fill_moss",
+    "index": 0
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 11
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 13
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   }
+  ],
+  [
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 8
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 14
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 13
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 9
+   },
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 0
+   }
+  ],
+  [
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 8
+   },
+   {
+    "set": "fill_moss",
+    "index": 9
+   },
+   {
+    "set": "fill_moss",
+    "index": 0
+   },
+   {
+    "set": "fill_moss",
+    "index": 0
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_paving",
+    "index": 0
+   },
+   {
+    "set": "fill_paving",
+    "index": 4
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 5
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 8
+   },
+   {
+    "set": "fill_moss",
+    "index": 0
+   },
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 12
+   }
+  ],
+  [
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 12
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_paving",
+    "index": 3
+   },
+   {
+    "set": "fill_paving",
+    "index": 3
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 5
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 9
+   },
+   {
+    "set": "fill_moss",
+    "index": 6
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 8
+   }
+  ],
+  [
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 5
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 8
+   },
+   {
+    "set": "fill_moss",
+    "index": 11
+   },
+   {
+    "set": "fill_moss",
+    "index": 13
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_paving",
+    "index": 0
+   },
+   {
+    "set": "fill_paving",
+    "index": 6
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 5
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 13
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 12
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   }
+  ],
+  [
+   {
+    "set": "fill_moss",
+    "index": 2
+   },
+   {
+    "set": "fill_moss",
+    "index": 12
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 5
+   },
+   {
+    "set": "fill_moss",
+    "index": 1
+   },
+   {
+    "set": "fill_moss",
+    "index": 11
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_paving",
+    "index": 2
+   },
+   {
+    "set": "fill_paving",
+    "index": 0
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 5
+   },
+   {
+    "set": "fill_moss",
+    "index": 3
+   },
+   {
+    "set": "fill_moss",
+    "index": 8
+   },
+   {
+    "set": "fill_moss",
+    "index": 7
+   },
+   {
+    "set": "fill_moss",
+    "index": 11
+   },
+   {
+    "set": "fill_moss",
+    "index": 10
+   },
+   {
+    "set": "fill_moss",
+    "index": 9
+   }
+  ],
+  [
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 8
+   },
+   {
+    "set": "fill_paving",
+    "index": 3
+   },
+   {
+    "set": "fill_paving",
+    "index": 5
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 4
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_moss",
+    "index": 12
+   }
+  ],
+  [
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 13
+   },
+   {
+    "set": "fill_paving",
+    "index": 1
+   },
+   {
+    "set": "fill_paving",
+    "index": 1
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 14
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 12
+   }
+  ],
+  [
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 5
+   },
+   {
+    "set": "fill_paving",
+    "index": 5
+   },
+   {
+    "set": "fill_paving",
+    "index": 6
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 10
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   }
+  ],
+  [
+   {
+    "set": "fill_dirt",
+    "index": 1
+   },
+   {
+    "set": "fill_dirt",
+    "index": 1
+   },
+   {
+    "set": "fill_dirt",
+    "index": 1
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 5
+   },
+   {
+    "set": "fill_paving",
+    "index": 1
+   },
+   {
+    "set": "fill_paving",
+    "index": 3
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 10
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   }
+  ],
+  [
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 2
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 5
+   },
+   {
+    "set": "fill_paving",
+    "index": 4
+   },
+   {
+    "set": "fill_paving",
+    "index": 2
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 10
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 1
+   },
+   {
+    "set": "fill_dirt",
+    "index": 1
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   }
+  ],
+  [
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 1
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 5
+   },
+   {
+    "set": "fill_paving",
+    "index": 3
+   },
+   {
+    "set": "fill_paving",
+    "index": 2
+   },
+   {
+    "set": "yk_paving_dirt",
+    "index": 10
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 0
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 3
+   },
+   {
+    "set": "fill_dirt",
+    "index": 1
+   }
+  ]
+ ],
+ "walls": [],
+ "wall_gates": [],
+ "steps": [],
+ "buildings": [
+  {
+   "building": "torii_small",
+   "x": 256,
+   "y": 340
+  }
+ ],
+ "props": [
+  {
+   "prop": "toro_tall",
+   "x": 180,
+   "y": 148
+  },
+  {
+   "prop": "toro_tall",
+   "x": 332,
+   "y": 148
+  },
+  {
+   "prop": "toro_low",
+   "x": 186,
+   "y": 314
+  },
+  {
+   "prop": "toro_low",
+   "x": 326,
+   "y": 314
+  },
+  {
+   "prop": "lion_dog_open",
+   "x": 172,
+   "y": 230
+  },
+  {
+   "prop": "lion_dog_closed",
+   "x": 340,
+   "y": 230
+  },
+  {
+   "prop": "jizo",
+   "x": 416,
+   "y": 180
+  },
+  {
+   "prop": "offering_box",
+   "x": 256,
+   "y": 84
+  },
+  {
+   "prop": "moss_boulder_a",
+   "x": 76,
+   "y": 128
+  },
+  {
+   "prop": "garden_rock_a",
+   "x": 436,
+   "y": 90
+  },
+  {
+   "prop": "stepping_stone_a",
+   "x": 372,
+   "y": 96
+  },
+  {
+   "prop": "stepping_stone_b",
+   "x": 396,
+   "y": 122
+  },
+  {
+   "prop": "bamboo_clump_small",
+   "x": 52,
+   "y": 70
+  },
+  {
+   "prop": "spider_lily_a",
+   "x": 108,
+   "y": 186
+  },
+  {
+   "prop": "spider_lily_a",
+   "x": 460,
+   "y": 340
+  },
+  {
+   "prop": "bamboo_clump_small",
+   "x": 468,
+   "y": 198
+  },
+  {
+   "prop": "garden_rock_a",
+   "x": 52,
+   "y": 346
+  },
+  {
+   "prop": "toro_tall",
+   "x": 96,
+   "y": 320
+  },
+  {
+   "prop": "toro_tall",
+   "x": 422,
+   "y": 288
+  }
+ ],
+ "effects": [
+  {
+   "fx": "kappa_water_spit",
+   "x": 326,
+   "y": 316,
+   "layer": "sorted",
+   "frame": 2
+  },
+  {
+   "fx": "toro_tall_flicker",
+   "x": 180,
+   "y": 148,
+   "layer": "sorted",
+   "frame": 1
+  }
+ ],
+ "actors": [
+  {
+   "sprite": "heroes/ronin",
+   "anim": "attack",
+   "dir": "east",
+   "x": 212,
+   "y": 300,
+   "frame": 3
+  },
+  {
+   "sprite": "enemies/kappa",
+   "anim": "attack",
+   "dir": "west",
+   "x": 372,
+   "y": 332,
+   "frame": 3
+  },
+  {
+   "sprite": "enemies/chochin_obake",
+   "anim": "idle",
+   "dir": "west",
+   "x": 364,
+   "y": 166,
+   "frame": 1
+  }
+ ],
+ "overlays": [],
+ "junction_cover": [],
+ "lights": [
+  {
+   "x": 176,
+   "y": 106,
+   "size": "l",
+   "kind": "warm",
+   "owner": "toro_tall"
+  },
+  {
+   "x": 328,
+   "y": 106,
+   "size": "l",
+   "kind": "warm",
+   "owner": "toro_tall"
+  },
+  {
+   "x": 182,
+   "y": 293,
+   "size": "l",
+   "kind": "warm",
+   "owner": "toro_low"
+  },
+  {
+   "x": 322,
+   "y": 293,
+   "size": "l",
+   "kind": "warm",
+   "owner": "toro_low"
+  },
+  {
+   "x": 92,
+   "y": 278,
+   "size": "l",
+   "kind": "warm",
+   "owner": "toro_tall"
+  },
+  {
+   "x": 418,
+   "y": 246,
+   "size": "l",
+   "kind": "warm",
+   "owner": "toro_tall"
+  },
+  {
+   "x": 364,
+   "y": 141,
+   "size": "m",
+   "kind": "warm",
+   "owner": "enemies/chochin_obake"
+  }
+ ]
+}

@@ -1,25 +1,30 @@
 class_name UIKit
 extends RefCounted
 
-## 统一视觉：纯黑底 + 单色硬边 HUD（直角、1px 细线、单一薄荷青强调色）
-## 原则：不用渐变、不用圆角、不做发光堆叠；信息靠字号/字距/留白拉开层级
+## 统一视觉：蓝墨黑和纸底 + 墨蓝单一强调色（直角、1px 细线、纸白字）
+## 取自「乌羽」本身：乌鸦墨羽、和纸纤维、蓝染墨——不用薄荷青霓虹、不做紫蓝渐变
+## 魔王关 / About death 红档曲目在各自的选歌与游玩界面里单独切红，不做全局换肤
 
-const BG := Color("#050607")
-const PANEL := Color("#0B0F11")
-const PANEL_HI := Color("#11171B")
-const LINE := Color("#232C31")
-const ACCENT := Color("#1FF0C0")
-const ACCENT_DIM := Color("#0C7A64")
-const TEXT := Color("#F2F6F7")
-const DIM := Color("#7C8A90")
-const GOLD := Color("#FFD24A")
-const DANGER := Color("#FF3B4D")
+const BG_DEFAULT := Color("#000000")
+static var BG := Color("#000000")
+const PANEL := Color("#11151B")
+const PANEL_HI := Color("#181D25")
+const LINE := Color("#2A3340")
+const ACCENT := Color("#4C8FDB")
+const ACCENT_DIM := Color("#1E4673")
+const TEXT := Color("#E9EDF2")
+const DIM := Color("#8590A0")
+const GOLD := Color("#D9A441")
+const DANGER := Color("#E5484D")
 
-## 四轨：白 / 薄荷 / 冰蓝 / 朱红 —— 把黄色留给长条（黄键），避免和轨道色撞
-const LANE_COLORS := [Color("#EAF6F8"), Color("#1FF0C0"), Color("#5AA8FF"), Color("#FF4D5E")]
-## Phigros 风黄键（长条）专用色
-const HOLD := Color("#FFC845")
+## 四轨：月白 / 青磁 / 靛蓝 / 朱砂 —— 把黄色留给长条（黄键），避免和轨道色撞
+const LANE_COLORS := [Color("#E9EDF2"), Color("#6FAE9F"), Color("#6E93C9"), Color("#D9583F")]
+## 黄键（长条）专用色：山吹
+const HOLD := Color("#E3B04B")
 const HOLD_TAIL := Color("#FFFFFF")
+
+const PAPER_TEX := "res://assets/tex/paper.jpg"
+static var _paper_tex: Texture2D = null
 
 ## class_name 脚本会在 autoload 注册前被全局类扫描编译，
 ## 这里不能在编译期直接写 Loc，改为运行时从 /root 取。
@@ -114,12 +119,39 @@ static func hbox(parent: Node, sep := 12) -> HBoxContainer:
 	parent.add_child(h)
 	return h
 
-static func bg_rect(parent: Node, color := BG) -> ColorRect:
+static func _paper() -> Texture2D:
+	if _paper_tex == null:
+		if ResourceLoader.exists(PAPER_TEX):
+			_paper_tex = load(PAPER_TEX)
+		else:
+			var img := Image.new()
+			if img.load(ProjectSettings.globalize_path(PAPER_TEX)) == OK:
+				_paper_tex = ImageTexture.create_from_image(img)
+	return _paper_tex
+
+## 全屏和纸纤维纹理：平铺贴图，压得很淡，只给底色一点纸的颗粒，不抢内容
+static func paper_bg(parent: Node, alpha := 0.022) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.name = "PaperGrain"
+	tr.texture = _paper()
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_TILE
+	tr.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	tr.modulate = Color(0.62, 0.66, 0.74, alpha)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(tr)
+	return tr
+
+static func bg_rect(parent: Node, color = null) -> ColorRect:
+	if color == null:
+		color = BG
 	var r := ColorRect.new()
 	r.color = color
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(r)
+	paper_bg(parent)
 	return r
 
 ## 1px 分隔线
@@ -134,7 +166,7 @@ static func hairline(parent: Node, color := LINE, horizontal := true) -> ColorRe
 	parent.add_child(r)
 	return r
 
-## 全屏淡网格：给黑底一点"工程图"的秩序感，不抢内容
+## 全屏淡网格：给墨底一点纸格/稿纸的秩序感，不抢内容
 static func grid_bg(parent: Node, step := 80, alpha := 0.035) -> Control:
 	var c := Control.new()
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -142,7 +174,7 @@ static func grid_bg(parent: Node, step := 80, alpha := 0.035) -> Control:
 	c.draw.connect(func() -> void:
 		var w := c.size.x
 		var h := c.size.y
-		var col := Color(1, 1, 1, alpha)
+		var col := Color(0.78, 0.86, 0.96, alpha * 0.8)
 		var x := 0.0
 		while x <= w:
 			c.draw_line(Vector2(x, 0), Vector2(x, h), col, 1.0)

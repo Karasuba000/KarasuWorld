@@ -1,0 +1,20 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PHASE start state=intro now=0.00
+t=3.18 phase=a A=-6.0 N=-60.0 B=-60.0
+t=3.63 phase=a A=-6.0 N=-60.0 B=-60.0
+t=4.07 phase=a A=-6.0 N=-60.0 B=-60.0
+t=4.52 phase=a A=-6.0 N=-60.0 B=-60.0
+t=4.97 phase=a A=-6.0 N=-60.0 B=-60.0
+t=5.42 phase=a A=-6.0 N=-60.0 B=-60.0
+t=5.89 phase=a A=-6.0 N=-60.0 B=-60.0
+t=6.35 phase=a A=-6.0 N=-60.0 B=-60.0
+t=6.77 phase=a A=-6.0 N=-60.0 B=-60.0
+t=7.24 phase=a A=-7.4 N=-23.3 B=-60.0
+t=7.67 phase=a A=-14.8 N=-10.9 B=-60.0
+t=8.10 phase=noise A=-60.0 N=-7.0 B=-60.0
+t=8.54 phase=noise A=-60.0 N=-7.0 B=-60.0
+t=8.99 phase=noise A=-60.0 N=-7.0 B=-60.0
+t=9.44 phase=noise A=-60.0 N=-7.0 B=-60.0
+t=9.94 phase=noise A=-60.0 N=-7.0 B=-60.0
+t=10.43 phase=b A=-60.0 N=-12.6 B=-12.4

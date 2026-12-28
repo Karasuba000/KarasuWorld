@@ -137,7 +137,7 @@ var timeline_detail: Label
 var timeline_events: Array = []
 var timeline_duration := 0.0
 var timeline_block: Control
-## 首次通关魔王曲：结算看完后自动接制作人员名单
+## 六首魔王曲全部通关：结算看完后自动接制作人员名单
 var credits_strip: Button
 var credits_left := 0.0
 var credits_armed := false
@@ -415,7 +415,7 @@ func _build_timeline_block() -> void:
 	leg.add_child(lspacer)
 	UIKit.label(leg, "纵轴 = 时间", 9, Color(UIKit.DIM, 0.8))
 
-	timeline_detail = UIKit.label(v, "将指针移至标记上以查看具体时间。", 10, UIKit.DIM)
+	timeline_detail = UIKit.label(v, "", 10, UIKit.DIM)
 	timeline_detail.clip_text = true
 	timeline_detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
@@ -495,7 +495,7 @@ func _tick_credits(dt: float) -> void:
 func _refresh_credits_strip() -> void:
 	if credits_strip == null:
 		return
-	credits_strip.text = "第一章 · 通关   ·   制作人员名单   ▸   %d" % maxi(int(ceil(credits_left)), 0)
+	credits_strip.text = "Demo 版 · 通关   ·   制作人员名单   ▸   %d" % maxi(int(ceil(credits_left)), 0)
 
 func _open_credits() -> void:
 	if credits_go:
@@ -523,7 +523,7 @@ func _on_timeline_hover(index: int) -> void:
 	if timeline_detail == null:
 		return
 	if index < 0 or index >= timeline_events.size():
-		timeline_detail.text = "将指针移至标记上以查看具体时间。"
+		timeline_detail.text = ""
 		timeline_detail.add_theme_color_override("font_color", UIKit.DIM)
 		return
 	var e: Dictionary = timeline_events[index]

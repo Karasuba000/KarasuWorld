@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://04s8nwte44l7"
+
+[deps]
+
+files=["res://tools/audit/current_code_inventory.lines.translation", "res://tools/audit/current_code_inventory.bytes.translation", "res://tools/audit/current_code_inventory.sha256.translation", "res://tools/audit/current_code_inventory.flags.translation"]
+
+source_file="res://tools/audit/current_code_inventory.csv"
+dest_files=["res://tools/audit/current_code_inventory.lines.translation", "res://tools/audit/current_code_inventory.bytes.translation", "res://tools/audit/current_code_inventory.sha256.translation", "res://tools/audit/current_code_inventory.flags.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

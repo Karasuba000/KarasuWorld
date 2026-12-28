@@ -280,6 +280,9 @@ var boss_red := false
 var hint_line: Label
 var toast: Label
 var import_dialog: FileDialog
+var export_dialog: FileDialog
+var btn_export: Button
+var export_song: Dictionary = {}
 var record_pop: Control
 var record_box: VBoxContainer
 var _starting := false
@@ -382,11 +385,15 @@ func _ready() -> void:
 			_open_sub("res://scenes/editor.tscn")
 		)
 		header_buttons.append(btn_new)
-		var btn_import := UIKit.button(head, "导入曲包", Vector2(100, 42), 15)
-		btn_import.tooltip_text = "选择外部曲包文件，导入后即可游玩。"
+		var btn_import := UIKit.button(head, "导入", Vector2(76, 42), 15)
+		btn_import.tooltip_text = "选择一个或多个 .karazip；也可以直接把曲包拖进窗口。"
 		btn_import.pressed.connect(func() -> void: _open_import())
 		header_buttons.append(btn_import)
-		var btn_edit := UIKit.button(head, "编辑器", Vector2(88, 42), 15)
+		btn_export = UIKit.button(head, "导出", Vector2(76, 42), 15)
+		btn_export.tooltip_text = "仅导出自定义 / 导入曲目；官方曲目不可导出。"
+		btn_export.pressed.connect(_open_export)
+		header_buttons.append(btn_export)
+		var btn_edit := UIKit.button(head, "编辑器", Vector2(76, 42), 15)
 		btn_edit.pressed.connect(func() -> void:
 			Game.editor_entry = ""
 			_open_sub("res://scenes/editor.tscn")
@@ -473,7 +480,6 @@ func _ready() -> void:
 	cover_ph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover_ph.alignment = BoxContainer.ALIGNMENT_CENTER
 	UIKit.label(cover_ph, "曲绘", 30, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	UIKit.label(cover_ph, "本曲暂无曲绘，暂以占位图显示。", 13, Color(UIKit.DIM, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
 
 	cover_corrupt = BossCorruption.new()
 	cover_corrupt.mode = BossCorruption.Mode.COVER
@@ -548,13 +554,23 @@ func _ready() -> void:
 	hint_line.visible = false
 
 	import_dialog = FileDialog.new()
-	import_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	import_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILES
 	import_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	import_dialog.add_filter("*.karazip", "曲包")
-	import_dialog.title = "选择曲包（导入后归入自定义曲目）"
+	import_dialog.title = "导入曲包（可多选，导入后归入自定义曲目）"
 	import_dialog.size = Vector2i(760, 520)
-	import_dialog.file_selected.connect(_on_import_selected)
+	import_dialog.files_selected.connect(_on_import_files_selected)
 	add_child(import_dialog)
+
+	export_dialog = FileDialog.new()
+	export_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	export_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	export_dialog.add_filter("*.karazip", "曲包")
+	export_dialog.title = "导出非官方曲包（官方曲目不可导出）"
+	export_dialog.size = Vector2i(760, 520)
+	export_dialog.file_selected.connect(_on_export_selected)
+	add_child(export_dialog)
+	get_window().files_dropped.connect(_on_files_dropped)
 
 	_build_record_popup()
 	_setup_preview()
@@ -690,10 +706,10 @@ func _start_preview(song: Dictionary) -> void:
 	var boss_noise := is_boss and not Game.boss_any_cleared(song)
 	_sync_morse_for(song)
 	if preview_bars != null:
-		# 所有曲目都显示贴边频条，魔王曲未通关时用红色，其余沿用界面强调色
+		# 所有曲目都显示贴边频条：魔王曲未通关 / About death 红档用红色，其余沿用界面强调色
 		preview_bars.active = true
 		preview_bars.visible = true
-		preview_bars.color = BOSS_RED if Game.boss_ui_red(song) else UIKit.ACCENT
+		preview_bars.color = BOSS_RED if (Game.boss_ui_red(song) or Game.song_red_skin(song)) else UIKit.ACCENT
 		preview_bars.queue_redraw()
 
 	var st: AudioStream = null
@@ -946,7 +962,8 @@ func _rebuild() -> void:
 		var is_trial := bool(s.get("trial", false)) and not is_boss
 		var locked := single_pack and not Game.is_single_owned(song_id)
 		var cleared := is_boss and Game.boss_any_cleared(s)
-		var red := is_boss and not cleared
+		var red_skin := Game.song_red_skin(s)
+		var red := (is_boss and not cleared) or red_skin
 		var meta := str(
 			Loc.t(str(s.get("artist", Loc.t("menu.unknown")))), "  ·  BPM ", s.get("bpm", 120),
 			"  ·  ", ChartLoader.difficulty_list(s).size(), " ", Loc.t("menu.diffs")
@@ -966,7 +983,7 @@ func _rebuild() -> void:
 			"tag": tag_text,
 			"row_accent": BOSS_RED if red else (Color(UIKit.GOLD, 0.55) if locked else UIKit.ACCENT),
 			"tag_color": BOSS_RED if red else (UIKit.GOLD if locked else (UIKit.ACCENT if single_pack else (UIKit.ACCENT if is_trial else (UIKit.GOLD if tag_text == "自制" else UIKit.DIM)))),
-			"title_color": BOSS_RED if red else (Color(UIKit.TEXT, 0.52) if locked else UIKit.TEXT),
+			"title_color": BOSS_RED if (red and not locked) else (Color(UIKit.TEXT, 0.52) if locked else UIKit.TEXT),
 			"redact": is_boss and not cleared,
 			"locked": locked,
 		})
@@ -975,7 +992,7 @@ func _rebuild() -> void:
 	if songs_in_pack.is_empty():
 		song_list.set_rows([{
 			"title": "暂无曲目" if Game.current_pack == Game.PACK_CUSTOM else "卡池为空",
-			"meta": "请使用右上角「新建曲目」或「导入曲包」添加曲目。" if Game.current_pack == Game.PACK_CUSTOM else "请检查 singles 曲包。",
+			"meta": "请使用右上角「新建曲目」或「导入」添加曲目。" if Game.current_pack == Game.PACK_CUSTOM else "请检查 singles 曲包。",
 			"tag": "",
 			"row_accent": Color(UIKit.DIM, 0.5),
 			"tag_color": UIKit.DIM,
@@ -1016,7 +1033,8 @@ func _rebuild() -> void:
 		diff_row.visible = false
 		_clear_diff_row()
 		_refresh_start_state()
-		hint_line.text = "当前曲包暂无曲目，请使用右上角「新建曲目」或「导入曲包」添加。" if Game.current_pack == Game.PACK_CUSTOM else "当前曲包暂无曲目。"
+		hint_line.text = "当前曲包暂无曲目，请使用右上角「新建曲目」或「导入」添加。" if Game.current_pack == Game.PACK_CUSTOM else "当前曲包暂无曲目。"
+		_refresh_export_btn()
 	else:
 		btn_start.visible = true
 		diff_row.visible = true
@@ -1051,7 +1069,7 @@ func _on_pick(i: int, play_sound := true) -> void:
 	Game.menu_pick[Game.current_pack] = str(song.get("id", ""))
 	boss_gate_open = Game.is_boss(song) and Game.boss_gate_open(song)
 	boss_cleared = Game.is_boss(song) and Game.boss_any_cleared(song)
-	boss_red = Game.boss_ui_red(song)
+	boss_red = Game.boss_ui_red(song) or Game.song_red_skin(song)
 	_load_cover(song)
 	_build_diff_row(song)
 	_refresh_badge()
@@ -1061,6 +1079,7 @@ func _on_pick(i: int, play_sound := true) -> void:
 		_stop_preview()
 	else:
 		_start_preview(song)
+	_refresh_export_btn()
 
 ## ---------- 曲绘 ----------
 
@@ -1114,7 +1133,7 @@ func _apply_boss_panel_style() -> void:
 	if cover_panel == null:
 		return
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(UIKit.PANEL, 0.9)
+	sb.bg_color = Color("#150A0C", 0.92) if boss_red else Color(UIKit.PANEL, 0.9)
 	sb.border_color = Color(BOSS_RED, 0.86) if boss_red else Color(UIKit.LINE, 0.85)
 	sb.set_border_width_all(1 if not boss_red else 2)
 	sb.set_content_margin_all(0)
@@ -1212,13 +1231,13 @@ func _select_diff(diff: String) -> void:
 
 func _refresh_diff_state() -> void:
 	var song: Dictionary = songs_in_pack[sel] if not songs_in_pack.is_empty() else {}
-	var boss := Game.is_boss(song)
+	var red_skin := boss_red or Game.song_red_skin(song)
 	for c in diff_row.get_children():
 		var b := c as Button
 		if b == null:
 			continue
 		var locked := bool(b.get_meta("locked", false))
-		_style_diff_button(b, str(b.get_meta("diff", "")) == sel_diff and not locked, locked, boss)
+		_style_diff_button(b, str(b.get_meta("diff", "")) == sel_diff and not locked, locked, red_skin)
 		var ov := b.get_node_or_null("Corrupt") as BossCorruption
 		if ov != null:
 			ov.visible = locked
@@ -1226,7 +1245,7 @@ func _refresh_diff_state() -> void:
 	_refresh_start_state()
 	_refresh_hint()
 
-func _style_diff_button(b: Button, active: bool, locked: bool, boss: bool) -> void:
+func _style_diff_button(b: Button, active: bool, locked: bool, red_skin: bool) -> void:
 	if locked:
 		var sb := UIKit._sb(UIKit.PANEL, Color(BOSS_RED, 0.55), 0)
 		b.add_theme_stylebox_override("normal", sb)
@@ -1235,7 +1254,7 @@ func _style_diff_button(b: Button, active: bool, locked: bool, boss: bool) -> vo
 		b.add_theme_stylebox_override("pressed", sb)
 		b.add_theme_color_override("font_disabled_color", Color(0, 0, 0, 0))
 		return
-	if boss and boss_red:
+	if red_skin:
 		var normal := UIKit._sb(UIKit.PANEL, Color(BOSS_RED, 0.55 if not active else 0.92), 0)
 		var hover := UIKit._sb(Color(BOSS_RED, 0.10), BOSS_RED, 0)
 		b.add_theme_stylebox_override("normal", normal)
@@ -1291,7 +1310,10 @@ func _refresh_start_state() -> void:
 	start_corrupt.visible = false
 	btn_start.disabled = false
 	btn_start.text = Loc.t("menu.start")
-	UIKit._skin_button(btn_start, true)
+	if boss_red or Game.song_red_skin(song):
+		_style_start_red()
+	else:
+		UIKit._skin_button(btn_start, true)
 
 func _refresh_hint() -> void:
 	if hint_line == null:
@@ -1645,7 +1667,6 @@ func _show_record() -> void:
 			_record_line("成就", " · ".join(note))
 
 	UIKit.hairline(record_box, UIKit.LINE)
-	UIKit.label(record_box, "纪录按最高分保存，仅当超过旧纪录时更新。", 12, UIKit.DIM)
 	var foot := UIKit.hbox(record_box, 0)
 	var foot_sp := Control.new()
 	foot_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1717,20 +1738,86 @@ func _unhandled_input(event: InputEvent) -> void:
 					_back_to_map()
 				accept_event()
 
-## ---------- 导入 ----------
+## ---------- 导入 / 导出 ----------
+
+func _default_file_dir() -> String:
+	var d := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	if d == "":
+		d = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	if d == "":
+		d = ProjectSettings.globalize_path("user://")
+	return d
 
 func _open_import() -> void:
 	_stop_preview()
+	var d := _default_file_dir()
+	if d != "":
+		import_dialog.current_dir = d
 	import_dialog.popup_centered()
 
-func _on_import_selected(path: String) -> void:
-	var res := Game.import_karazip(path)
+func _on_import_files_selected(paths: PackedStringArray) -> void:
+	_import_paths(Array(paths))
+
+func _on_files_dropped(files: PackedStringArray) -> void:
+	var zips: Array = []
+	for f in files:
+		if Karazip.is_karazip(str(f)):
+			zips.append(str(f))
+	if zips.is_empty():
+		return
+	_import_paths(zips)
+
+func _import_paths(paths: Array) -> void:
+	if paths.is_empty():
+		return
+	var res := Game.import_karazips(paths)
+	var imported: Array = res.get("imported", [])
+	if imported.is_empty():
+		var errs: Array = res.get("errors", [])
+		_show_toast("导入失败：" + (str(errs[0]) if not errs.is_empty() else "没有可导入的曲包。"), UIKit.DANGER)
+		return
+	Game.current_pack = Game.PACK_CUSTOM
+	_rebuild()
+	var msg := "已导入 %d 个曲包，已归入自定义曲目。" % imported.size()
+	if int(res.get("renamed", 0)) > 0:
+		msg += " 重名文件已自动加序号。"
+	_show_toast(msg, UIKit.ACCENT)
+
+## 只有自定义曲包能导出；官方曲目连按钮都不会出现。
+func _selected_custom_song() -> Dictionary:
+	if Game.current_pack != Game.PACK_CUSTOM:
+		return {}
+	if songs_in_pack.is_empty() or sel < 0 or sel >= songs_in_pack.size():
+		return {}
+	return songs_in_pack[sel]
+
+func _refresh_export_btn() -> void:
+	if btn_export == null or not is_instance_valid(btn_export):
+		return
+	btn_export.disabled = _selected_custom_song().is_empty()
+	btn_export.tooltip_text = "仅导出自定义 / 导入曲目；官方曲目不可导出。"
+
+func _open_export() -> void:
+	_stop_preview()
+	export_song = _selected_custom_song()
+	var guard := Game.custom_export_guard(export_song)
+	if not bool(guard["ok"]):
+		_show_toast(str(guard["error"]), UIKit.DANGER)
+		return
+	var d := _default_file_dir()
+	if d != "":
+		export_dialog.current_dir = d
+	export_dialog.current_file = str(guard["path"]).get_file()
+	export_dialog.popup_centered()
+
+func _on_export_selected(path: String) -> void:
+	var res := Game.export_custom_karazip(export_song, path)
 	if bool(res["ok"]):
-		Game.current_pack = Game.PACK_CUSTOM
-		_show_toast("已导入：" + str(res["path"]).get_file() + "，已归入自定义曲目。")
-		_rebuild()
+		_show_toast("已导出：" + str(res["path"]).get_file() + "，可直接发送给其他玩家。", UIKit.ACCENT)
 	else:
-		_show_toast("导入失败：无法读取该曲包，文件可能不完整。", UIKit.DANGER)
+		_show_toast("导出失败：" + str(res["error"]), UIKit.DANGER)
+	export_song = {}
+
 
 func _unlock_all_collectibles(btn: Button) -> void:
 	var added := Collect.unlock_all()

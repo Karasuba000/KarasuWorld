@@ -1,0 +1,5 @@
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/cover_hanshuang.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2780)
+   GDScript backtrace (most recent call first):
+       [0] set_account_avatar_from_file (res://scripts/game.gd:489)
+       [1] _run (res://tools/check_account.gd:10)

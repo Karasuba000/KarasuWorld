@@ -4,15 +4,13 @@
 
 # KarasuWorld
 
-**A 4-key falling rhythm game · Godot 4.7.2 · solo-developed**
+**A 4-key falling rhythm game · Demo build · Godot 4.7.2 · AI-led, human-reviewed**
 
-Custom `karazip` packs · built-in chart editor · gacha collection · hidden boss
+Custom `karazip` packs · custom-pack import / export · built-in chart editor · gacha collection · hidden boss
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-1FF0C0)
-![Version](https://img.shields.io/badge/Version-0.9.2--beta-FFB000)
-
-**Sponsor:** [Afdian](https://afdian.com/a/kskblzdjd114)
+![Version](https://img.shields.io/badge/Version-0.10.0A--0001-FFB000)
 
 </div>
 
@@ -20,12 +18,12 @@ Custom `karazip` packs · built-in chart editor · gacha collection · hidden bo
 
 ## Download
 
-The current public build is **v0.9.2 beta**, adding the Chapter 2/3 finale mechanics, variable BPM and a hidden Easter egg whose solution is not published. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases/tag/v0.9.2-beta).
+The current public build is **v0.10.0A-0001**. It completes the story player (auto, skip, dialogue log, hide UI, mute), adds resume-from-line, seen tracking, sprite expression variants and a close-up framing tier, and removes the sponsor pop-up from Settings entirely. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases).
 
 | Platform | File | Size | Install |
 |---|---|---|---|
-| Windows 64-bit | `KarasuWorld-v0.9.2-beta-win64.zip` | ~60MB | Unzip and run `乌羽世界.exe` |
-| Android 64-bit | `KarasuWorld-v0.9.2-beta-android.apk` | ~48MB | Install directly; arm64-v8a required |
+| Windows 64-bit | `KarasuWorld-v0.10.0A-0001-win64.zip` | ~62MB | Unzip and run `乌羽世界.exe` |
+| Android 64-bit | `KarasuWorld-v0.10.0A-0001-android.apk` | ~50MB | Install directly; arm64-v8a required |
 
 On Windows, saves live in the system user directory; replacing `exe` / `pck` keeps them. Since 0.9.1, Settings can export a `.karasave` for a manual backup. On Android, saves live in the app-private directory; updating keeps them, uninstalling clears them.
 
@@ -34,6 +32,14 @@ On Windows, saves live in the system user directory; replacing `exe` / `pck` kee
 KarasuWorld is a 4-key falling rhythm game with its own judgement, chart format, editor, song library, gacha, collectibles and hidden stage. It runs on stock Godot 4.7.2 and does not depend on a commercial rhythm-game framework or an external account service.
 
 The goal is not a framework demo. It is a complete production loop in one repository: write charts, preview, playtest, package and release.
+
+## About the AI part, stated up front
+
+**Most of this project is AI-generated.** Code, story text, UI, charts, art and asset processing all start as AI output, then get checked, corrected, cut and stitched together by a human. What the human actually does: judge whether it plays right, throw out what does not fit, and set direction for the assets.
+
+This is stated plainly because a tidy repository with long documentation should not be read as evidence that someone typed all of it line by line. The story and UI text in particular still carry a model's speech habits; where it reads stiff, treat that as a defect and file an issue.
+
+Please do not hold it up as a game one person made alone. It is an AI-led, human-reviewed project, and the repository itself is a product of that loop.
 
 ## Screens
 
@@ -78,11 +84,25 @@ The library is split into layers so built-in charts cannot be overwritten by the
 
 Release builds contain Chapter 1, Chapter 2, Chapter 3 and the `SINGLES` collection. `content/` is the authoring master; the build copies it into `songs/` and excludes `content/` itself.
 
+## Pack import / export
+
+The custom library page has **Import** and **Export** in its top bar. Import accepts multiple `.karazip` files and also supports drag-and-drop onto the game window. Same-name packs are never overwritten; the importer appends `_2`, `_3` and so on. Packs whose ID matches an official song are rejected on import, so they cannot shadow the official library or attach custom charts to official scores.
+
+Export is limited to `CUSTOM` entries that came from a `.karazip` (imported or saved by the editor), so players can share their own charts. The code refuses the following before any save dialog opens:
+
+- Official chapter or single songs, or anything whose `pack` is not `custom`.
+- Entries whose source is not a `.karazip`.
+- Source files outside `user://songs/`, or a custom ID that collides with an official song ID.
+- Export targets inside the game installation directory.
+
+Every exported pack is re-validated with `Karazip.validate()`; if validation fails the new file is deleted and the reason is shown.
+
 ## Chart editor
 
 The editor is a first-class part of the project, not a chart patcher:
 
 - 4-lane grid, BPM snap, tap/hold/yellow/forbidden notes and a separate FX track.
+- **One-click BPM retime**: after changing BPM, press “Retime all old→new” to scale notes, hold tails, FX and HP events across every difficulty. Saving is blocked until retimed, so the BPM tag can never drift away from the chart.
 - Snapshot-based undo/redo; drags within 350ms merge into one step.
 - `Shift+Left click` box-select, `Ctrl+C/V` copy-paste, `Delete` selected notes, select-all and clear.
 - Portrait preview, live recording, hold-to-draw, and playtest round trips.
@@ -213,7 +233,7 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 
 - **Windows**: export with the official `4.7.2.stable` template; the editor binary is no longer renamed into the game `exe`.
 - **Android**: arm64-v8a, landscape, GL Compatibility; release signing stays local.
-- **Versions**: update `config/version` in `project.godot`, the Windows file/product version, and Android `versionCode` / `versionName` together; 0.9.2 uses `0.9.2`, `0.9.2.0`, `24`, `0.9.2`.
+- **Versions**: update `config/version` in `project.godot`, the Windows file/product version, and Android `versionCode` / `versionName` together; 0.10.0A-0001 uses `0.10.0A-0001`, `0.10.0.1`, `26`, `0.10.0A-0001`.
 - **Release audio**: `python tools/optimize_packs.py <staged songs dir>` transcodes 320k MP3 to 128k OGG in the staging directory only; `content/songs` masters stay untouched.
 - **Waveform cache**: `python tools/gen_waveforms.py` rebuilds `assets/waveforms`.
 - **Before shipping**: confirm redistribution rights for third-party audio under `content/` and `songs/`.
@@ -226,14 +246,13 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 - A `.karasave` exported from Settings goes wherever the player chooses and contains save, account, settings and avatar — not song packs or audio. The game never uploads it.
 - To fully reset, delete `save.json`, `save.json.bak`, `save.pre_*.json` and `save.corrupt.*.json`; deleting only the main file lets the next launch fall back to `.bak`. To clear the account too, delete `account.json` and `account.pre_import.json`.
 
-## Sponsor
+## About sponsorship
 
-KarasuWorld is maintained by one person. If you like the project and want to support future updates, you can find it on Afdian:
+The in-game sponsor entry is gone: the QR pop-up under Settings → Mystery Button has been removed entirely. Only this page keeps a link:
 
 - Afdian page: <https://afdian.com/a/kskblzdjd114>
-- In game: Settings → Mystery Button → Support on Afdian, then scan the QR code.
 
-Sponsorship is entirely optional and does not affect content, update frequency or download access.
+Sponsorship is entirely optional and does not affect content, update frequency or download access. The game itself no longer shows any sponsor prompt, QR code or redirect.
 
 ## Known gaps / roadmap
 
@@ -242,10 +261,23 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 - One save file at `user://save.json`; multiple slots are not supported
 - Android `.karasave` import/export uses the system file picker; desktop is covered, but real-device Android regression is still pending
 - Some legacy screens still use Chinese source strings as keys; English display is unaffected, but not all keys have migrated to dotted keys
+- The "Inari Shrine" exploration map has a standalone night scene (`run_shrine_real.bat`, 36 props / 40 colliders, EAST free sample + painted ground); it is not yet wired into the main flow, interaction points, or release builds
 
 ## Release history
 
 > Dates follow the package build time. Old versions are recorded here but their installers are not published; versions whose original packages were not retained are noted in the entry.
+
+### 0.10.0A-0001 · 2026-12-29
+
+- **Story player completed**: auto-advance (timing estimated from line length), skip (seen lines only; stops immediately at unseen text or a choice), dialogue log, hide UI (background and sprites stay), mute (one toggle on Master).
+- **Resume from line**: progress is written while reading, so quitting or crashing returns you to a “Continue” entry in the chapter list that restores background, location, sprite positions and the current line. If the script text changed, the signature no longer matches and the resume point is discarded instead of landing on the wrong line.
+- **Seen tracking**: keyed by a signature of speaker + text, so inserting lines does not turn seen text into unseen text. Skip only skips seen lines.
+- **Sprite expression variants**: Suzu, Yayu and Shuangling get smile / somber / eyes-closed; Baisui gets smile / somber. Syntax is `<立绘><铃><笑>`: the face changes, the position does not.
+- **Close-up framing tier**: a fourth vertical tier `特写` anchors the sprite to the top and scales it to 1.45× viewport height. In normal framing the face is only 4–6% of the screen, so expression variants are invisible; the close-up is what makes them readable.
+- **Audio layer**: BGM and SE buses with separate volume sliders, plus `<音乐>` / `<音效>` story commands and a `音乐:` header meta. The typing tick is synthesised at runtime and adds no payload. The repository still ships no BGM tracks, so that bus has a player but no material.
+- **Mobile**: reads the system safe area; tool buttons are 84×44, above the touch minimum.
+- **Sponsor entry removed**: the QR pop-up under Settings → Mystery Button is deleted; the game shows no sponsor prompt anywhere.
+- **Versions**: source `config/version` and export metadata are now `0.10.0A-0001`, Windows file/product version `0.10.0.1`, Android `versionCode 26` / `versionName 0.10.0A-0001`.
 
 ### 0.9.2 · 2026-12-08
 
@@ -309,7 +341,7 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 - Custom startup sound added to the intro; returning to chapter select keeps the original prompt sound.
 - New account system: opened from the top-left of song select, names up to 32 characters, local image upload for the avatar.
 - Results panel gains a judgement timeline on the right: every hit / Good / Miss by time, with avatar and ID above it.
-- New credits: viewable any time from Settings; after the first Black Wings clear, the results screen automatically continues into the clear card and STAFF ROLL.
+- New credits: viewable any time from Settings; after all six boss songs are cleared, the results screen automatically continues into the clear card and STAFF ROLL.
 - All five Chapter 1 songs, including the Black Wings boss, are built into the package and no longer depend on an external folder.
 - Account data lives separately in `user://account.json`; the telemetry interface is present but disabled by default.
 
@@ -334,11 +366,18 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 
 ## Credits
 
-- **Planning / code / charts / UI**: Karasuba
-- **Selected music**: 暮夜小黑cat
-- **Initial built-in tracks**: local library material, copyright remains with the original authors, used for this project's demo only
+- **Planning / code / systems / charts / UI / writing**: Karasuba + AI (see the statement below)
+- **Opening visual**: Furrinist (©2026 Furrinist)
+- **Music**: 暮夜小黑cat
+- **Selected music / system tracks / arrangement**: Karasuba
+- **Asset curation**: Karasuba
+- **Art / covers**: 爆炒耀耀
 - **CC0 SFX**: sources listed in [`assets/audio/gacha/CREDITS.md`](assets/audio/gacha/CREDITS.md)
-- **Engine**: Godot Engine 4.7.2
+- **Engine**: Godot Engine 4.7.2 (MIT License)
+
+**AI statement**: most of the code, story text, UI, charts, art and asset processing in this project is AI-generated, then reviewed, corrected and cut by Karasuba. The “AI” in the credits line above refers to that. Third-party material (opening visual, music, covers, CC0 SFX) is not AI-generated and remains under its authors' copyright.
+
+Track copyright remains with each track's author; the in-game credits are kept in sync and include an “Assets & Engine” section for the engine and CC0 SFX licenses.
 
 ## License
 

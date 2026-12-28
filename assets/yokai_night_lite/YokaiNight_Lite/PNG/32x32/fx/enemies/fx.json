@@ -1,0 +1,45 @@
+{
+ "32": {
+  "kappa_water_spit": {
+   "file": "kappa_water_spit.png",
+   "owners": [
+    "kappa"
+   ],
+   "cell": [
+    32,
+    16
+   ],
+   "frames": 6,
+   "fps": 12,
+   "layout": "one row, frames left to right",
+   "usage": "kappa attack: water blob flying east (frames 0-2) + splash (3-5); flip / rotate for other facings"
+  },
+  "tongue_lash": {
+   "file": "tongue_lash_sheet.png",
+   "owners": [
+    "chochin_obake"
+   ],
+   "cell": [
+    40,
+    40
+   ],
+   "rows": [
+    "east",
+    "south"
+   ],
+   "frames": 6,
+   "fps": 12,
+   "root": [
+    [
+     3,
+     20
+    ],
+    [
+     20,
+     3
+    ]
+   ],
+   "usage": "code layer; flip for west / north-facing use"
+  }
+ }
+}

@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+== chapter1  5
+  foolish                Foolish Alpaca                                 boss=false final=false order=0 ez6.0 hd9.0 in15.0
+  everything             If Everything Is False                         boss=false final=false order=0 ez4.0 hd10.0 in15.0
+  hanshuang              寒霜                                             boss=false final=false order=0 ez5.0 hd10.0 in13.0
+  heishan                氦闪                                             boss=false final=false order=0 ez5.0 hd12.0 in15.0
+  black_wings            Black Wings                                    boss=true final=false order=5.0 ez6.0 hd10.0 in14.0 ex17.0
+      gate=["everything", "foolish", "hanshuang", "heishan"]
+== chapter2  6
+  bomu_yuanzheng         薄暮远征                                           boss=false final=false order=1.0 ez5.0 hd9.0 in13.0
+  senlin_shengji         森林充满生机                                         boss=false final=false order=2.0 ez5.0 hd10.0 in14.0
+  muyu_chunri            沐浴在春日阳光下                                       boss=false final=false order=4.0 ez5.0 hd10.0 in13.0
+  yunjian_zhuizhu        云间追逐！                                          boss=false final=false order=5.0 ez6.0 hd11.0 in15.0
+  snow_lament            Lament of the Majestic Snow Mountain           boss=true final=false order=7.0 ez6.0 hd10.0 in14.0 ex17.0
+      gate=["bomu_yuanzheng", "senlin_shengji", "muyu_chunri", "yunjian_zhuizhu"]
+  greenhouse             Buried in the Greenhouse Forest                boss=true final=true order=8.0 ez7.0 hd11.0 in15.0 ex18.0
+      gate=["bomu_yuanzheng", "senlin_shengji", "muyu_chunri", "yunjian_zhuizhu", "snow_lament"]
+== chapter3  8
+  huanmeng_lvtu          幻梦旅途的伊始                                        boss=false final=false order=1.0 ez6.0 hd12.0 in15.0
+  aiyu_wutuobang         爱与友谊的乌托邦                                       boss=false final=false order=5.0 ez6.0 hd12.0 in15.0
+  zuihou_shiguang        我们最后的时光                                        boss=false final=false order=6.0 ez5.0 hd9.0 in12.0
+  xuanlan_changye        绚烂长夜 ~Last Dream~                              boss=false final=false order=8.0 ez6.0 hd12.0 in15.0
+  last_heppytime         Last Happy End                                 boss=false final=false order=9.0 ez5.0 hd10.0 in13.0
+  embrace_shadow         Embrace the Shadow / Eternal Sin               boss=true final=false order=10.0 ez7.0 hd11.0 in15.0 ex18.0
+      gate=["huanmeng_lvtu", "aiyu_wutuobang", "zuihou_shiguang", "xuanlan_changye", "last_heppytime"]
+  paradise_vanity        Paradise of Vanity                             boss=true final=false order=11.0 ez6.0 hd10.0 in14.0 ex17.0
+      gate=["huanmeng_lvtu", "aiyu_wutuobang", "zuihou_shiguang", "xuanlan_changye", "last_heppytime", "embrace_shadow"]
+  the_blooming           The Blooming                                   boss=true final=true order=12.0 ez7.0 hd11.0 in15.0 ex18.0
+      gate=["huanmeng_lvtu", "aiyu_wutuobang", "zuihou_shiguang", "xuanlan_changye", "last_heppytime", "embrace_shadow", "paradise_vanity"]

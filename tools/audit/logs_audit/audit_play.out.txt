@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDIT_HOLD_BLOCKS_LATER_MISS=true later_note={ "t": 6.0, "lane": 1, "type": "tap", "end": 0.0, "forbidden": false, "hit": false, "grade": "", "holding": false, "head_hit": false, "head_grade": "", "delta": 0.0, "delta_ms": 0.0, "motion": {  } }
+AUDIT_PLAY_WINDOWS={ "perfect_ms": 80.0, "good_ms": 140.0 } judge_helper={ "perfect_ms": 80.0, "good_ms": 140.0 }
+AUDIT_AUTOPLAY_SCORE_SAVED=true dev=true ach_first_clear=false song_cleared=true
+AUDIT_PLAY_DONE

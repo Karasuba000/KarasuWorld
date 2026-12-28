@@ -10,6 +10,7 @@ const INK := Color("#050505")
 const BLUE := Color("#4DA6FF")
 const PURPLE := Color("#B44DFF")
 const GOLD := Color("#FFD34D")
+const RED := Color("#FF3B4D")
 const TEXT := Color("#F2F6F7")
 const DIM := Color("#7C8A90")
 
@@ -82,7 +83,7 @@ func _ready() -> void:
 	_pending = Game.gacha_pending_result.duplicate(true) if Game.gacha_pending_result is Dictionary else {}
 	var ten: Array = Game.gacha_pending_results.duplicate(true) if Game.gacha_pending_results is Array else []
 	if ten.size() > 1:
-		var rank := {"gold": 3, "purple": 2, "blue": 1}
+		var rank := {"red": 4, "gold": 3, "purple": 2, "blue": 1}
 		for i in ten.size():
 			var d: Dictionary = ten[i]
 			d["_order"] = i
@@ -166,7 +167,7 @@ func _build_ui() -> void:
 	subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	subtitle.modulate.a = 0.0
 
-	hint = _make_label("1 金 / 2 紫 / 3 蓝 / R 重播 / ESC 退出", Vector2(42, 674), Vector2(620, 22), 12, Color(DIM, 0.75))
+	hint = _make_label("1 金 / 2 紫 / 3 蓝 / 4 红 / R 重播 / ESC 退出", Vector2(42, 674), Vector2(680, 22), 12, Color(DIM, 0.75))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 	if _ten_mode:
@@ -261,6 +262,8 @@ func _input(event: InputEvent) -> void:
 				_set_rarity("purple")
 			KEY_3:
 				_set_rarity("blue")
+			KEY_4:
+				_set_rarity("red")
 			KEY_R:
 				_replay()
 			KEY_ESCAPE:
@@ -304,6 +307,8 @@ func _end_time() -> float:
 
 func _circle_end() -> float:
 	match rarity:
+		"red":
+			return 6.45
 		"gold":
 			return 6.10
 		"blue":
@@ -350,7 +355,7 @@ func _enter_ten_circle(index: int) -> void:
 		_play("magic_whoosh")
 	else:
 		_play("swish")
-	if rarity == "gold":
+	if rarity == "gold" or rarity == "red":
 		_play("bells")
 	_update_ui()
 	queue_redraw()
@@ -400,13 +405,13 @@ func _build_summary() -> void:
 	UIKit.label(box, "十连结果", 28, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	UIKit.label(box, "本次获得", 12, DIM, HORIZONTAL_ALIGNMENT_CENTER)
 
-	var counts := {"gold": 0, "purple": 0, "blue": 0}
+	var counts := {"red": 0, "gold": 0, "purple": 0, "blue": 0}
 	var fragments_got := 0
 	for r in _ten_results:
 		var key := str(r.get("rarity", "blue"))
 		counts[key] = int(counts.get(key, 0)) + 1
 		fragments_got += int(r.get("fragments", 0))
-	var stats := "金 %d   ·   紫 %d   ·   蓝 %d   ·   残页 +%d" % [counts["gold"], counts["purple"], counts["blue"], fragments_got]
+	var stats := "红 %d   ·   金 %d   ·   紫 %d   ·   蓝 %d   ·   残页 +%d" % [counts["red"], counts["gold"], counts["purple"], counts["blue"], fragments_got]
 	UIKit.label(box, stats, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var grid := GridContainer.new()
@@ -450,6 +455,8 @@ func _build_summary() -> void:
 
 func _rarity_color_for(value: String) -> Color:
 	match value:
+		"red":
+			return RED
 		"gold":
 			return GOLD
 		"purple":
@@ -482,7 +489,7 @@ func _trigger_audio() -> void:
 		_play("magic_boom")
 		_play("magic_sparkle")
 		_play("magic_whoosh")
-	if not _ten_mode and rarity == "gold" and not _played.has("bells") and t >= T_CIRCLE_START + 0.38:
+	if not _ten_mode and (rarity == "gold" or rarity == "red") and not _played.has("bells") and t >= T_CIRCLE_START + (0.30 if rarity == "red" else 0.38):
 		_played["bells"] = true
 		_play("bells")
 
@@ -504,8 +511,10 @@ func _update_ui() -> void:
 
 	var circle_t: float = _ten_circle_t if _ten_mode else clampf((t - T_CIRCLE_START) / maxf(0.001, _circle_end() - T_CIRCLE_START), 0.0, 1.0)
 	var col := _rarity_color()
-	var rarity_cn := "金"
-	if rarity == "purple":
+	var rarity_cn := "红"
+	if rarity == "gold":
+		rarity_cn = "金"
+	elif rarity == "purple":
 		rarity_cn = "紫"
 	elif rarity == "blue":
 		rarity_cn = "蓝"
@@ -525,6 +534,9 @@ func _update_ui() -> void:
 		subtitle.text = str(_pending.get("display", "获得未知物品"))
 	else:
 		match rarity:
+			"red":
+				item_label.text = "单曲"
+				subtitle.text = "获得单曲《About death》"
 			"gold":
 				item_label.text = "单曲"
 				subtitle.text = "获得单曲《The Blooming》"
@@ -544,6 +556,8 @@ func _update_ui() -> void:
 
 func _rarity_color() -> Color:
 	match rarity:
+		"red":
+			return RED
 		"gold":
 			return GOLD
 		"blue":
@@ -560,7 +574,10 @@ func _draw() -> void:
 	if _ten_mode and _ten_phase == "circle":
 		_sync_ten_rarity()
 		_draw_magic_circle(_ten_circle_t)
-		if rarity == "gold":
+		if rarity == "red":
+			_draw_red_flare(_ten_circle_t)
+			_draw_crt_overlay()
+		elif rarity == "gold":
 			_draw_gold_flare(_ten_circle_t)
 			_draw_crt_overlay()
 		return
@@ -579,7 +596,10 @@ func _draw() -> void:
 	else:
 		var circle_t: float = clampf((t - T_CIRCLE_START) / maxf(0.001, _circle_end() - T_CIRCLE_START), 0.0, 1.0)
 		_draw_magic_circle(circle_t)
-		if rarity == "gold":
+		if rarity == "red":
+			_draw_red_flare(circle_t)
+			_draw_crt_overlay()
+		elif rarity == "gold":
 			_draw_gold_flare(circle_t)
 			_draw_crt_overlay()
 
@@ -799,6 +819,9 @@ func _draw_magic_circle(progress: float) -> void:
 	var layers := 2
 	var radius := 238.0
 	match rarity:
+		"red":
+			layers = 6
+			radius = 304.0
 		"gold":
 			layers = 5
 			radius = 278.0
@@ -918,6 +941,38 @@ func _draw_gold_flare(p: float) -> void:
 		draw_circle(pos, ds, Color(gold.r, gold.g, gold.b, dust_a))
 
 
+func _draw_red_flare(p: float) -> void:
+	var c := size * 0.5
+	var lit := clampf(p, 0.0, 1.0)
+	var fade := 1.0 - smoothstep(0.58, 1.0, lit)
+	var red := Color(1.0, 0.23, 0.30, 1.0)
+	if fade > 0.01:
+		var r := 258.0 + 122.0 * smoothstep(0.0, 1.0, lit)
+		draw_arc(c, r, 0.0, TAU, 144, Color(red.r, red.g, red.b, 0.34 * fade), 2.4, true)
+		draw_arc(c, r + 20.0, 0.0, TAU, 144, Color(red.r, red.g, red.b, 0.15 * fade), 1.2, true)
+		for i in range(24):
+			var a := TAU * float(i) / 24.0 + 0.18 + lit * 0.8
+			var dir := Vector2(cos(a), sin(a))
+			var inner := 242.0 + 28.0 * absf(sin(float(i) * 1.9))
+			var outer := inner + (14.0 + 44.0 * absf(sin(float(i) * 2.3))) * fade
+			var ca := 0.30 * fade * (0.5 + 0.5 * absf(sin(float(i) * 1.1)))
+			draw_line(c + dir * inner, c + dir * outer, Color(red.r, red.g, red.b, ca), 1.5, true)
+	var pulse := 0.5 + 0.5 * sin(t * 2.8)
+	draw_arc(c, 338.0 + 8.0 * pulse, 0.0, TAU, 144, Color(red.r, red.g, red.b, 0.10 + 0.12 * pulse), 2.2, true)
+	draw_arc(c, 360.0 + 10.0 * pulse, 0.0, TAU, 144, Color(red.r, red.g, red.b, 0.05 + 0.08 * pulse), 1.2, true)
+	for i in range(16):
+		var a2 := TAU * float(i) / 16.0 - 0.22 - t * 0.14
+		var dir2 := Vector2(cos(a2), sin(a2))
+		draw_line(c + dir2 * 330.0, c + dir2 * (356.0 + 14.0 * pulse), Color(red.r, red.g, red.b, 0.06 + 0.10 * pulse), 1.2, true)
+	var dust_a := 0.12 + 0.05 * sin(t * 3.0)
+	for i in range(20):
+		var a := float(i) * 2.399963 - 0.18 * t
+		var rr := 160.0 + 128.0 * fposmod(float(i) * 0.41, 1.0) + 8.0 * sin(t * 0.9 + float(i) * 1.7)
+		var pos := c + Vector2(cos(a), sin(a)) * rr
+		var ds := 1.1 + 0.9 * absf(sin(t * 1.9 + float(i) * 2.2))
+		draw_circle(pos, ds, Color(red.r, red.g, red.b, dust_a))
+
+
 func _draw_crt_overlay() -> void:
 	var start := T_CIRCLE_START + 0.65
 	var finish := _circle_end() + 0.42
@@ -950,9 +1005,9 @@ func _draw_crt_overlay() -> void:
 		draw_rect(Rect2(-shift, by + bh, size.x, 1.0), Color(1.0, 0.0, 0.0, 0.06 * k))
 		draw_rect(Rect2(shift * 0.5, by + bh + 1, size.x, 1.0), Color(0.0, 1.0, 1.0, 0.06 * k))
 
-	# 金色外环的轻微 RGB 分离
+	# 外环的轻微 RGB 分离
 	var center := Vector2(640, 340)
-	var radius := 278.0
+	var radius := 304.0 if rarity == "red" else 278.0
 	draw_arc(center + Vector2(-2.5, 0), radius * 1.06, -PI / 2.0, -PI / 2.0 + TAU, 160, Color(1.0, 0.0, 0.0, 0.10 * k), 2.0, true)
 	draw_arc(center + Vector2(2.5, 0), radius * 1.06, -PI / 2.0, -PI / 2.0 + TAU, 160, Color(0.0, 1.0, 1.0, 0.10 * k), 2.0, true)
 

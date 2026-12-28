@@ -1,0 +1,170 @@
+{
+ "tile": 16,
+ "palette": "../../../palette.hex",
+ "categories": {
+  "food": {
+   "count": 1
+  },
+  "scrolls": {
+   "count": 1
+  },
+  "shrine": {
+   "count": 2
+  },
+  "status": {
+   "count": 1
+  },
+  "treasure": {
+   "count": 1
+  },
+  "weapons": {
+   "count": 2
+  },
+  "yokai": {
+   "count": 2
+  }
+ },
+ "icons": [
+  {
+   "name": "katana_drawn",
+   "category": "weapons",
+   "tags": [
+    "katana",
+    "sword",
+    "blade"
+   ],
+   "file": "weapons/katana_drawn.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "yumi_bow",
+   "category": "weapons",
+   "tags": [
+    "bow"
+   ],
+   "file": "weapons/yumi_bow.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "cleaned at 16 px"
+  },
+  {
+   "name": "ofuda_seal",
+   "category": "shrine",
+   "tags": [
+    "seal",
+    "paper",
+    "ward"
+   ],
+   "file": "shrine/ofuda_seal.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "omamori_red",
+   "category": "shrine",
+   "tags": [
+    "charm",
+    "red"
+   ],
+   "file": "shrine/omamori_red.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "kappa_shell_shard",
+   "category": "yokai",
+   "tags": [
+    "kappa",
+    "shell"
+   ],
+   "file": "yokai/kappa_shell_shard.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "hannya_mask",
+   "category": "yokai",
+   "tags": [
+    "mask",
+    "demon"
+   ],
+   "file": "yokai/hannya_mask.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "onigiri",
+   "category": "food",
+   "tags": [
+    "food",
+    "rice"
+   ],
+   "file": "food/onigiri.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "koban_coin",
+   "category": "treasure",
+   "tags": [
+    "coin",
+    "gold"
+   ],
+   "file": "treasure/koban_coin.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "makimono_scroll",
+   "category": "scrolls",
+   "tags": [
+    "scroll",
+    "rolled"
+   ],
+   "file": "scrolls/makimono_scroll.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  },
+  {
+   "name": "purified",
+   "category": "status",
+   "tags": [
+    "status",
+    "buff"
+   ],
+   "file": "status/purified.png",
+   "size": [
+    16,
+    16
+   ],
+   "cleanup_16": "automatic 2x2 majority + outline"
+  }
+ ]
+}

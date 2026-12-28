@@ -1,0 +1,17 @@
+{
+ "grid": 16,
+ "fx_world": [
+  {
+   "name": "toro_tall_flicker",
+   "frames": 3,
+   "fps": 5,
+   "palette": true,
+   "sheet": "fx/world/toro_tall_flicker_sheet.png",
+   "size": [
+    24,
+    40
+   ],
+   "usage": "flicker of props/shrine/toro_tall (lit)"
+  }
+ ]
+}

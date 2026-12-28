@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+finale_mode=true song_len=118.2 duration=215.2 end=215.2
+PASS finale duration 215.2 (3 lead + 80 medley + 118.2 final + 14 tail)
+PASS four veils + tail player
+PASS first half D/K covered, F/J open
+PASS second half four-lane seal + boss dialogue
+PASS finale tail 14.0s
+PASS first clear fake crash + saved flag
+RESULT PASS

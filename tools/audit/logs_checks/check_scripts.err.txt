@@ -1,0 +1,36 @@
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+   at: GDScript::reload (res://scripts/play.gd:482)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+ERROR: Failed to load script "res://scripts/play.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+   at: GDScript::reload (res://scripts/editor.gd:220)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+ERROR: Failed to load script "res://scripts/editor.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+   at: GDScript::reload (res://scripts/settings.gd:48)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+ERROR: Failed to load script "res://scripts/settings.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+SCRIPT ERROR: Compile Error: Identifier not found: Telemetry
+   at: GDScript::reload (res://scripts/game.gd:184)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+ERROR: Failed to load script "res://scripts/game.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_scripts.gd:9)
+SCRIPT ERROR: Invalid access to property or key 'settings' on a base object of type 'Node'.
+   at: _ready (res://scripts/loc.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/loc.gd:17)

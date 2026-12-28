@@ -1,0 +1,138 @@
+{
+ "name": "ronin",
+ "label": "Ronin",
+ "group": "heroes",
+ "folder": "heroes/ronin",
+ "rows": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "native_directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "mirrored": {},
+ "no_move": false,
+ "hover": 0,
+ "lights": [],
+ "fx": [
+  "fx/heroes/ronin_blade_8dir.png",
+  "fx/heroes/slash_arc_wide_sheet.png",
+  "fx/heroes/dash_dust_sheet.png",
+  "fx/heroes/ronin_afterimage_sheet.png"
+ ],
+ "variant_of": null,
+ "anims": {
+  "idle": {
+   "sheet": "idle_sheet.png",
+   "cell": [
+    20,
+    20
+   ],
+   "foot": [
+    10,
+    19
+   ],
+   "frames": 4,
+   "fps": 4,
+   "loop": true
+  },
+  "walk": {
+   "sheet": "walk_sheet.png",
+   "cell": [
+    20,
+    20
+   ],
+   "foot": [
+    10,
+    19
+   ],
+   "frames": 6,
+   "fps": 10,
+   "loop": true
+  },
+  "attack": {
+   "sheet": "attack_sheet.png",
+   "cell": [
+    36,
+    36
+   ],
+   "foot": [
+    18,
+    29
+   ],
+   "frames": 8,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "sheet": "death_sheet.png",
+   "cell": [
+    28,
+    28
+   ],
+   "foot": [
+    14,
+    24
+   ],
+   "frames": 8,
+   "fps": 8,
+   "loop": false
+  },
+  "hurt": {
+   "sheet": "hurt_sheet.png",
+   "cell": [
+    28,
+    28
+   ],
+   "foot": [
+    14,
+    24
+   ],
+   "frames": 6,
+   "fps": 10,
+   "loop": false
+  },
+  "dash": {
+   "sheet": "dash_sheet.png",
+   "cell": [
+    36,
+    36
+   ],
+   "foot": [
+    18,
+    29
+   ],
+   "frames": 4,
+   "fps": 14,
+   "loop": true
+  },
+  "skill": {
+   "sheet": "skill_sheet.png",
+   "cell": [
+    36,
+    36
+   ],
+   "foot": [
+    18,
+    29
+   ],
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "root_motion_px": 10
+  }
+ }
+}

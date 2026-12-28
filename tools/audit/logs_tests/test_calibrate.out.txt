@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[CALIB] begin
+[PASS] 热身拍不计入
+[PASS] 热身拍不写样本
+[PASS] 第一拍有效
+[PASS] 同一拍不重复计
+[PASS] 离拍太远不计
+[PASS] 10 次有效敲击
+[PASS] 中位数为 +20ms
+[PASS] 完成后停用输入
+[CALIB] PASS count=0

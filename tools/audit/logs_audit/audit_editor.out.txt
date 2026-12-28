@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDIT_SELECT_ALL_DELETE_NOOP=true
+AUDIT_COPY_LOST_FIELDS=true pasted={ "t": 20.0, "lane": 0, "type": "hold", "end": 26.0 }
+AUDIT_RETIME move_time_unchanged=true motion_time_unchanged=true fx_duration_unchanged=true fx={ "t": 5.0, "type": "gray", "duration": 4.0, "strength": 0.5 }
+AUDIT_LOADER_LOST_EXTENDED_FIELDS=false loaded=[]
+AUDIT_EDITOR_DONE
+ERROR: 12 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 15 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

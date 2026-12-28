@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+MANIFEST_OK=true FILES=4
+SONG_ID=rude_scorpion BPM=186.0 DUR=41.353288 FAKE=true
+DIFF_ez NOTES=1876 MAX_T=40.323
+DIFF_hd NOTES=1876 MAX_T=40.323
+DIFF_in NOTES=1876 MAX_T=40.323
+DIFF_ex NOTES=1876 MAX_T=40.323

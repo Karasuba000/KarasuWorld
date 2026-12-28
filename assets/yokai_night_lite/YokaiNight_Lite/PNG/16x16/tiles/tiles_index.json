@@ -1,0 +1,123 @@
+{
+ "tile": 16,
+ "rank": [
+  "dirt",
+  "paving",
+  "moss"
+ ],
+ "letters": {
+  "D": "dirt",
+  "P": "paving",
+  "M": "moss"
+ },
+ "strips": {
+  "moss": {
+   "file": "variants/moss.png",
+   "variants": [
+    "base",
+    "clumps_a",
+    "clumps_b",
+    "leaves",
+    "stones",
+    "fern",
+    "base_b",
+    "base_c",
+    "base_d",
+    "base_e",
+    "base_f",
+    "base_g",
+    "shade_a",
+    "shade_b"
+   ],
+   "mode": "random",
+   "weights": [
+    10,
+    2,
+    2,
+    9,
+    0,
+    5,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    4,
+    4
+   ]
+  },
+  "paving": {
+   "file": "variants/paving.png",
+   "variants": [
+    "base",
+    "base_b",
+    "base_c",
+    "worn",
+    "worn_c",
+    "moss",
+    "moss_b",
+    "wet",
+    "cracked",
+    "drain"
+   ],
+   "mode": "random",
+   "weights": [
+    28,
+    18,
+    18,
+    12,
+    8,
+    10,
+    6,
+    0,
+    0,
+    0
+   ]
+  },
+  "dirt": {
+   "file": "variants/dirt.png",
+   "variants": [
+    "base",
+    "base_b",
+    "pebbles",
+    "sparse",
+    "patch"
+   ],
+   "mode": "random",
+   "bridge": true,
+   "weights": [
+    40,
+    20,
+    20,
+    20,
+    0
+   ]
+  }
+ },
+ "sets": {
+  "yk_moss_dirt": {
+   "lower": "D",
+   "upper": "M",
+   "file": "yk_moss_dirt.png",
+   "animated": false
+  },
+  "yk_paving_dirt": {
+   "lower": "D",
+   "upper": "P",
+   "file": "yk_paving_dirt.png",
+   "animated": false
+  },
+  "yk_paving_moss": {
+   "lower": "P",
+   "upper": "M",
+   "file": "yk_paving_moss.png",
+   "animated": false
+  }
+ },
+ "lights": [
+  "light_l.png",
+  "light_m.png",
+  "light_s.png"
+ ]
+}

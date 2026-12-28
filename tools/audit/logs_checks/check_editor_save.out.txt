@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+RESTORED source=E:/乌羽世界/乌羽世界-godot/content/songs/foolish.karazip save=user://songs/foolish.karazip orig=E:/乌羽世界/乌羽世界-godot/content/songs/foolish.karazip
+DIALOG=true exists=true validate=true source_after=user://songs/foolish.karazip target=user://songs/foolish.karazip
+EDITOR_SAVE_CHECK=OK
+ERROR: 12 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 13 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

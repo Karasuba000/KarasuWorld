@@ -1,0 +1,247 @@
+{
+  "world": [1600, 900],
+  "spawn": [800, 852],
+  "ground": "res://assets/shrine_map/ground.png",
+  "credits": "EAST - Free Sample by mmorwynn (https://mmorwynn.itch.io/east-free-sample); ground & lighting painted for this project.",
+  "props": [
+    {
+      "id": "hall", "kind": "building",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/worship_hall/worship_hall_1_new.png",
+      "x": 970, "y": 478, "scale": 1.18, "flip": false,
+      "tint": [0.80, 0.84, 0.94], "block": [190, 58],
+      "glow": [[-4, -84, 132, [1.0, 0.64, 0.32], 0.26], [-50, -50, 88, [1.0, 0.62, 0.30], 0.18]]
+    },
+    {
+      "id": "pagoda", "kind": "building",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/pagoda/pagoda_1_new.png",
+      "x": 370, "y": 425, "scale": 0.90, "flip": false,
+      "tint": [0.76, 0.80, 0.93], "block": [108, 46]
+    },
+    {
+      "id": "shrine_office", "kind": "building",
+      "tex": "res://assets/east_shrine_free/houses/large/buildings/machiya/machiya_1_night.png",
+      "x": 1265, "y": 690, "scale": 1.00, "flip": false,
+      "tint": [1.0, 1.0, 1.0], "block": [150, 58],
+      "glow": [[-36, -46, 72, [1.0, 0.66, 0.34], 0.30], [-18, -90, 58, [1.0, 0.66, 0.34], 0.20]]
+    },
+    {
+      "id": "sakura_main", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/sakura/sakura_1_spring.png",
+      "x": 290, "y": 645, "scale": 1.15, "flip": false,
+      "tint": [0.82, 0.83, 0.94], "block": [26, 18]
+    },
+    {
+      "id": "sakura_rear", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/sakura/sakura_1_spring.png",
+      "x": 1390, "y": 370, "scale": 0.95, "flip": true,
+      "tint": [0.74, 0.78, 0.93], "block": [20, 14]
+    },
+    {
+      "id": "maple_front", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/japanese_maple/japanese_maple_1_autumn.png",
+      "x": 1410, "y": 565, "scale": 1.00, "flip": false,
+      "tint": [0.82, 0.78, 0.89], "block": [22, 16]
+    },
+    {
+      "id": "maple_left", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/japanese_maple/japanese_maple_1_autumn.png",
+      "x": 155, "y": 355, "scale": 0.88, "flip": true,
+      "tint": [0.70, 0.70, 0.86], "block": [20, 14]
+    },
+    {
+      "id": "bamboo_left", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 198, "y": 505, "scale": 1.20, "flip": false,
+      "tint": [0.76, 0.82, 0.93], "block": [18, 14]
+    },
+    {
+      "id": "bamboo_top_left", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 520, "y": 355, "scale": 1.00, "flip": true,
+      "tint": [0.70, 0.77, 0.92], "block": [16, 12]
+    },
+    {
+      "id": "bamboo_top_mid", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 700, "y": 305, "scale": 0.86, "flip": false,
+      "tint": [0.66, 0.73, 0.90], "block": [14, 10]
+    },
+    {
+      "id": "bamboo_right", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 1465, "y": 810, "scale": 1.10, "flip": false,
+      "tint": [0.72, 0.78, 0.92], "block": [18, 14]
+    },
+    {
+      "id": "bamboo_far_right", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 1520, "y": 470, "scale": 0.95, "flip": true,
+      "tint": [0.70, 0.76, 0.92], "block": [16, 12]
+    },
+    {
+      "id": "bamboo_bottom_left", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 92, "y": 825, "scale": 1.00, "flip": false,
+      "tint": [0.66, 0.73, 0.90], "block": [16, 12]
+    },
+    {
+      "id": "bamboo_top_right", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 1210, "y": 300, "scale": 0.84, "flip": false,
+      "tint": [0.66, 0.73, 0.90], "block": [14, 10]
+    },
+    {
+      "id": "bamboo_top_a", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 842, "y": 262, "scale": 0.82, "flip": true,
+      "tint": [0.62, 0.70, 0.89], "block": [14, 10]
+    },
+    {
+      "id": "bamboo_top_b", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 1084, "y": 252, "scale": 0.78, "flip": false,
+      "tint": [0.62, 0.70, 0.89], "block": [14, 10]
+    },
+    {
+      "id": "sakura_top_left", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/sakura/sakura_1_spring.png",
+      "x": 135, "y": 286, "scale": 0.86, "flip": false,
+      "tint": [0.68, 0.72, 0.90], "block": [18, 12]
+    },
+    {
+      "id": "bamboo_left_low", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/bamboo_stand/bamboo_stand_1_summer.png",
+      "x": 98, "y": 652, "scale": 0.92, "flip": true,
+      "tint": [0.68, 0.74, 0.91], "block": [16, 12]
+    },
+    {
+      "id": "maple_top_mid", "kind": "tree",
+      "tex": "res://assets/east_shrine_free/bamboo/large/trees/japanese_maple/japanese_maple_1_autumn.png",
+      "x": 782, "y": 300, "scale": 0.86, "flip": false,
+      "tint": [0.68, 0.69, 0.86], "block": [20, 14]
+    },
+    {
+      "id": "torii_1", "kind": "torii",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/vermilion_torii/vermilion_torii_1_new.png",
+      "x": 800, "y": 812, "scale": 1.35, "flip": false,
+      "tint": [0.92, 0.80, 0.80], "block": [0, 0]
+    },
+    {
+      "id": "torii_2", "kind": "torii",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/vermilion_torii/vermilion_torii_1_new.png",
+      "x": 800, "y": 748, "scale": 1.35, "flip": false,
+      "tint": [0.90, 0.79, 0.80], "block": [0, 0]
+    },
+    {
+      "id": "torii_3", "kind": "torii",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/vermilion_torii/vermilion_torii_1_new.png",
+      "x": 805, "y": 684, "scale": 1.35, "flip": false,
+      "tint": [0.88, 0.78, 0.80], "block": [0, 0]
+    },
+    {
+      "id": "torii_4", "kind": "torii",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/vermilion_torii/vermilion_torii_1_new.png",
+      "x": 815, "y": 624, "scale": 1.35, "flip": false,
+      "tint": [0.86, 0.76, 0.80], "block": [0, 0]
+    },
+    {
+      "id": "foxes_left", "kind": "statue",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/fox_statues/fox_statues_1_new.png",
+      "x": 750, "y": 530, "scale": 1.20, "flip": false,
+      "tint": [0.78, 0.82, 0.92], "block": [52, 18]
+    },
+    {
+      "id": "foxes_right", "kind": "statue",
+      "tex": "res://assets/east_shrine_free/shrines/large/items/fox_statues/fox_statues_1_new.png",
+      "x": 1038, "y": 530, "scale": 1.20, "flip": true,
+      "tint": [0.78, 0.82, 0.92], "block": [52, 18]
+    },
+    {
+      "id": "lantern_1", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 710, "y": 822, "scale": 1.05, "flip": false,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 84, [1.0, 0.68, 0.36], 0.38]]
+    },
+    {
+      "id": "lantern_2", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 888, "y": 822, "scale": 1.05, "flip": true,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 84, [1.0, 0.68, 0.36], 0.38]]
+    },
+    {
+      "id": "lantern_3", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 705, "y": 730, "scale": 1.05, "flip": false,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 84, [1.0, 0.68, 0.36], 0.36]]
+    },
+    {
+      "id": "lantern_4", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 892, "y": 730, "scale": 1.05, "flip": true,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 84, [1.0, 0.68, 0.36], 0.36]]
+    },
+    {
+      "id": "lantern_5", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 716, "y": 636, "scale": 1.05, "flip": false,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 84, [1.0, 0.68, 0.36], 0.34]]
+    },
+    {
+      "id": "lantern_6", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 890, "y": 636, "scale": 1.05, "flip": true,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 84, [1.0, 0.68, 0.36], 0.34]]
+    },
+    {
+      "id": "lantern_7", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 692, "y": 534, "scale": 1.05, "flip": false,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 88, [1.0, 0.68, 0.36], 0.34]]
+    },
+    {
+      "id": "lantern_8", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/kasuga_lantern/kasuga_lantern_1_night.png",
+      "x": 1090, "y": 534, "scale": 1.05, "flip": true,
+      "tint": [1.0, 1.0, 1.0], "block": [22, 14],
+      "glow": [[0, -34, 88, [1.0, 0.68, 0.36], 0.34]]
+    },
+    {
+      "id": "paper_lantern_1", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/houses/large/props/paper_lantern_stand/paper_lantern_stand_1_night.png",
+      "x": 1180, "y": 712, "scale": 1.50, "flip": false,
+      "tint": [1.0, 1.0, 1.0], "block": [18, 14],
+      "glow": [[0, -18, 48, [1.0, 0.72, 0.42], 0.32]]
+    },
+    {
+      "id": "paper_lantern_2", "kind": "lantern",
+      "tex": "res://assets/east_shrine_free/houses/large/props/paper_lantern_stand/paper_lantern_stand_1_night.png",
+      "x": 690, "y": 592, "scale": 1.50, "flip": true,
+      "tint": [1.0, 1.0, 1.0], "block": [18, 14],
+      "glow": [[0, -18, 48, [1.0, 0.72, 0.42], 0.30]]
+    },
+    {
+      "id": "bridge", "kind": "bridge",
+      "tex": "res://assets/east_shrine_free/gardens/large/items/arched_bridge/arched_bridge_1_new.png",
+      "x": 395, "y": 732, "scale": 1.30, "flip": false,
+      "tint": [0.86, 0.82, 0.86], "block": [0, 0]
+    }
+  ],
+  "blockers": [
+    {"shape": "rect", "x": 0, "y": 0, "w": 1600, "h": 64},
+    {"shape": "rect", "x": 0, "y": 0, "w": 56, "h": 900},
+    {"shape": "rect", "x": 1544, "y": 0, "w": 56, "h": 900},
+    {"shape": "rect", "x": 0, "y": 870, "w": 1600, "h": 30},
+    {"shape": "circle", "x": 390, "y": 720, "r": 62},
+    {"shape": "circle", "x": 310, "y": 718, "r": 52},
+    {"shape": "circle", "x": 470, "y": 718, "r": 52},
+    {"shape": "circle", "x": 390, "y": 672, "r": 48},
+    {"shape": "circle", "x": 390, "y": 766, "r": 44}
+  ]
+}

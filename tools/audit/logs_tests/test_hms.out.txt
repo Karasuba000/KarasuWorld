@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[HMS] begin
+[PASS] 旧谱面自动补 stage
+[PASS] 旧谱面自动补 chart
+[PASS] 旧谱面自动补 lane_3
+[PASS] 旧音符回退 lane_2
+[PASS] 旧音符默认单位变换
+[PASS] 父子位置相加
+[PASS] 自由层 t=0
+[PASS] 自由层 t=1 插值
+[PASS] 自由层 t=2 终点
+[PASS] 自由层 t=8 保持终点
+[PASS] 音符可脱离原轨道
+[PASS] 脱离轨道后视觉求值
+[PASS] 判定 lane 仍保留
+[PASS] 音符局部轨道叠加
+[PASS] 旋转 90° 后 x 轴朝下
+[PASS] 旋转 90° 后 y 轴朝左
+[PASS] 循环引用被拦截
+[HMS] done
+[HMS] errors=0

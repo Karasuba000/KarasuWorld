@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/toro_tall.tscn" id="1_toro_tall"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
+size = Vector2(47, 16)
+
+[node name="toro_tall_body" type="StaticBody2D"]
+
+[node name="Sprite" parent="." instance=ExtResource("1_toro_tall")]
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(-0.5, -7)
+shape = SubResource("RectangleShape2D_1")

@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="res://yokai_night/16/fx/world/toro_tall_flicker_frames.tres" id="1_toro_tall_flicker_frames"]
+
+[node name="toro_tall_flicker" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("1_toro_tall_flicker_frames")
+animation = &"toro_tall_flicker"
+autoplay = "toro_tall_flicker"
+centered = false
+offset = Vector2(-12, -39)

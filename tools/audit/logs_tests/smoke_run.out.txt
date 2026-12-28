@@ -1,0 +1,165 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[SMOKE] begin
+[PASS] perfect 边界 45ms
+[PASS] perfect 44ms
+[PASS] good 60ms
+[PASS] good 边界 100ms
+[PASS] 窗口外 150ms
+[PASS] acc 全Perfect=1.0
+[PASS] acc 5P5G=0.8
+[PASS] acc 空谱=1.0
+[PASS] grade SS@0.98
+[PASS] grade S@0.94
+[PASS] grade A@0.88
+[PASS] grade D@0.50
+[PASS] grade F@0.49
+[PASS] 默认窗口 45/100
+[PASS] 自定义窗口 60/120
+[PASS] 窗口越界被钳制
+[PASS] 设置覆盖判定窗口 80/140
+[PASS] 晚击 50ms → good/late
+[PASS] 晚击偏差 +50ms
+[PASS] 早击 30ms → perfect/early
+[PASS] 正中无早晚标签
+[PASS] 窗口外返回空评级
+[PASS] 摘要 全连
+[PASS] 摘要 全P
+[PASS] 摘要 断连
+[PASS] 曲库注册 karazip 关卡
+[PASS] 源工程目录不重复进曲库
+[PASS] 内置曲包归第一章
+[PASS] 测试节拍已从第一章移除
+[PASS] 目录源工程可载入（编辑器用）
+[PASS] EZ 谱面非空
+[PASS] HD 谱面非空且更多
+[PASS] 谱面按时间升序
+[PASS] 测试曲音频存在
+[PASS] 测试曲音频可加载
+[PASS] 曲库 karazip 谱面可加载
+[PASS] karazip 打包目录曲目
+[PASS] karazip 文件存在
+[PASS] karazip 校验通过
+[PASS] karazip 统计：2 难度 + 音符>0
+[PASS] karazip 文件数≥4
+[PASS] karazip manifest 可读
+[PASS] karazip → 曲库条目
+[PASS] karazip 谱面可加载
+[PASS] karazip 内嵌 wav 解码
+[PASS] karazip 内嵌音频时长≈32s
+[PASS] 缺失包校验失败
+[PASS] 曲库同时识别 karazip 与目录源
+[PASS] 谱面清洗：去重/钳制/丢弃非法
+[PASS] 谱面序列化含 format
+[PASS] 长条保留 end 与类型
+[PASS] 长条过短被拉长
+[PASS] 特效清洗/钳制
+[PASS] 场景实例化 res://scenes/boot.tscn
+[PASS] 场景实例化 res://scenes/menu.tscn
+[PASS] 场景实例化 res://scenes/calibrate.tscn
+[PASS] 场景实例化 res://scenes/result.tscn
+[PASS] 场景实例化 res://scenes/editor.tscn
+[PASS] 场景实例化 res://scenes/settings.tscn
+[PASS] 场景实例化 res://scenes/tutorial.tscn
+[PASS] 场景实例化 res://scenes/achievements.tscn
+[PASS] 场景实例化 res://scenes/collectibles.tscn
+[PASS] 设置含速度项
+[PASS] 打击音存在 hit_perfect.wav
+[PASS] 打击音存在 hit_good.wav
+[PASS] 打击音存在 hit_miss.wav
+[PASS] 打击音风格 wood
+[PASS] 打击音风格 electronic
+[PASS] 打击音风格 metal
+[PASS] play 空选曲保护不崩溃
+[PASS] play 目录曲目实例化
+[PASS] HUD 连击节点存在
+[PASS] HUD 连击 4 不显示数字
+[PASS] HUD 连击 4 不显示 COMBO
+[PASS] HUD 连击 5 显示数字
+[PASS] HUD 连击 5 显示 COMBO
+[PASS] HUD 数字字号最大
+[PASS] HUD 数字在 COMBO 上方
+[PASS] HUD COMBO 在 AUTO PLAY 上方
+[PASS] HUD 连击块水平居中
+[PASS] HUD 自动游玩显示 AUTO PLAY
+[PASS] play karazip 曲目实例化
+[PASS] play 使用包内音频
+[PASS] 偏移 -120ms 换算为 -0.12s
+[PASS] 偏移毫秒值保留
+[PASS] 偏移后不会全曲瞬间判 Miss
+[PASS] 多押识别（HD 含和弦）
+[PASS] heishan HD 含长条
+[PASS] 长条按下进入 holding
+[PASS] 长条按到尾判 Perfect
+[PASS] heishan HD 含黄键
+[PASS] 黄键按住即接住
+[PASS] 长条 Miss 后变暗而不是消失
+[PASS] 判定时刻正好落在判定线
+[PASS] 判定线上横向不缩放
+[PASS] 音符与轨道边界共用同一透视比例
+[PASS] 错过的长条保留吞线动画标记
+[PASS] 播放端触发震撼特效
+[PASS] 镜头平移触发
+[PASS] 花屏触发
+[PASS] 多点触控同时按下两条轨道
+[PASS] 松开一根手指不影响另一根
+[PASS] 暂停键存在
+[PASS] 暂停键在左上角
+[PASS] 暂停键够大（触屏目标）
+[PASS] 暂停键不压轨道面
+[PASS] 暂停键区域不映射到轨道
+[PASS] 点暂停键不会按下轨道
+[PASS] 按下暂停键进入暂停
+[PASS] 暂停时轨道输入被忽略
+[PASS] 继续后恢复游玩
+[PASS] 进场卡期间可暂停
+[PASS] 开场留白 = 3 秒
+[PASS] 第一颗音符在留白之后（从顶部落下）
+[PASS] 后移量与留白一致
+[PASS] 长条尾部跟着一起推迟（长度不变）
+[PASS] 特效跟着谱面一起推迟
+[PASS] 判定时长跟着延长
+[PASS] 音频在留白结束才起播
+[PASS] 进场先是黑屏
+[PASS] 黑屏上有谱面信息
+[PASS] 停留期黑屏仍然不透明
+[PASS] 黑屏逐渐退出（透明度在降）
+[PASS] 淡出时已经进游玩（没有读秒）
+[PASS] 淡出结束后黑屏移除
+[PASS] 结束后先进入模糊
+[PASS] 模糊强度随时间上升
+[PASS] 模糊到位后准备切结算
+[PASS] 结算开头只有边框在亮
+[PASS] 先亮边框、还没填充
+[PASS] 接着灰色填充
+[PASS] 最后成绩淡入
+[PASS] 填充是灰色
+[PASS] 结算用上一帧糊图当背景
+[PASS] 编辑器场景实例化
+[PASS] 编辑器载入目录曲目
+[PASS] 编辑器读到 EZ 谱面
+[PASS] 编辑器放置音符
+[PASS] 编辑器音符数 +1
+[PASS] 编辑器重复放置被拒绝
+[PASS] 拒绝后音符数不变
+[PASS] 编辑器 manifest 结构
+[PASS] 编辑器保存 karazip
+[PASS] 编辑器产物校验通过
+[PASS] 编辑器产物可复读
+[PASS] 编辑器判断窗口写入包
+[PASS] 编辑器新增长条
+[PASS] 编辑器新增黄键
+[PASS] 编辑器保存含新类型
+[PASS] 保存后长条/黄键类型保留
+[PASS] 编辑器保存含特效
+[PASS] 编辑器特效保存/读回
+[PASS] 持续特效时长保存/读回
+[PASS] 编辑器特效时长控件
+[PASS] 编辑器可切竖屏
+[PASS] 竖屏时间↔像素可逆
+[PASS] 手动输入长按生成长条
+[PASS] 手动输入短按放置点按
+[SMOKE] ALL PASS
+ERROR: 23 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 29 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

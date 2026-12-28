@@ -1,0 +1,674 @@
+{
+ "name": "yk_paving_dirt",
+ "lower": "dirt",
+ "upper": "paving",
+ "tile_size": {
+  "width": 16,
+  "height": 16
+ },
+ "sheet": "yk_paving_dirt.png",
+ "layout": {
+  "grid_size": {
+   "width": 4,
+   "height": 4
+  }
+ },
+ "tiles": [
+  {
+   "name": "wang_0",
+   "corners": {
+    "NW": "lower",
+    "NE": "lower",
+    "SW": "lower",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 0,
+    "y": 0,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_1",
+   "corners": {
+    "NW": "lower",
+    "NE": "lower",
+    "SW": "lower",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 16,
+    "y": 0,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_2",
+   "corners": {
+    "NW": "lower",
+    "NE": "lower",
+    "SW": "upper",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 32,
+    "y": 0,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_3",
+   "corners": {
+    "NW": "lower",
+    "NE": "lower",
+    "SW": "upper",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 48,
+    "y": 0,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_4",
+   "corners": {
+    "NW": "lower",
+    "NE": "upper",
+    "SW": "lower",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 0,
+    "y": 16,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_5",
+   "corners": {
+    "NW": "lower",
+    "NE": "upper",
+    "SW": "lower",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 16,
+    "y": 16,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_6",
+   "corners": {
+    "NW": "lower",
+    "NE": "upper",
+    "SW": "upper",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 32,
+    "y": 16,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_7",
+   "corners": {
+    "NW": "lower",
+    "NE": "upper",
+    "SW": "upper",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 48,
+    "y": 16,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_8",
+   "corners": {
+    "NW": "upper",
+    "NE": "lower",
+    "SW": "lower",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 0,
+    "y": 32,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_9",
+   "corners": {
+    "NW": "upper",
+    "NE": "lower",
+    "SW": "lower",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 16,
+    "y": 32,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_10",
+   "corners": {
+    "NW": "upper",
+    "NE": "lower",
+    "SW": "upper",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 32,
+    "y": 32,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_11",
+   "corners": {
+    "NW": "upper",
+    "NE": "lower",
+    "SW": "upper",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 48,
+    "y": 32,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_12",
+   "corners": {
+    "NW": "upper",
+    "NE": "upper",
+    "SW": "lower",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 0,
+    "y": 48,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_13",
+   "corners": {
+    "NW": "upper",
+    "NE": "upper",
+    "SW": "lower",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     0,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 16,
+    "y": 48,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_14",
+   "corners": {
+    "NW": "upper",
+    "NE": "upper",
+    "SW": "upper",
+    "SE": "lower"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     0,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 32,
+    "y": 48,
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "name": "wang_15",
+   "corners": {
+    "NW": "upper",
+    "NE": "upper",
+    "SW": "upper",
+    "SE": "upper"
+   },
+   "pattern_4x4": {
+    "row_0": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "row_1": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_2": [
+     255,
+     1,
+     1,
+     255
+    ],
+    "row_3": [
+     255,
+     255,
+     255,
+     255
+    ]
+   },
+   "bounding_box": {
+    "x": 48,
+    "y": 48,
+    "width": 16,
+    "height": 16
+   }
+  }
+ ]
+}

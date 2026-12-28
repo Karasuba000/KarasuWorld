@@ -74,6 +74,17 @@ func _ready() -> void:
 	var gold_dup := Game._resolve_gacha_result("gold", pool)
 	print("GOLD_DUP_SLOT=", gold_dup.get("slot", ""), " DISPLAY=", gold_dup.get("display", ""))
 
+	# 红色档位：真实解析到 about_death，金池不再混入红曲
+	var red_pool := Game.gacha_red_pool_songs()
+	var red_ids: Array = []
+	for s in red_pool:
+		red_ids.append(str(s.get("id", "")))
+	print("RED_POOL_COUNT=", red_pool.size(), " IDS=", ",".join(red_ids))
+	Game.owned_singles = {}
+	Game.fragments = 0
+	var red_res := Game._resolve_gacha_result("red", pool)
+	print("RED_RESOLVE_RARITY=", red_res.get("rarity", ""), " SONG=", red_res.get("song_id", ""), " DISPLAY=", red_res.get("display", ""), " OWNED_AFTER=", Game.is_single_owned("about_death"))
+
 	Game.collect = {}
 	Game.fragments = 150
 	var exchanged := Game.gacha_exchange_fragment()

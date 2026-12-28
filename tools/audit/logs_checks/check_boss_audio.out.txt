@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SONG id=boss_riyue dir=res://songs/_boss_riyue audio=audio.mp3 audio2=audio2.ogg splice_a=80.06
+LOAD_AUDIO (res://songs/_boss_riyue/audio.mp3):<AudioStreamMP3#-9223371996992109072> len=80.06
+B_EXISTS true
+LOAD_B (res://songs/_boss_riyue/audio2.ogg):<AudioStreamOggVorbis#-9223371996807559694> len=175.47
+NOW 3.99 audio_started=true missing=false
+A playing=true paused=false vol=-6.0 bus=Music stream=(res://songs/_boss_riyue/audio.mp3):<AudioStreamMP3#-9223371996992109072>
+B playing=false vol=-60.0 stream=(res://songs/_boss_riyue/audio2.ogg):<AudioStreamOggVorbis#-9223371996807559694>
+NOISE playing=false vol=-60.0
+BUS Master idx=0 vol=-1.9 mute=false
+BUS Music idx=1 vol=0.0 mute=false
+SETTINGS vol=0.8 mute=-1

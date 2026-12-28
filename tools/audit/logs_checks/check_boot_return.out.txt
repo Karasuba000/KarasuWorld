@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SAVE cam=(1.453827, -1.453827) zoom=1.350 pack=singles restore=false
+RESTORE cam=(1.453827, -1.453827) zoom=1.350 (want (1.453827, -1.453827) / 1.350) -> OK
+FRESH cam=(0.0, 0.0) zoom=1.000 -> OK

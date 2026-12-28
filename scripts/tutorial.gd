@@ -1,7 +1,7 @@
 extends Control
 
 ## 新手教程 · 独立关卡
-## 不进选歌列表、不算成绩：六段递进练习（键位 → tap → 判定 → 连击 → 长条 → 黄键）
+## 不进选歌列表、不算成绩：八段递进练习（键位 → tap → 判定 → 连击 → 长条 → 黄键 → 双押 → 综合演练）
 ## 键位与判定窗口直接复用 Game.LANE_KEYS 与 Judge 的默认窗口，保证和正式曲目一致
 
 const TRAVEL := 1.15          ## 音符从轨道顶落到判定线的时间（秒）
@@ -155,6 +155,14 @@ const PHASES := [
 		"title": "黄键：按住接取，无需点按",
 		"body": "黄色方块无需逐次点击。保持手指按住对应轨道，音符通过判定线时将自动接取。\n\n下方将连续出现一组黄键，保持按住即可一次接取整组，无需逐个点击。",
 	},
+	{
+		"title": "双押：两个键一起按",
+		"body": "同一时刻落下的两个音符叫双押：左右手各负责一个键，同时按下。\n\n双押按「一对音符」分别判定，只按中一个会漏掉另一个。触屏设备请用两根手指分别按住两条轨道。下方六组双押，请两手一起落键。",
+	},
+	{
+		"title": "综合演练：混合节奏",
+		"body": "最后一关把前面学到的内容混在一起：单点、双押、长条和黄键都会出现。\n\n按自己的节奏完成即可，不必追求全 PERFECT。",
+	},
 ]
 
 func _ready() -> void:
@@ -244,7 +252,6 @@ func _build_ui() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(sp)
-	UIKit.tag(bottom, "触屏：点击或按住轨道 · 键盘：D F J K 或方向键 · ESC 返回", 11, UIKit.DIM)
 
 	result_layer = Control.new()
 	result_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -444,6 +451,37 @@ func _build_notes(i: int) -> void:
 				_add_note(first + float(k) * 0.22, 1, "catch")
 			for k in 4:
 				_add_note(first + 4.6 + float(k) * 0.22, 3, "catch")
+		6:
+			# 六组双押：左右手各按一轨，同一时刻落下
+			var pairs := [[0, 2], [1, 3], [0, 3], [0, 1], [2, 3], [1, 2]]
+			for k in pairs.size():
+				var pr: Array = pairs[k]
+				var t0 := first + float(k) * 1.7
+				_add_note(t0, int(pr[0]), "tap")
+				_add_note(t0, int(pr[1]), "tap")
+		7:
+			# 综合演练：单点 → 双押 → 长条夹单点 → 黄键流水 → 双押 → 长条夹单点 → 黄键 → 收尾双押
+			_add_note(first, 0, "tap")
+			_add_note(first + 0.6, 1, "tap")
+			_add_note(first + 1.2, 2, "tap")
+			_add_note(first + 1.8, 1, "tap")
+			_add_note(first + 1.8, 3, "tap")
+			_add_note(first + 2.6, 0, "hold", 1.8)
+			_add_note(first + 3.0, 1, "tap")
+			_add_note(first + 3.4, 2, "tap")
+			for k in 8:
+				_add_note(first + 4.4 + float(k) * 0.2, 3, "catch")
+			_add_note(first + 5.4, 1, "tap")
+			_add_note(first + 5.8, 2, "tap")
+			_add_note(first + 6.6, 0, "tap")
+			_add_note(first + 6.6, 2, "tap")
+			_add_note(first + 7.4, 3, "hold", 1.6)
+			_add_note(first + 7.8, 0, "tap")
+			_add_note(first + 8.2, 1, "tap")
+			for k in 6:
+				_add_note(first + 9.2 + float(k) * 0.2, 1, "catch")
+			_add_note(first + 10.4, 0, "tap")
+			_add_note(first + 10.4, 3, "tap")
 
 func _add_note(t: float, lane: int, type: String, dur := 0.0) -> void:
 	notes.append({
@@ -780,6 +818,7 @@ func _notification(what: int) -> void:
 
 ## ---------- 场景跳转 ----------
 
+## 教程与剧情已解绑：这里只回章节页，剧情入口在章节页底栏「剧情」里
 func _go_back() -> void:
 	_stop_audio()
 	Game.goto_scene("res://scenes/boot.tscn")

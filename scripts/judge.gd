@@ -113,9 +113,9 @@ static func grade_color(grade: String) -> Color:
 		"S":
 			return UIKit.ACCENT
 		"A":
-			return Color("#7FD8C8")
+			return Color("#E8C37A")
 		"B":
-			return Color("#9D8CFF")
+			return Color("#8AB6F0")
 		"C", "D":
 			return UIKit.DIM
 		_:

@@ -1,0 +1,4 @@
+SCRIPT ERROR: Invalid assignment of property or key 'cam' with value of type 'Vector2' on a base object of type 'previously freed'.
+   at: _run (res://tools/check_map_return_flow.gd:19)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/check_map_return_flow.gd:19)

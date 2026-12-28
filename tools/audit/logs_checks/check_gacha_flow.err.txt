@@ -1,0 +1,4 @@
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+   at: GDScript::reload (res://tools/check_gacha_flow.gd:12)
+ERROR: Failed to load script "res://tools/check_gacha_flow.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)

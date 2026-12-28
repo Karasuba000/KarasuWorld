@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS  NETWORK_ENABLED=false
+PASS  ENDPOINT 为空
+PASS  STEAM_ENABLED=false
+PASS  Demo 不探测到 Steam 账号
+PASS  _request_sync 不发包
+PASS  Steam 账号 → steam（未接入）
+PASS  Steam 分支有明确提示
+PASS  无账号 → 跳过同步
+PASS  无网络 → 不同步
+PASS  无网络有通知文案
+PASS  有网有账号 → 调用同步端口
+PASS  Demo 只记录端口，不真发
+PASS  boot_flags 含 guide
+PASS  存档存在性标记存在
+PASS  fresh_start 与 had_local_save 互斥
+PASS  启动后已生成 account_sync 结果
+PASS  account_sync 带 state
+PASS  account_sync 标记为 stub
+PASS  needs_onboarding 逻辑
+----
+PASS 19  FAIL 0

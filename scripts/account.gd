@@ -170,6 +170,8 @@ func _build() -> void:
 	UIKit.label(right, "玩家 ID 在首次启动时生成，并与名称一同显示在结算时间轴上方。", 12, Color(UIKit.DIM, 0.9))
 	UIKit.hairline(right)
 	UIKit.label(right, "账号仅保存在本机 user://account.json，清空存档或更换游戏版本不会影响该文件。", 12, UIKit.DIM)
+	if not Game.account_sync.is_empty():
+		UIKit.label(right, "账号同步：" + str(Game.account_sync.get("notice", "")), 12, UIKit.ACCENT)
 	UIKit.label(right, "名称上限为 32 个字符；头像将裁切为正方形并保存至 user://account/avatar.png。", 12, UIKit.DIM)
 
 	var bottom_spacer := Control.new()

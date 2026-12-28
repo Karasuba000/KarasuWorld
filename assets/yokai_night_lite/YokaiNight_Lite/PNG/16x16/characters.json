@@ -1,0 +1,321 @@
+{
+ "size": 16,
+ "row_order": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "usage": "one entry per character; folder = its folder next to this file; each animation sheet holds one row per direction (rows, top to bottom) and one column per frame; cell = [w, h]; foot = the ground point inside a cell; row_frames lists rows that hold fewer frames than the sheet width; mirrored = west-facing rows that are the east rows flipped; hover = pixels between the ground shadow and a floating body; lights = light points relative to the foot",
+ "characters": [
+  {
+   "name": "ronin",
+   "label": "Ronin",
+   "group": "heroes",
+   "folder": "heroes/ronin",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "native_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "mirrored": {},
+   "no_move": false,
+   "hover": 0,
+   "lights": [],
+   "fx": [
+    "fx/heroes/ronin_blade_8dir.png",
+    "fx/heroes/slash_arc_wide_sheet.png",
+    "fx/heroes/dash_dust_sheet.png",
+    "fx/heroes/ronin_afterimage_sheet.png"
+   ],
+   "variant_of": null,
+   "anims": {
+    "idle": {
+     "sheet": "idle_sheet.png",
+     "cell": [
+      20,
+      20
+     ],
+     "foot": [
+      10,
+      19
+     ],
+     "frames": 4,
+     "fps": 4,
+     "loop": true
+    },
+    "walk": {
+     "sheet": "walk_sheet.png",
+     "cell": [
+      20,
+      20
+     ],
+     "foot": [
+      10,
+      19
+     ],
+     "frames": 6,
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "sheet": "attack_sheet.png",
+     "cell": [
+      36,
+      36
+     ],
+     "foot": [
+      18,
+      29
+     ],
+     "frames": 8,
+     "fps": 12,
+     "loop": false
+    },
+    "death": {
+     "sheet": "death_sheet.png",
+     "cell": [
+      28,
+      28
+     ],
+     "foot": [
+      14,
+      24
+     ],
+     "frames": 8,
+     "fps": 8,
+     "loop": false
+    },
+    "hurt": {
+     "sheet": "hurt_sheet.png",
+     "cell": [
+      28,
+      28
+     ],
+     "foot": [
+      14,
+      24
+     ],
+     "frames": 6,
+     "fps": 10,
+     "loop": false
+    },
+    "dash": {
+     "sheet": "dash_sheet.png",
+     "cell": [
+      36,
+      36
+     ],
+     "foot": [
+      18,
+      29
+     ],
+     "frames": 4,
+     "fps": 14,
+     "loop": true
+    },
+    "skill": {
+     "sheet": "skill_sheet.png",
+     "cell": [
+      36,
+      36
+     ],
+     "foot": [
+      18,
+      29
+     ],
+     "frames": 8,
+     "fps": 12,
+     "loop": false,
+     "root_motion_px": 10
+    }
+   }
+  },
+  {
+   "name": "kappa",
+   "label": "Kappa",
+   "group": "enemies",
+   "folder": "enemies/kappa",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "native_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north"
+   ],
+   "mirrored": {
+    "west": "east",
+    "north-west": "north-east",
+    "south-west": "south-east"
+   },
+   "no_move": false,
+   "hover": 0,
+   "lights": [],
+   "fx": [
+    "fx/enemies/kappa_water_spit.png"
+   ],
+   "variant_of": null,
+   "anims": {
+    "idle": {
+     "sheet": "kappa_idle_sheet.png",
+     "cell": [
+      20,
+      20
+     ],
+     "foot": [
+      10,
+      19
+     ],
+     "frames": 4,
+     "fps": 4,
+     "loop": true
+    },
+    "move": {
+     "sheet": "kappa_move_sheet.png",
+     "cell": [
+      20,
+      20
+     ],
+     "foot": [
+      10,
+      19
+     ],
+     "frames": 6,
+     "fps": 10,
+     "loop": true
+    },
+    "attack": {
+     "sheet": "kappa_attack_sheet.png",
+     "cell": [
+      36,
+      36
+     ],
+     "foot": [
+      18,
+      29
+     ],
+     "frames": 8,
+     "fps": 12,
+     "loop": false
+    }
+   }
+  },
+  {
+   "name": "chochin_obake",
+   "label": "Chochin Obake",
+   "group": "enemies",
+   "folder": "enemies/chochin_obake",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "native_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north"
+   ],
+   "mirrored": {
+    "north-west": "north-east",
+    "west": "east",
+    "south-west": "south-east"
+   },
+   "no_move": false,
+   "hover": 5,
+   "lights": [
+    {
+     "kind": "warm",
+     "dx": 0,
+     "dy": -12,
+     "r": "m"
+    }
+   ],
+   "fx": [
+    "fx/enemies/tongue_lash_sheet.png"
+   ],
+   "variant_of": null,
+   "anims": {
+    "idle": {
+     "sheet": "chochin_obake_idle_sheet.png",
+     "cell": [
+      28,
+      28
+     ],
+     "foot": [
+      14,
+      26
+     ],
+     "frames": 4,
+     "fps": 6,
+     "loop": true
+    },
+    "move": {
+     "sheet": "chochin_obake_move_sheet.png",
+     "cell": [
+      28,
+      28
+     ],
+     "foot": [
+      14,
+      26
+     ],
+     "frames": 6,
+     "fps": 8,
+     "loop": true
+    },
+    "attack": {
+     "sheet": "chochin_obake_attack_sheet.png",
+     "cell": [
+      36,
+      36
+     ],
+     "foot": [
+      18,
+      29
+     ],
+     "frames": 8,
+     "fps": 12,
+     "loop": false,
+     "hit_frame": 4,
+     "hold_last_ms": 0
+    }
+   }
+  }
+ ]
+}

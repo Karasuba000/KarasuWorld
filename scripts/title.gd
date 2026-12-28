@@ -1,9 +1,10 @@
 extends Control
 
-## 标题页：纯黑 + 一个标题 + 一句「点击进入」
+## 标题页：墨黑和纸底 + 标题 + 横置水墨乌羽 + 朱印 + 一句「点击进入」
 ## 点任意处 / 任意键 → 三角密铺的章节选择页（boot.tscn）
 
-const STAR_IMAGE := "res://assets/star.png"
+const FEATHER_H_IMAGE := "res://assets/tex/feather_h.png"
+const SEAL_IMAGE := "res://assets/tex/seal.png"
 
 var hint: Label
 var title_l: Label
@@ -15,14 +16,19 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# 根节点不吃鼠标事件，否则点击会被 STOP 吞掉，进不到 _unhandled_input
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 首启（无存档且未看过开机演示）：不露标题页，直接进开机演示
+	if _needs_direct_boot():
+		visible = false
+		set_process(false)
+		call_deferred("_goto_boot_direct")
+		return
 
 	var black := ColorRect.new()
-	black.color = Color(0.0, 0.0, 0.0, 1.0)
+	black.color = UIKit.BG
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(black)
-	UIKit.grid_bg(self, 120, 0.012)
-	UIKit.frame_ticks(self, 26)
+	UIKit.paper_bg(self, 0.022)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -31,30 +37,40 @@ func _ready() -> void:
 
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 16)
+	col.add_theme_constant_override("separation", 14)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(col)
 
-	var ic := TextureRect.new()
-	ic.texture = load(STAR_IMAGE)
-	ic.custom_minimum_size = Vector2(52, 52)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(ic)
+	var title_row := HBoxContainer.new()
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.add_theme_constant_override("separation", 16)
+	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(title_row)
 
-	title_l = UIKit.label(col, "乌 羽 世 界", 82, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	title_l = UIKit.label(title_row, "乌 羽 世 界", 76, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var rule := ColorRect.new()
-	rule.color = Color(UIKit.ACCENT, 0.35)
-	rule.custom_minimum_size = Vector2(420, 1)
-	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(rule)
+	var seal := TextureRect.new()
+	seal.texture = load(SEAL_IMAGE) if ResourceLoader.exists(SEAL_IMAGE) else null
+	seal.custom_minimum_size = Vector2(46, 46)
+	seal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	seal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	seal.size_flags_vertical = Control.SIZE_SHRINK_END
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_row.add_child(seal)
 
-	UIKit.label(col, "4K 下落音游  ·  四轨判定", 17, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	# 横置水墨羽毛：取代原来标题下面的那条蓝色细线
+	var feather := TextureRect.new()
+	feather.name = "FeatherRule"
+	feather.texture = load(FEATHER_H_IMAGE) if ResourceLoader.exists(FEATHER_H_IMAGE) else null
+	feather.custom_minimum_size = Vector2(460, 128)
+	feather.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	feather.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	feather.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	feather.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(feather)
+
+	UIKit.label(col, "4K 下落音游  ·  四轨判定  ·  DEMO", 17, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 54)
@@ -85,6 +101,19 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+
+func _needs_direct_boot() -> bool:
+	var st := Game.boot_flags()
+	if int(st.get("demo", 0)) == 1:
+		return false
+	if int(st.get("seen", 0)) == 1:
+		return false
+	if bool(Engine.get_meta("wuyu_intro_played_session", false)):
+		return false
+	return true
+
+func _goto_boot_direct() -> void:
+	Game.goto_scene("res://scenes/boot.tscn")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _going:

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://nwvm3608i2ag"
+
+[deps]
+
+files=["res://tools/audit/results_tools_tests.Status.translation", "res://tools/audit/results_tools_tests.ExitCode.translation", "res://tools/audit/results_tools_tests.Milliseconds.translation", "res://tools/audit/results_tools_tests.ScriptErrors.translation", "res://tools/audit/results_tools_tests.EngineErrors.translation", "res://tools/audit/results_tools_tests.Summary.translation", "res://tools/audit/results_tools_tests.Stdout.translation", "res://tools/audit/results_tools_tests.Stderr.translation"]
+
+source_file="res://tools/audit/results_tools_tests.csv"
+dest_files=["res://tools/audit/results_tools_tests.Status.translation", "res://tools/audit/results_tools_tests.ExitCode.translation", "res://tools/audit/results_tools_tests.Milliseconds.translation", "res://tools/audit/results_tools_tests.ScriptErrors.translation", "res://tools/audit/results_tools_tests.EngineErrors.translation", "res://tools/audit/results_tools_tests.Summary.translation", "res://tools/audit/results_tools_tests.Stdout.translation", "res://tools/audit/results_tools_tests.Stderr.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

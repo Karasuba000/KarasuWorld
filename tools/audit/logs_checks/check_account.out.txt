@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+NAME_LEN 32 NAME 一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十甲乙
+AVATAR_OK true PATH user://account/avatar.png
+AVATAR_SIZE (512, 512)
+RESET 旅人 / WY-F24C0B

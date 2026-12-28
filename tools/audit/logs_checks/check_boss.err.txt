@@ -1,0 +1,334 @@
+SCRIPT ERROR: Compile Error: Identifier not found: Telemetry
+   at: GDScript::reload (res://scripts/game.gd:184)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_boss.gd:4)
+ERROR: Failed to load script "res://scripts/game.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_boss.gd:4)
+SCRIPT ERROR: Invalid access to property or key 'settings' on a base object of type 'Node'.
+   at: _ready (res://scripts/loc.gd:17)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/loc.gd:17)
+SCRIPT ERROR: Invalid call. Nonexistent function 'find_song' in base 'Node'.
+   at: _init (res://tools/check_boss.gd:11)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/check_boss.gd:11)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)
+   GDScript backtrace (most recent call first):
+       [0] _process (res://scripts/ach_toast.gd:30)
+SCRIPT ERROR: Invalid access to property or key 'pending_ach' on a base object of type 'Node'.
+   at: _process (res://scripts/ach_toast.gd:30)

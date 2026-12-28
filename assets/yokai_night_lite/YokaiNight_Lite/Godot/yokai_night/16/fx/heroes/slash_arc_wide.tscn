@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="res://yokai_night/16/fx/heroes/slash_arc_wide_frames.tres" id="1_slash_arc_wide_frames"]
+
+[node name="slash_arc_wide" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("1_slash_arc_wide_frames")
+animation = &"slash_arc_wide_south"
+autoplay = "slash_arc_wide_south"
+centered = false
+offset = Vector2(-16, -16)

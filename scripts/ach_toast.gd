@@ -57,7 +57,7 @@ func _show(id: String) -> void:
 	var sb := StyleBoxFlat.new()
 	var edge := col
 	if hidden:
-		edge = Color("#5C6A70")
+		edge = Color("#6E6555")
 	sb.bg_color = Color(0.018, 0.024, 0.028, 0.97)
 	sb.border_color = Color(edge.r, edge.g, edge.b, 0.35 if hidden else 0.5)
 	sb.set_border_width_all(1)
@@ -93,7 +93,7 @@ func _show(id: String) -> void:
 	var tg := Label.new()
 	tg.text = "　未知记录" if hidden else "%s　·　%s" % [str(data.get("tag", "")), AchLib.rarity_cn(rar)]
 	tg.add_theme_font_size_override("font_size", 10)
-	tg.add_theme_color_override("font_color", Color("#7C8A90"))
+	tg.add_theme_color_override("font_color", Color("#8590A0"))
 	tg.position = Vector2(18, 28 if is_result else 33)
 	tg.size = Vector2(sz.x - 36, 18)
 	panel.add_child(tg)

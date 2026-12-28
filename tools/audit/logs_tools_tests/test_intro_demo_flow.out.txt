@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FRESH_ACTIVE=true SAW_DEMO=true STILL_ACTIVE=false LOOPS=223
+DEMO_FLOW_OK=true

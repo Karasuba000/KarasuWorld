@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://yokai_night/32/lights/light_l.png" id="1_light_l"]
+
+[node name="light_warm_l" type="PointLight2D"]
+color = Color(1, 0.86, 0.62, 1)
+blend_mode = 0
+texture = ExtResource("1_light_l")
+texture_filter = 1

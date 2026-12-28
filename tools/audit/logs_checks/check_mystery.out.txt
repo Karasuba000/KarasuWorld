@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BTN 是 rect=[P: (376.0, 663.0), S: (258.0, 46.0)] vis=true disabled=false filter=0
+BTN 否 rect=[P: (646.0, 663.0), S: (258.0, 46.0)] vis=true disabled=false filter=0
+AFTER_YES sponsor_exists rect=[P: (376.0, 683.0), S: (528.0, 46.0)]
+MODAL=@Control@184:<Control#65917683802>

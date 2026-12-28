@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+WARP now=7.9 drain=0.230 hp=60.0 events=57
+AFTER 3s hp 60.0 -> 58.6 drop=1.38

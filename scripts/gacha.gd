@@ -10,6 +10,7 @@ const RED := Color("#FF3B4D")
 var kcoin_label: Label
 var fragment_label: Label
 var pity_label: Label
+var rates_label: Label
 var pool_box: VBoxContainer
 var result_grid: GridContainer
 var status_label: Label
@@ -71,7 +72,7 @@ func _build_left(parent: Node) -> void:
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var v := UIKit.vbox(panel, 8)
 	UIKit.label(v, "本期卡池", 20, UIKit.TEXT)
-	UIKit.label(v, "6 首官方单曲 · 初始全部锁定", 12, UIKit.DIM)
+	UIKit.label(v, "%d 首官方单曲 · 初始全部锁定" % Game.gacha_pool_ids().size(), 12, UIKit.DIM)
 	pool_box = UIKit.vbox(v, 6)
 
 	var note := UIKit.label(v, "自定义与导入曲目不在本卡池内，统一归入「自定义曲目」曲包。", 12, UIKit.DIM)
@@ -87,8 +88,8 @@ func _build_right(parent: Node) -> void:
 	top.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var v := UIKit.vbox(top, 7)
 	UIKit.label(v, "试运营抽卡", 22, UIKit.TEXT)
-	UIKit.label(v, "金 3% · 单曲   /   紫 15% · 收集品   /   蓝 82% · 残页 ×5", 14, UIKit.TEXT)
-	UIKit.label(v, "%d 抽内必出金色单曲；每 10 抽至少 1 紫或金。" % Game.gacha_pity_max(), 12, UIKit.DIM)
+	rates_label = UIKit.label(v, "", 14, UIKit.TEXT)
+	UIKit.label(v, "%d 抽内必出金色及以上单曲；每 10 抽至少 1 紫或金。" % Game.gacha_pity_max(), 12, UIKit.DIM)
 	UIKit.label(v, "100 残页可兑换 1 个未拥有的收集品。", 12, UIKit.DIM)
 	pity_label = UIKit.label(v, "", 13, UIKit.GOLD)
 
@@ -152,6 +153,7 @@ func _panel(parent: Node, min_size: Vector2) -> PanelContainer:
 func _refresh() -> void:
 	kcoin_label.text = "KCOIN  %d" % Game.kcoin
 	fragment_label.text = "残页  %d" % Game.fragments
+	rates_label.text = _rates_text()
 
 	var max_pity := Game.gacha_pity_max()
 	if Game.gacha_pity >= max_pity - 1:
@@ -169,23 +171,26 @@ func _refresh() -> void:
 		var song: Dictionary = pool[i]
 		var sid := str(song.get("id", ""))
 		var owned := Game.is_single_owned(sid)
+		var is_red := Game.is_red_single(sid)
 		var row := PanelContainer.new()
 		row.custom_minimum_size = Vector2(0, 54)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(UIKit.PANEL_HI, 0.52)
-		sb.border_color = Color(UIKit.ACCENT, 0.34) if owned else Color(UIKit.GOLD, 0.46)
+		sb.bg_color = Color(RED, 0.08) if is_red else Color(UIKit.PANEL_HI, 0.52)
+		sb.border_color = Color(RED, 0.62 if not owned else 0.38) if is_red else (Color(UIKit.ACCENT, 0.34) if owned else Color(UIKit.GOLD, 0.46))
 		sb.set_border_width_all(1)
 		sb.set_content_margin_all(9)
 		row.add_theme_stylebox_override("panel", sb)
 		pool_box.add_child(row)
 
 		var h := UIKit.hbox(row, 10)
-		UIKit.label(h, "%02d" % (i + 1), 12, UIKit.DIM)
+		UIKit.label(h, "%02d" % (i + 1), 12, RED if is_red else UIKit.DIM)
 		var v := UIKit.vbox(h, 2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UIKit.label(v, str(song.get("title", "未命名")), 16, UIKit.TEXT if owned else Color(UIKit.TEXT, 0.62))
-		UIKit.label(v, "已解锁" if owned else "未解锁 · 可通过抽卡获得", 11, UIKit.DIM)
-		UIKit.label(h, "已持有" if owned else "未解锁", 12, UIKit.ACCENT if owned else UIKit.GOLD)
+		var source_hint := "六星单曲 · 仅限红色稀有度" if is_red else "未解锁 · 可通过抽卡获得"
+		var status_hint := ("已解锁 · " + ("六星单曲" if is_red else "官方单曲")) if owned else source_hint
+		UIKit.label(v, status_hint, 11, RED if is_red else UIKit.DIM)
+		UIKit.label(h, ("六星" if is_red else "已持有") if owned else "未解锁", 12, (RED if is_red else UIKit.ACCENT) if owned else (RED if is_red else UIKit.GOLD))
 
 	var cost1 := Game.gacha_cost(1)
 	var cost10 := Game.gacha_cost(10)
@@ -232,8 +237,20 @@ func _show_results(results: Array) -> void:
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
+func _rates_text() -> String:
+	var cfg := Game.gacha_pool_config()
+	var rates: Dictionary = cfg.get("rates", {}) if cfg.get("rates", {}) is Dictionary else {}
+	var red := int(round(float(rates.get("red", 0.01)) * 100.0))
+	var gold := int(round(float(rates.get("gold", 0.03)) * 100.0))
+	var purple := int(round(float(rates.get("purple", 0.15)) * 100.0))
+	var blue := int(round(float(rates.get("blue", 0.81)) * 100.0))
+	return "红 %d%% · 六星单曲   /   金 %d%% · 单曲   /   紫 %d%% · 收集品   /   蓝 %d%% · 残页 ×5" % [red, gold, purple, blue]
+
+
 func _rarity_color(rarity: String) -> Color:
 	match rarity:
+		"red":
+			return RED
 		"gold":
 			return UIKit.GOLD
 		"purple":
@@ -285,7 +302,7 @@ func _on_ten() -> void:
 
 func _sort_ten_results(results: Array) -> Array:
 	var ranked: Array = []
-	var rank := {"gold": 3, "purple": 2, "blue": 1}
+	var rank := {"red": 4, "gold": 3, "purple": 2, "blue": 1}
 	for i in range(results.size()):
 		var r: Dictionary = (results[i] as Dictionary).duplicate(true)
 		r["_order"] = i

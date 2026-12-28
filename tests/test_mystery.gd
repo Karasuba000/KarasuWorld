@@ -20,10 +20,10 @@ func _initialize() -> void:
     scene.call("_open_mystery")
     await process_frame
     print("MENU_TEXTS=", _texts(scene))
-    scene.call("_show_sponsor_confirm")
+    # 赞助确认页已移除，跳过
     await process_frame
     print("CONFIRM_TEXTS=", _texts(scene))
-    scene.call("_show_qr")
+    # 二维码页已移除，跳过
     await process_frame
     var qr := _find_texture_rect(scene)
     print("QR_OK=", qr != null and qr.texture != null, " SIZE=", qr.custom_minimum_size if qr != null else Vector2.ZERO)

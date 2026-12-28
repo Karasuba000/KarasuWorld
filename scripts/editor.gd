@@ -52,7 +52,8 @@ const FX_TYPES := [
 	["blackout", "黑场"], ["glitch", "花屏"], ["flip", "翻转"], ["invert", "反色"],
 	["camera", "镜头平移"], ["bass_drop", "低音坠"], ["dialogue", "对话框"],
 	["text", "大字"], ["notify", "通知"], ["vignette", "暗角"], ["window", "窗口抖动"],
-	["edge", "边缘红光"],
+	["edge", "边缘红光"], ["chromatic", "色差"], ["grayscale", "去色"], ["fisheye", "鱼眼"],
+	["no_signal", "无信号"],
 ]
 ## 血日关数值：[键, 显示名, 最小, 最大, 默认, 步长]
 const HP_FIELDS := [
@@ -124,6 +125,23 @@ var fx_drag := ""                 ## new / move / resize_l / resize_r
 var fx_drag_t0 := 0.0             ## 拖拽开始时的「起始时间」
 var fx_drag_dur := 0.8            ## 拖拽开始时的时长
 var fx_drag_grab := 0.0           ## 抓取点相对起始时间的偏移
+## 竖屏特效层内编辑：选中 [特] 特效层后直接在谱面上拖特效条（移动 / 拉伸 / 空白处拖出新特效）
+var v_fx_drag := ""               ## new / move / resize_start / resize_end
+var v_fx_t0 := 0.0                ## 拖拽中的起始时间或新特效的起点
+var v_fx_dur := 0.8               ## 拖拽中的时长 / 新特效默认时长
+var v_fx_grab := 0.0              ## 竖屏移动特效时抓取点相对起点的秒数
+var v_fx_anchor_t := 0.0          ## 竖屏新建特效时手指按下的时间
+var v_fx_press_y := 0.0           ## 竖屏新建特效时手指按下的纵坐标
+## 竖屏右侧滚动条：像网页滚动条一样拖动来移动谱面位置
+var v_scroll_drag := false
+var v_scroll_grab := 0.0
+## 竖屏直接在谱面上滑动翻页（像网页滑动一样；轻点仍然是放音符）
+var v_swipe_pending := false
+var v_swipe_scrolling := false
+var v_swipe_start_y := 0.0
+var v_swipe_start_time := 0.0
+var v_swipe_t := 0.0
+var v_swipe_lane := -1
 var view_scale := 1.4             ## 轨道整体绘制比例（不改判定）
 var scroll_y := 0.0               ## 轨道区垂直滚动
 var hold_pending := {}            ## 两次点击放长条：已点的头 {t, lane}
@@ -132,7 +150,7 @@ var drag_current := Vector2.ZERO
 var dragging := false
 
 ## 竖屏预览 + 手动输入（边听边按，按下即放置，长按成条）
-var portrait := false             ## true = 时间轴竖直向下，像游玩界面
+var portrait := true              ## 固定竖屏：时间轴竖直向下，不再提供横屏切换
 var recording := false            ## 手动输入开关
 var rec_pending := {}             ## lane -> 按下时的谱面时间
 var v_pps := 170.0                ## 竖屏每秒像素
@@ -163,6 +181,8 @@ var title_edit: LineEdit
 var artist_edit: LineEdit
 var id_edit: LineEdit
 var bpm_spin: SpinBox
+var bpm_retime_btn: Button
+var bpm_anchor := 120.0
 var level_option: OptionButton
 var approach_spin: SpinBox
 var perfect_spin: SpinBox
@@ -226,56 +246,92 @@ func _ready() -> void:
 
 # ---------------- UI ----------------
 
+# ---------------- 分层 / 分类编辑器状态 ----------------
+var layers_by_diff := {}
+var cur_layer_id := "main"
+var tab_buttons := {}
+var tab_pages := {}
+var cur_tab := "edit"
+var menu_panel: PanelContainer
+var layer_list: VBoxContainer
+var layer_props: VBoxContainer
+var layer_name_edit: LineEdit
+var layer_speed_spin: SpinBox
+var layer_del_btn: Button
+var layer_syncing := false
+var insp_box: VBoxContainer
+var insp_title: Label
+var insp_layer: OptionButton
+var insp_layer_ids: Array = []
+var insp_speed: SpinBox
+var insp_rot: SpinBox
+var insp_scale: SpinBox
+var insp_alpha: SpinBox
+var insp_px: SpinBox
+var insp_py: SpinBox
+var insp_from: OptionButton
+var insp_anim: OptionButton
+var insp_syncing := false
+var _insp_sig := ""
+var _insp_suppress_dirty := false
+const ANIM_PRESETS := [["none", "无"], ["fade", "淡入"], ["pulse", "脉冲"], ["spin", "旋转"], ["slide", "滑入"]]
+
 func _build_ui() -> void:
 	var root := UIKit.vbox(self, 8)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 18
-	root.offset_right = -18
-	root.offset_top = 12
-	root.offset_bottom = -12
+	root.offset_left = 14
+	root.offset_right = -14
+	root.offset_top = 10
+	root.offset_bottom = -10
 
-	# 顶栏
+	# ---------- 顶栏：返回 · 曲目 · 难度 | 撤销重做 | 试听 试玩 保存 菜单 ----------
 	var head := UIKit.hbox(root, 8)
-	UIKit.label(head, "谱面编辑器", 24, UIKit.TEXT)
+	var b_back := UIKit.button(head, "返回", Vector2(64, 38), 13)
+	b_back.pressed.connect(func() -> void: _back_to_menu())
+
 	song_option = OptionButton.new()
-	song_option.custom_minimum_size = Vector2(170, 40)
-	song_option.add_theme_font_size_override("font_size", 14)
+	song_option.custom_minimum_size = Vector2(150, 38)
+	song_option.add_theme_font_size_override("font_size", 13)
 	song_option.item_selected.connect(_on_song_selected)
 	head.add_child(song_option)
-	var b_new := UIKit.button(head, "新建", Vector2(80, 40), 14)
-	b_new.tooltip_text = "从音频文件新建曲目（WAV / OGG / MP3）"
-	b_new.pressed.connect(func() -> void: file_dialog.popup_centered())
-	var b_undo := UIKit.button(head, "撤销", Vector2(64, 40), 13)
+
+	diff_row = UIKit.hbox(head, 6)
+	diff_row.custom_minimum_size = Vector2(160, 0)
+	_build_diff_buttons()
+
+	var b_undo := UIKit.button(head, "撤销", Vector2(56, 38), 13)
 	b_undo.tooltip_text = "撤销（Ctrl+Z）"
 	b_undo.pressed.connect(_undo)
-	var b_redo := UIKit.button(head, "重做", Vector2(64, 40), 13)
+	var b_redo := UIKit.button(head, "重做", Vector2(56, 38), 13)
 	b_redo.tooltip_text = "重做（Ctrl+Y）"
 	b_redo.pressed.connect(_redo)
+
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
-	var b_play := UIKit.button(head, "试听", Vector2(76, 40), 14)
+
+	var b_play := UIKit.button(head, "试听", Vector2(66, 38), 13)
 	b_play.tooltip_text = "播放 / 暂停（空格键）"
 	b_play.pressed.connect(_toggle_play)
-	var b_test := UIKit.button(head, "试玩", Vector2(76, 40), 14)
-	b_test.tooltip_text = "生成临时曲包并进入当前谱面试玩（暂停后可返回编辑器）"
+	var b_test := UIKit.button(head, "试玩", Vector2(66, 38), 13)
+	b_test.tooltip_text = "用当前谱面试玩"
 	b_test.pressed.connect(_playtest)
-	autosave_btn = UIKit.button(head, "自动保存：开", Vector2(112, 40), 13)
-	autosave_btn.tooltip_text = "编辑期间每 15 秒将当前谱面写入草稿；关闭后仅可手动保存（Ctrl+S）"
-	autosave_btn.pressed.connect(_toggle_autosave)
-	_update_autosave_btn()
-	var b_save := UIKit.button(head, "保存", Vector2(76, 40), 14)
-	b_save.tooltip_text = "保存（Ctrl+S）；修改内置曲目时可选择「覆盖原曲 / 另存至自定义曲目」"
+	var b_save := UIKit.button(head, "保存", Vector2(66, 38), 13)
+	b_save.tooltip_text = "保存（Ctrl+S）"
 	b_save.pressed.connect(_on_save_pressed)
-	var b_back := UIKit.button(head, "返回", Vector2(76, 40), 14)
-	b_back.pressed.connect(func() -> void: _back_to_menu())
+	var b_menu := UIKit.button(head, "菜单 ▾", Vector2(74, 38), 13)
+	b_menu.pressed.connect(_toggle_menu)
 
 	toast = UIKit.label(root, "", 13, UIKit.ACCENT)
 	toast.visible = false
 
-	# 主体：时间轴 + 右侧属性
-	var body := UIKit.hbox(root, 12)
+	# ---------- 主体：左图层 | 中竖屏画布 | 右属性（分类标签） ----------
+	var body := UIKit.hbox(root, 10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	var left := UIKit.vbox(body, 6)
+	left.custom_minimum_size = Vector2(186, 0)
+	_build_layer_panel(left)
 
 	canvas = Control.new()
 	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -290,24 +346,15 @@ func _build_ui() -> void:
 	)
 	body.add_child(canvas)
 
-	# 时间轴两根滚动条：横的翻时间、竖的翻四条轨。手机端拖它就等于拖页面
+	# 竖屏模式不再需要横向滚动条；保留节点只为兼容旧的同步逻辑
 	h_bar = HScrollBar.new()
-	h_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	h_bar.offset_top = -20.0
-	h_bar.offset_bottom = 0.0
-	h_bar.offset_right = -24.0
-	h_bar.custom_minimum_size = Vector2(0, 20)
+	h_bar.visible = false
 	h_bar.step = 0.01
 	h_bar.value_changed.connect(_on_h_bar)
 	canvas.add_child(h_bar)
 
 	v_bar = VScrollBar.new()
-	v_bar.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	v_bar.offset_left = -20.0
-	v_bar.offset_right = 0.0
-	v_bar.offset_top = RULER_H + FX_TRACK_H
-	v_bar.offset_bottom = -22.0
-	v_bar.custom_minimum_size = Vector2(20, 0)
+	v_bar.visible = false
 	v_bar.step = 1.0
 	v_bar.value_changed.connect(_on_v_bar)
 	canvas.add_child(v_bar)
@@ -316,7 +363,7 @@ func _build_ui() -> void:
 	side.custom_minimum_size = Vector2(330, 0)
 	_build_side(side)
 
-	# 底栏
+	# ---------- 底栏 ----------
 	var foot := UIKit.hbox(root, 12)
 	time_label = UIKit.label(foot, "", 13, UIKit.DIM)
 	count_label = UIKit.label(foot, "", 13, UIKit.DIM)
@@ -332,76 +379,149 @@ func _build_ui() -> void:
 	file_dialog.file_selected.connect(_on_audio_selected)
 	add_child(file_dialog)
 
-	# 空格固定留给「试听」：编辑器里的按钮不抢键盘焦点
+	# 菜单浮层：新建 / 自动保存
+	menu_panel = UIKit.panel(self)
+	menu_panel.visible = false
+	menu_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	menu_panel.offset_left = -244
+	menu_panel.offset_right = -14
+	menu_panel.offset_top = 54
+	menu_panel.offset_bottom = 168
+	var mv := UIKit.vbox(menu_panel, 6)
+	var b_new := UIKit.button(mv, "新建曲目", Vector2(200, 34), 13)
+	b_new.tooltip_text = "从音频文件新建曲目（WAV / OGG / MP3）"
+	b_new.pressed.connect(func() -> void:
+		menu_panel.visible = false
+		file_dialog.popup_centered()
+	)
+	autosave_btn = UIKit.button(mv, "自动保存：开", Vector2(200, 34), 13)
+	autosave_btn.pressed.connect(_toggle_autosave)
+	_update_autosave_btn()
+
+	# 空格固定留给「试听」：按钮不抢键盘焦点
 	for b in find_children("*", "Button", true, false):
 		(b as Button).focus_mode = Control.FOCUS_NONE
+	_set_tab("edit")
 
 func _build_side(side: VBoxContainer) -> void:
-	# 面板可滚动：窗口变矮时控件不会被挤出屏幕
+	# 属性分类：编辑 / 演出 / 谱面
+	var tab_row := UIKit.hbox(side, 6)
+	for item in [["edit", "编辑"], ["fx", "演出"], ["chart", "谱面"]]:
+		var key: String = str(item[0])
+		var tb := UIKit.button(tab_row, Loc.t(str(item[1])), Vector2(0, 34), 13)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.pressed.connect(func() -> void: _set_tab(key))
+		tab_buttons[key] = tb
+
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(scroll)
 	UIKit.style_scroll(scroll)
-	var box := UIKit.vbox(scroll, 8)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pages := UIKit.vbox(scroll, 8)
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for item in [["edit", "编辑"], ["fx", "演出"], ["chart", "谱面"]]:
+		var pg := UIKit.vbox(pages, 8)
+		pg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab_pages[str(item[0])] = pg
 
-	_section_title(box, "难度")
-	diff_row = UIKit.hbox(box, 8)
-	_build_diff_buttons()
-
-	level_option = OptionButton.new()
-	level_option.add_theme_font_size_override("font_size", 14)
-	for i in range(1, 16):
-		level_option.add_item("Lv." + str(i), i)
-	level_option.select(2)
-	level_option.item_selected.connect(func(i: int) -> void:
-		levels[diff] = i + 1
-		_touch()
-	)
-	_row(box, "等级", level_option)
-
-	_section_title(box, "工具")
-	var tool_row := UIKit.hbox(box, 8)
-	for t in [["tap", "点按"], ["hold", "长条"], ["catch", "黄键"], ["forbid", "禁键"], ["fx", "特效"]]:
+	# ---- 编辑：工具 + 音符参数 ----
+	var pe: VBoxContainer = tab_pages["edit"]
+	_section_title(pe, "工具")
+	var tool_row := UIKit.hbox(pe, 8)
+	for t in [["tap", "点按"], ["hold", "长条"], ["catch", "黄键"], ["forbid", "禁键"]]:
 		var b := UIKit.button(tool_row, str(t[1]), Vector2(0, 36), 13)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.focus_mode = Control.FOCUS_NONE   # 别抢空格键，空格要留给「试听」
-		var key: String = str(t[0])
-		b.pressed.connect(func() -> void: _set_tool(key))
-		tool_buttons[key] = b
+		b.focus_mode = Control.FOCUS_NONE
+		var tk: String = str(t[0])
+		b.pressed.connect(func() -> void: _set_tool(tk))
+		tool_buttons[tk] = b
 	_set_tool(tool)
 
-	# 批量：全选 / 一键清空当前难度
-	var bulk_row := UIKit.hbox(box, 8)
-	var b_sel_all := UIKit.button(bulk_row, "全选", Vector2(0, 32), 13)
+	rec_btn = UIKit.button(pe, _rec_btn_text(), Vector2(0, 34), 13)
+	rec_btn.focus_mode = Control.FOCUS_NONE
+	rec_btn.tooltip_text = "边听边按：按 DFJK / 方向键放置音符，长按生成长条"
+	rec_btn.pressed.connect(_toggle_recording)
+
+	snap_option = OptionButton.new()
+	snap_option.add_theme_font_size_override("font_size", 13)
+	for i in SNAP_OPTIONS.size():
+		snap_option.add_item(SNAP_OPTIONS[i][0], i)
+	snap_option.selected = snap_idx
+	snap_option.item_selected.connect(func(i: int) -> void:
+		snap_idx = i
+		_queue_draw()
+		_update_status()
+	)
+	_row(pe, "吸附", snap_option)
+
+	var bulk_row := UIKit.hbox(pe, 8)
+	var b_sel_all := UIKit.button(bulk_row, "全选", Vector2(0, 30), 12)
 	b_sel_all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_sel_all.focus_mode = Control.FOCUS_NONE
-	b_sel_all.tooltip_text = "全选当前难度的全部音符（Ctrl+A），再按 Delete 删除。"
 	b_sel_all.pressed.connect(_select_all_notes)
-	var b_del_all := UIKit.button(bulk_row, "删除全部", Vector2(0, 32), 13)
+	var b_del_all := UIKit.button(bulk_row, "清空音符", Vector2(0, 30), 12)
 	b_del_all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_del_all.focus_mode = Control.FOCUS_NONE
-	b_del_all.tooltip_text = "清空当前难度的全部音符（不可撤销，请先保存）。"
 	b_del_all.pressed.connect(_delete_all_notes)
 
-	# 竖屏预览 / 手动输入
-	var mode_row := UIKit.hbox(box, 8)
-	view_btn = UIKit.button(mode_row, _view_btn_text(), Vector2(0, 34), 13)
-	view_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	view_btn.focus_mode = Control.FOCUS_NONE
-	view_btn.tooltip_text = "将时间轴切换为竖排（四轨向下滚动），接近游玩界面。"
-	view_btn.pressed.connect(func() -> void: _toggle_portrait())
-	rec_btn = UIKit.button(mode_row, _rec_btn_text(), Vector2(0, 34), 13)
-	rec_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rec_btn.focus_mode = Control.FOCUS_NONE
-	rec_btn.tooltip_text = "边听边按：按 DFJK / 方向键放置音符，长按生成长条（黄键不录入）。"
-	rec_btn.pressed.connect(func() -> void: _toggle_recording())
+	_section_title(pe, "音符参数")
+	insp_title = UIKit.label(pe, "未选中音符", 12, UIKit.DIM)
+	insp_box = UIKit.vbox(pe, 6)
+	insp_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	# 特效：默认折叠，避免整栏堆得太满
-	fx_btn = UIKit.button(box, "特效设置 ▸", Vector2(0, 34), 13)
+	insp_layer = OptionButton.new()
+	insp_layer.add_theme_font_size_override("font_size", 12)
+	insp_layer.item_selected.connect(func(_i: int) -> void: _apply_note_inspector())
+	_row(insp_box, "所属层", insp_layer)
+
+	insp_layer_ids = []
+	insp_speed = _spin(0.1, 8.0, 1.0, 0.05)
+	insp_speed.tooltip_text = "单键速度倍率，叠加在层速度之上"
+	insp_speed.value_changed.connect(func(_v: float) -> void: _apply_note_inspector())
+	_row(insp_box, "速度", insp_speed)
+
+	insp_rot = _spin(-360, 360, 0, 5)
+	insp_rot.value_changed.connect(func(_v: float) -> void: _apply_note_inspector())
+	_row(insp_box, "旋转", insp_rot)
+
+	insp_scale = _spin(0.1, 4.0, 1.0, 0.05)
+	insp_scale.value_changed.connect(func(_v: float) -> void: _apply_note_inspector())
+	_row(insp_box, "缩放", insp_scale)
+
+	insp_alpha = _spin(0.0, 1.0, 1.0, 0.05)
+	insp_alpha.value_changed.connect(func(_v: float) -> void: _apply_note_inspector())
+	_row(insp_box, "透明度", insp_alpha)
+
+	var pos_row := UIKit.hbox(insp_box, 6)
+	insp_px = _spin(-200, 200, 0, 1)
+	insp_py = _spin(-200, 200, 0, 1)
+	insp_px.tooltip_text = "X 偏移（像素）"
+	insp_py.tooltip_text = "Y 偏移（像素）"
+	insp_px.value_changed.connect(func(_v: float) -> void: _apply_note_inspector())
+	insp_py.value_changed.connect(func(_v: float) -> void: _apply_note_inspector())
+	pos_row.add_child(_labeled_spin("X 偏移", insp_px))
+	pos_row.add_child(_labeled_spin("Y 偏移", insp_py))
+
+	insp_from = OptionButton.new()
+	insp_from.add_theme_font_size_override("font_size", 13)
+	insp_from.add_item("原轨")
+	for i in 4:
+		insp_from.add_item("从第 %d 轨滑入" % (i + 1))
+	insp_from.item_selected.connect(func(_i: int) -> void: _apply_note_inspector())
+	_row(insp_box, "轨道移动", insp_from)
+
+	insp_anim = OptionButton.new()
+	insp_anim.add_theme_font_size_override("font_size", 13)
+	for it in ANIM_PRESETS:
+		insp_anim.add_item(Loc.t(str(it[1])))
+	insp_anim.item_selected.connect(func(_i: int) -> void: _apply_note_inspector())
+	_row(insp_box, "动画", insp_anim)
+	_refresh_note_inspector(true)
+
+	# ---- 演出：特效 / 运动系统 ----
+	var pfx: VBoxContainer = tab_pages["fx"]
+	fx_btn = UIKit.button(pfx, "特效设置 ▸", Vector2(0, 34), 13)
 	fx_btn.pressed.connect(func() -> void: _toggle_fx())
-	fx_box = UIKit.vbox(box, 8)
+	fx_box = UIKit.vbox(pfx, 8)
 	fx_box.visible = false
 
 	fx_type_option = OptionButton.new()
@@ -424,24 +544,25 @@ func _build_side(side: VBoxContainer) -> void:
 	fx_str_spin = _spin(0.05, 1.0, 0.6, 0.05)
 	fx_str_spin.value_changed.connect(func(_v: float) -> void: _apply_fx_controls())
 	_row(fx_box, "强度", fx_str_spin)
-	var fx_hint := UIKit.label(fx_box,
-		"在下方特效轨上按住并拖拽可绘制持续时长；拖动条身可移动，拖动两端可调整时长，右键删除。",
-		11, UIKit.DIM)
-	fx_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	# ---------------- HMS 运动系统 ----------------
-	motion_btn = UIKit.button(box, "运动系统 HMS ▸", Vector2(0, 34), 13)
+	var fx_tip := UIKit.label(fx_box,
+		"竖屏右侧 FX 条可直接拖：空白处上下拖出新特效，拖条身移动，拖上下两端改起点/时长；特效会归入当前“特效层”，并在四轨谱面里显示覆盖带。", 11, UIKit.DIM)
+	fx_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var fx_btns := UIKit.hbox(fx_box, 6)
+	var b_fx_here := UIKit.button(fx_btns, "播放头新建", Vector2(0, 32), 12)
+	b_fx_here.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_fx_here.pressed.connect(_add_effect_at_cursor)
+	var b_fx_del := UIKit.button(fx_btns, "删除选中", Vector2(0, 32), 12)
+	b_fx_del.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_fx_del.pressed.connect(_delete_fx_selected)
+
+	motion_btn = UIKit.button(pfx, "运动系统 HMS ▸", Vector2(0, 34), 13)
 	motion_btn.pressed.connect(func() -> void:
 		motion_box.visible = not motion_box.visible
 		motion_btn.text = "运动系统 HMS " + ("▾" if motion_box.visible else "▸")
 	)
-	motion_box = UIKit.vbox(box, 6)
+	motion_box = UIKit.vbox(pfx, 6)
 	motion_box.visible = false
-
-	var motion_hint := UIKit.label(motion_box,
-		"层级：stage → chart → lane_N。旧谱面自动适配，不改判定。自由层可让音符离开原轨道，但判定 lane 保留。",
-		11, UIKit.DIM)
-	motion_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	motion_space_list = ItemList.new()
 	motion_space_list.custom_minimum_size = Vector2(0, 112)
@@ -456,31 +577,28 @@ func _build_side(side: VBoxContainer) -> void:
 	var b_del := UIKit.button(motion_btns, "删除", Vector2(0, 32), 12)
 	b_del.pressed.connect(_delete_motion_space)
 
-	var b_bind := UIKit.button(motion_box, "把当前参考系应用到选中音符", Vector2(0, 32), 12)
+	var b_bind := UIKit.button(motion_box, "应用到选中音符", Vector2(0, 32), 12)
 	b_bind.pressed.connect(_assign_motion_to_selected)
 
 	var transform_row := UIKit.hbox(motion_box, 6)
 	motion_x_spin = _spin(-1920, 1920, 0, 1)
 	motion_y_spin = _spin(-1080, 1080, 0, 1)
-	motion_x_spin.tooltip_text = "X（设计画布 1920×1080）"
-	motion_y_spin.tooltip_text = "Y（设计画布 1920×1080）"
 	transform_row.add_child(_labeled_spin("X", motion_x_spin))
 	transform_row.add_child(_labeled_spin("Y", motion_y_spin))
 	var transform_row2 := UIKit.hbox(motion_box, 6)
 	motion_rot_spin = _spin(-3600, 3600, 0, 1)
-	motion_rot_spin.tooltip_text = "旋转角度（UI 度，内部弧度）"
 	motion_scale_x_spin = _spin(-10, 10, 1, 0.01)
 	motion_scale_y_spin = _spin(-10, 10, 1, 0.01)
 	motion_skew_spin = _spin(-89, 89, 0, 1)
 	transform_row2.add_child(_labeled_spin("角度", motion_rot_spin))
-	transform_row2.add_child(_labeled_spin("缩放X", motion_scale_x_spin))
-	transform_row2.add_child(_labeled_spin("缩放Y", motion_scale_y_spin))
-	transform_row2.add_child(_labeled_spin("斜切", motion_skew_spin))
+	transform_row2.add_child(_labeled_spin("缩放", motion_scale_x_spin))
 	for sp in [motion_x_spin, motion_y_spin, motion_rot_spin, motion_scale_x_spin, motion_scale_y_spin, motion_skew_spin]:
 		(sp as SpinBox).value_changed.connect(_on_motion_base_changed)
+	motion_scale_y_spin.visible = false
+	motion_skew_spin.visible = false
 
 	var kf_row := UIKit.hbox(motion_box, 6)
-	var b_kf_add := UIKit.button(kf_row, "在播放头加关键帧", Vector2(0, 32), 12)
+	var b_kf_add := UIKit.button(kf_row, "加关键帧", Vector2(0, 32), 12)
 	b_kf_add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_kf_add.pressed.connect(_motion_add_keyframe)
 	var b_kf_del := UIKit.button(kf_row, "删关键帧", Vector2(0, 32), 12)
@@ -504,46 +622,24 @@ func _build_side(side: VBoxContainer) -> void:
 	)
 	_row(motion_box, "插值", motion_interp_option)
 
-	_section_title(box, "视图")
-	snap_option = OptionButton.new()
-	snap_option.add_theme_font_size_override("font_size", 14)
-	for i in SNAP_OPTIONS.size():
-		snap_option.add_item(SNAP_OPTIONS[i][0], i)
-	snap_option.selected = snap_idx
-	snap_option.item_selected.connect(func(i: int) -> void:
-		snap_idx = i
-		_queue_draw()
-		_update_status()
+	# ---- 谱面：等级 / 谱面信息 / 血日关 ----
+	var pc: VBoxContainer = tab_pages["chart"]
+	_section_title(pc, "难度")
+	level_option = OptionButton.new()
+	level_option.add_theme_font_size_override("font_size", 14)
+	for i in range(1, 16):
+		level_option.add_item("Lv." + str(i), i)
+	level_option.select(2)
+	level_option.item_selected.connect(func(i: int) -> void:
+		levels[diff] = i + 1
+		_update_diff_buttons()
+		_touch()
 	)
-	_row(box, "吸附", snap_option)
+	_row(pc, "等级", level_option)
 
-	# 绘制比例：轨道整体等比放大/缩小（不改判定）
-	var draw_row := UIKit.hbox(box, 8)
-	var dl := UIKit.label(draw_row, "绘制", 13, UIKit.DIM)
-	dl.custom_minimum_size = Vector2(56, 0)
-	scale_slider = HSlider.new()
-	scale_slider.min_value = 0.8
-	scale_slider.max_value = 2.0
-	scale_slider.step = 0.05
-	scale_slider.value = view_scale
-	scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scale_slider.custom_minimum_size = Vector2(0, 30)
-	UIKit.style_slider(scale_slider)
-	draw_row.add_child(scale_slider)
-	scale_value = UIKit.label(draw_row, "x%.2f" % view_scale, 13, UIKit.TEXT)
-	scale_value.custom_minimum_size = Vector2(52, 0)
-	scale_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	scale_slider.value_changed.connect(func(v: float) -> void:
-		view_scale = v
-		scale_value.text = "x%.2f" % v
-		_clamp_scroll()
-		_queue_draw()
-	)
-
-	# 折叠：谱面信息
-	info_btn = UIKit.button(box, "谱面信息 ▸", Vector2(0, 34), 13)
+	info_btn = UIKit.button(pc, "谱面信息 ▸", Vector2(0, 34), 13)
 	info_btn.pressed.connect(func() -> void: _toggle_info())
-	info_box = UIKit.vbox(box, 8)
+	info_box = UIKit.vbox(pc, 8)
 	info_box.visible = false
 
 	title_edit = _line_edit("title")
@@ -555,13 +651,19 @@ func _build_side(side: VBoxContainer) -> void:
 
 	bpm_spin = _spin(40, 400, 120, 0.1)
 	_row(info_box, "BPM", bpm_spin)
+	bpm_retime_btn = UIKit.button(info_box, Loc.t("editor.bpm_retime_same"), Vector2(0, 34), 13)
+	bpm_retime_btn.tooltip_text = Loc.t("editor.bpm_retime_tip")
+	bpm_retime_btn.pressed.connect(_retime_all_by_bpm)
 	approach_spin = _spin(0.4, 4.0, 1.2, 0.1)
 	_row(info_box, "下落时长（秒）", approach_spin)
 	perfect_spin = _spin(20, 120, 80, 1)
 	_row(info_box, "Perfect", perfect_spin)
 	good_spin = _spin(60, 250, 140, 1)
 	_row(info_box, "Good", good_spin)
-	bpm_spin.value_changed.connect(func(_v: float) -> void:
+	bpm_spin.value_changed.connect(func(v: float) -> void:
+		if not song.is_empty():
+			song["bpm"] = maxf(v, 20.0)
+		_refresh_bpm_retime_btn()
 		_touch()
 		_queue_draw()
 	)
@@ -569,8 +671,7 @@ func _build_side(side: VBoxContainer) -> void:
 	perfect_spin.value_changed.connect(func(_v: float) -> void: _touch())
 	good_spin.value_changed.connect(func(_v: float) -> void: _touch())
 
-	# ---------------- 血日关（白穗专用面板） ----------------
-	hp_section = UIKit.vbox(box, 6)
+	hp_section = UIKit.vbox(pc, 6)
 	_section_title(hp_section, "血日关 · 数值与事件")
 	for f in HP_FIELDS:
 		var key := str(f[0])
@@ -598,14 +699,377 @@ func _build_side(side: VBoxContainer) -> void:
 	hp_section.add_child(hp_event_list)
 	var b_ev_del := UIKit.button(hp_section, "删除选中事件", Vector2(0, 32), 13)
 	b_ev_del.pressed.connect(_del_hp_event)
-	var hp_hint := UIKit.label(hp_section,
-		"事件将添加至播放头：add 加/减、set 强制设为指定血量、drain 修改每秒流失、max 修改上限。\n边缘红光对应特效轨中的「边缘红光」，强度与时长控制淡入淡出。",
-		11, UIKit.DIM)
-	hp_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	UIKit.label(box, "左键放置 / 右键删除 / 长条可拖拽或连续点击两次\n空格键试听 · Ctrl+滚轮缩放 · Shift+滚轮上下移动", 12, UIKit.DIM)
-	save_label = UIKit.label(box, "", 11, UIKit.DIM)
+	save_label = UIKit.label(side, "", 11, UIKit.DIM)
 	save_label.clip_text = true
+
+func _set_tab(key: String) -> void:
+	cur_tab = key
+	for k in tab_pages.keys():
+		(tab_pages[k] as Control).visible = (str(k) == key)
+	for k in tab_buttons.keys():
+		UIKit.set_button_active(tab_buttons[k], str(k) == key)
+
+func _toggle_menu() -> void:
+	if menu_panel == null:
+		return
+	menu_panel.visible = not menu_panel.visible
+
+# ---------------- 图层面板 ----------------
+
+func _build_layer_panel(box: VBoxContainer) -> void:
+	_section_title(box, "图层")
+	layer_list = UIKit.vbox(box, 4)
+	layer_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var add_row := UIKit.hbox(box, 4)
+	for t in [["notes", "+主谱"], ["speed", "+变速"], ["fx", "+特效"]]:
+		var lb := UIKit.button(add_row, str(t[1]), Vector2(0, 28), 11)
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.tooltip_text = "新建图层"
+		var lt: String = str(t[0])
+		lb.pressed.connect(func() -> void: _add_layer(lt))
+	layer_props = UIKit.vbox(box, 4)
+	layer_props.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layer_name_edit = LineEdit.new()
+	layer_name_edit.add_theme_font_size_override("font_size", 12)
+	layer_name_edit.custom_minimum_size = Vector2(0, 30)
+	layer_name_edit.text_changed.connect(func(t: String) -> void: _apply_layer_name(t))
+	_row(layer_props, "名称", layer_name_edit)
+	layer_speed_spin = _spin(0.1, 8.0, 1.0, 0.05)
+	layer_speed_spin.tooltip_text = "本层滚动速度倍率（判定时刻不变）"
+	layer_speed_spin.value_changed.connect(func(v: float) -> void: _apply_layer_speed(v))
+	_row(layer_props, "层速", layer_speed_spin)
+	layer_del_btn = UIKit.button(layer_props, "删除本层", Vector2(0, 28), 12)
+	layer_del_btn.pressed.connect(_delete_cur_layer)
+	_refresh_layers(true)
+
+## 特效归属特效层：老谱面/新建谱面没有 fx 层时自动补一层，避免特效变成游离在谱面右边的“无主条”
+func _ensure_effect_layers(d: String) -> void:
+	var arr := _layer_list(d)
+	var fx_arr: Array = effects_by_diff.get(d, [])
+	var fx_layers: Array = []
+	for l in arr:
+		if str(l.get("type", "")) == ChartDoc.TYPE_FX:
+			fx_layers.append(l)
+	if not fx_arr.is_empty() and fx_layers.is_empty():
+		var nl := ChartDoc.make_layer(arr, ChartDoc.TYPE_FX)
+		arr.append(nl)
+		fx_layers.append(nl)
+	var default_id := str(fx_layers[0].get("id", "")) if not fx_layers.is_empty() else ""
+	if default_id == "":
+		return
+	for e in fx_arr:
+		if not (e is Dictionary):
+			continue
+		var lid := str(e.get("layer", "")).strip_edges()
+		var lay := ChartDoc.layer_by_id(arr, lid) if lid != "" else {}
+		if lay.is_empty() or str(lay.get("type", "")) != ChartDoc.TYPE_FX:
+			e["layer"] = default_id
+
+## 新建特效挂到当前选中的特效层；没有就自动建一层
+func _fx_layer_for_new() -> String:
+	var d := diff
+	var arr := _layer_list(d)
+	var cur := ChartDoc.layer_by_id(arr, cur_layer_id)
+	if not cur.is_empty() and str(cur.get("type", "")) == ChartDoc.TYPE_FX and not bool(cur.get("locked", false)):
+		if not bool(cur.get("visible", true)):
+			cur["visible"] = true
+			_refresh_layers()
+		return str(cur.get("id", ""))
+	for l in arr:
+		if str(l.get("type", "")) == ChartDoc.TYPE_FX and not bool(l.get("locked", false)):
+			if not bool(l.get("visible", true)):
+				l["visible"] = true
+				_refresh_layers()
+			return str(l.get("id", ""))
+	var nl := ChartDoc.make_layer(arr, ChartDoc.TYPE_FX)
+	arr.append(nl)
+	_ensure_effect_layers(d)
+	_refresh_layers()
+	return str(nl.get("id", ""))
+
+## 当前正在编辑的是不是特效层：特效只在特效层里画、在特效层里拖，不占谱面右边的条
+func _fx_editing() -> bool:
+	return str(_cur_layer().get("type", "")) == ChartDoc.TYPE_FX
+
+func _fx_layer_visible(e: Dictionary) -> bool:
+	var lid := str(e.get("layer", "")).strip_edges()
+	if lid == "":
+		return true
+	var lay := ChartDoc.layer_by_id(_layer_list(diff), lid)
+	if lay.is_empty():
+		return true
+	return bool(lay.get("visible", true))
+
+func _layer_list(d: String) -> Array:
+	if not layers_by_diff.has(d) or not (layers_by_diff[d] is Array) or (layers_by_diff[d] as Array).is_empty():
+		layers_by_diff[d] = ChartDoc.default_layers()
+	return layers_by_diff[d]
+
+func _cur_layer() -> Dictionary:
+	var arr := _layer_list(diff)
+	var l := ChartDoc.layer_by_id(arr, cur_layer_id)
+	if l.is_empty():
+		l = ChartDoc.main_layer(arr)
+		cur_layer_id = str(l.get("id", "main"))
+	return l
+
+func _refresh_layers(force := false) -> void:
+	if layer_list == null:
+		return
+	for c in layer_list.get_children():
+		c.queue_free()
+	var arr := _layer_list(diff)
+	var cur := _cur_layer()
+	for l in arr:
+		var lid := str(l.get("id", ""))
+		var row := UIKit.hbox(layer_list, 4)
+		var typ := str(l.get("type", "notes"))
+		# 左侧图层面板：[主] [速] [特]
+		var prefix: String = str({"notes": "主", "speed": "速", "fx": "特", "meta": "其"}.get(typ, "层"))
+		var lb := UIKit.button(row, "[%s] %s" % [prefix, str(l.get("name", lid))], Vector2(0, 30), 12)
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.clip_text = true
+		lb.focus_mode = Control.FOCUS_NONE
+		lb.tooltip_text = "%s · 速度 ×%.2f" % [str(ChartDoc.TYPE_LABEL.get(typ, "")), float(l.get("speed", 1.0))]
+		lb.add_theme_color_override("font_color", UIKit.ACCENT if lid == cur_layer_id else UIKit.DIM)
+		lb.pressed.connect(func() -> void: _pick_layer(lid))
+		var b_vis := UIKit.button(row, "显" if bool(l.get("visible", true)) else "隐", Vector2(30, 30), 11)
+		b_vis.tooltip_text = "显示 / 隐藏本层"
+		b_vis.focus_mode = Control.FOCUS_NONE
+		b_vis.pressed.connect(func() -> void: _toggle_layer_visible(lid))
+	layer_syncing = true
+	layer_name_edit.text = str(cur.get("name", ""))
+	layer_speed_spin.set_value_no_signal(clampf(float(cur.get("speed", 1.0)), 0.1, 8.0))
+	layer_name_edit.editable = not bool(cur.get("locked", false))
+	layer_speed_spin.editable = not bool(cur.get("locked", false))
+	layer_del_btn.disabled = not ChartDoc.can_remove_layer(arr, cur_layer_id)
+	layer_syncing = false
+
+func _apply_layer_name(t: String) -> void:
+	if layer_syncing:
+		return
+	var l := _cur_layer()
+	if l.is_empty() or bool(l.get("locked", false)):
+		return
+	var name := t.strip_edges()
+	if name == "":
+		return
+	l["name"] = name.substr(0, 24)
+	_refresh_layers()
+	_mark_dirty()
+
+func _apply_layer_speed(v: float) -> void:
+	if layer_syncing:
+		return
+	var l := _cur_layer()
+	if l.is_empty() or bool(l.get("locked", false)):
+		return
+	l["speed"] = snappedf(clampf(v, ChartDoc.MIN_SPEED, ChartDoc.MAX_SPEED), 0.001)
+	_mark_dirty()
+	_queue_draw()
+
+func _pick_layer(id: String) -> void:
+	cur_layer_id = id
+	_refresh_layers()
+	_refresh_note_inspector(true)
+	_queue_draw()
+
+func _add_layer(typ: String) -> void:
+	var arr := _layer_list(diff)
+	var l := ChartDoc.make_layer(arr, typ)
+	if typ == ChartDoc.TYPE_FX or typ == ChartDoc.TYPE_META:
+		l["locked"] = false
+	arr.append(l)
+	cur_layer_id = str(l.get("id", "main"))
+	_mark_dirty()
+	_refresh_layers()
+	_refresh_note_inspector(true)
+	_show_toast("已新建图层：" + str(l.get("name", "")), UIKit.ACCENT)
+
+func _toggle_layer_visible(id: String) -> void:
+	var arr := _layer_list(diff)
+	var l := ChartDoc.layer_by_id(arr, id)
+	if l.is_empty():
+		return
+	l["visible"] = not bool(l.get("visible", true))
+	_mark_dirty()
+	_refresh_layers()
+	_queue_draw()
+
+func _delete_cur_layer() -> void:
+	var arr := _layer_list(diff)
+	if not ChartDoc.can_remove_layer(arr, cur_layer_id):
+		_show_toast("主谱层至少要保留一层。", UIKit.DIM)
+		return
+	var cur_l := _cur_layer()
+	var del_typ := str(cur_l.get("type", ""))
+	var del_id := cur_layer_id
+	var fallback_fx := ""
+	if del_typ == ChartDoc.TYPE_FX:
+		for l in arr:
+			if str(l.get("type", "")) == ChartDoc.TYPE_FX and str(l.get("id", "")) != del_id:
+				fallback_fx = str(l.get("id", ""))
+				break
+	layers_by_diff[diff] = ChartDoc.remove_layer(arr, cur_layer_id)
+	# 被删层里的音符归回主谱层
+	var main_id := str(ChartDoc.main_layer(layers_by_diff[diff]).get("id", "main"))
+	for n in notes_by_diff.get(diff, []):
+		if ChartDoc.note_layer_id(n) == cur_layer_id:
+			if main_id == ChartDoc.MAIN_LAYER_ID:
+				n.erase("layer")
+			else:
+				n["layer"] = main_id
+	# 特效层被删：层内特效交给剩下的特效层；没有别的特效层就取消绑层，下次新建时会重新落到特效层
+	if del_typ == ChartDoc.TYPE_FX:
+		for e in effects_by_diff.get(diff, []):
+			if str(e.get("layer", "")) == del_id:
+				if fallback_fx != "":
+					e["layer"] = fallback_fx
+				else:
+					e.erase("layer")
+	if fx_sel >= (effects_by_diff.get(diff, []) as Array).size():
+		fx_sel = -1
+	cur_layer_id = main_id
+	_mark_dirty()
+	_refresh_layers()
+	_refresh_note_inspector(true)
+	_queue_draw()
+
+# ---------------- 音符参数面板 ----------------
+
+func _selection_sig() -> String:
+	var ks: Array = sel_keys.keys()
+	ks.sort()
+	var head: Array = ks.slice(0, 8)
+	return "%d|%s|%s" % [ks.size(), "select_all" if select_all else "", "|".join(PackedStringArray(head))]
+
+func _refresh_note_inspector(force := false) -> void:
+	if insp_box == null:
+		return
+	var sig := _selection_sig()
+	if not force and sig == _insp_sig:
+		return
+	_insp_sig = sig
+	var picked := _selected_notes()
+	if picked.is_empty() and select_all:
+		picked = notes_by_diff.get(diff, [])
+	insp_syncing = true
+	var layers := _layer_list(diff)
+	insp_layer.clear()
+	insp_layer_ids.clear()
+	for l in layers:
+		insp_layer.add_item(str(l.get("name", l.get("id", ""))))
+		insp_layer_ids.append(str(l.get("id", "")))
+	var n: Dictionary = picked[0] if not picked.is_empty() else {}
+	if picked.is_empty():
+		insp_title.text = "未选中音符 · 选中后可改参数"
+		insp_box.modulate = Color(1, 1, 1, 0.5)
+	else:
+		insp_title.text = "已选 %d 个音符" % picked.size()
+		insp_box.modulate = Color(1, 1, 1, 1.0)
+	# 所属层
+	var lid := ChartDoc.note_layer_id(n) if not n.is_empty() else cur_layer_id
+	var lidx := insp_layer_ids.find(lid)
+	insp_layer.select(lidx if lidx >= 0 else 0)
+	# 数值降级到默认
+	insp_layer.disabled = picked.is_empty()
+	insp_speed.set_value_no_signal(clampf(float(n.get("speed", 1.0)), 0.1, 8.0))
+	insp_rot.set_value_no_signal(clampf(float(n.get("rot", 0.0)), -360.0, 360.0))
+	insp_scale.set_value_no_signal(clampf(float(n.get("scale", 1.0)), 0.1, 4.0))
+	insp_alpha.set_value_no_signal(clampf(float(n.get("alpha", 1.0)), 0.0, 1.0))
+	var pos = n.get("pos", null)
+	var px := float(pos.get("x", 0.0)) if pos is Dictionary else 0.0
+	var py := float(pos.get("y", 0.0)) if pos is Dictionary else 0.0
+	insp_px.set_value_no_signal(clampf(px, -200.0, 200.0))
+	insp_py.set_value_no_signal(clampf(py, -200.0, 200.0))
+	var from_idx := 0
+	var mv = n.get("move", null)
+	if mv is Dictionary:
+		from_idx = clampi(int(mv.get("from_lane", 0)) + 1, 0, 4)
+	insp_from.select(from_idx)
+	var aidx := 0
+	var anim = n.get("anim", null)
+	if anim is Dictionary:
+		var preset := str(anim.get("preset", "none"))
+		for i in ANIM_PRESETS.size():
+			if str(ANIM_PRESETS[i][0]) == preset:
+				aidx = i
+				break
+	insp_anim.select(aidx)
+	for c in [insp_speed, insp_rot, insp_scale, insp_alpha, insp_px, insp_py, insp_from, insp_anim]:
+		(c as Control).modulate = Color(1, 1, 1, 0.5 if picked.is_empty() else 1.0)
+	insp_syncing = false
+
+func _apply_note_inspector() -> void:
+	if insp_syncing:
+		return
+	var picked := _selected_notes()
+	if picked.is_empty() and select_all:
+		picked = notes_by_diff.get(diff, [])
+	if picked.is_empty():
+		return
+	var layer_id := ""
+	if not insp_layer_ids.is_empty():
+		layer_id = str(insp_layer_ids[clampi(insp_layer.selected, 0, insp_layer_ids.size() - 1)])
+	var spd := snappedf(insp_speed.value, 0.01)
+	var rot := snappedf(insp_rot.value, 0.1)
+	var sc := snappedf(insp_scale.value, 0.01)
+	var al := snappedf(insp_alpha.value, 0.01)
+	var px := snappedf(insp_px.value, 0.1)
+	var py := snappedf(insp_py.value, 0.1)
+	var from_idx := insp_from.selected
+	var anim_idx := clampi(insp_anim.selected, 0, ANIM_PRESETS.size() - 1)
+	var anim_key := str(ANIM_PRESETS[anim_idx][0])
+	for n in picked:
+		if layer_id != "":
+			if layer_id == ChartDoc.MAIN_LAYER_ID:
+				n.erase("layer")
+			else:
+				n["layer"] = layer_id
+		if absf(spd - 1.0) < 0.005:
+			n.erase("speed")
+		else:
+			n["speed"] = clampf(spd, ChartDoc.MIN_SPEED, ChartDoc.MAX_SPEED)
+		if absf(rot) < 0.05:
+			n.erase("rot")
+		else:
+			n["rot"] = rot
+		if absf(sc - 1.0) < 0.005:
+			n.erase("scale")
+		else:
+			n["scale"] = sc
+		if absf(al - 1.0) < 0.005:
+			n.erase("alpha")
+		else:
+			n["alpha"] = al
+		if absf(px) < 0.05 and absf(py) < 0.05:
+			n.erase("pos")
+		else:
+			n["pos"] = {"x": px, "y": py}
+		if from_idx <= 0:
+			n.erase("move")
+		else:
+			var fl := from_idx - 1
+			var ln := int(n.get("lane", 0))
+			if fl == ln:
+				n.erase("move")
+			else:
+				var t := float(n.get("t", 0.0))
+				n["move"] = {
+					"from_lane": fl,
+					"to_lane": ln,
+					"t0": snappedf(maxf(t - 1.0, 0.0), 0.001),
+					"t1": snappedf(t, 0.001),
+					"easing": "linear",
+				}
+		if anim_key == "none":
+			n.erase("anim")
+		else:
+			n["anim"] = {"preset": anim_key}
+	_mark_dirty()
+	_queue_draw()
+	_update_status()
 
 ## ---------------- 血日关 ----------------
 
@@ -1034,15 +1498,9 @@ func _rec_btn_text() -> String:
 	return "手动输入：开" if recording else "手动输入：关"
 
 func _toggle_portrait() -> void:
-	portrait = not portrait
-	hold_pending.clear()
-	rec_pending.clear()
-	v_drag = false
-	view_start = maxf(cursor_time - (0.6 if portrait else _view_span() * 0.25), 0.0)
-	if view_btn != null:
-		view_btn.text = _view_btn_text()
+	# 竖屏已固定，保留函数名只为兼容旧草稿调用
+	portrait = true
 	_queue_draw()
-	_update_status()
 
 func _toggle_recording() -> void:
 	recording = not recording
@@ -1053,12 +1511,13 @@ func _toggle_recording() -> void:
 		_show_toast("手动输入：开启 —— 播放中按 DFJK / 方向键放置音符，按住可生成长条（黄键不录入）。", UIKit.ACCENT)
 	_queue_draw()
 
-## 竖屏：中间一条竖着的四轨，时间自上而下
+## 竖屏：中间一条 9:16 的竖向四轨，时间自上而下（固定竖屏，无横屏态）
 func _v_rect() -> Rect2:
 	var w := canvas.size.x if canvas != null else 800.0
 	var h := canvas.size.y if canvas != null else 600.0
-	var sw := minf(w * 0.56, 460.0)
-	return Rect2(Vector2((w - sw) * 0.5, v_top), Vector2(sw, maxf(h - v_top - 18.0, 60.0)))
+	var avail_h := maxf(h - v_top - 18.0, 80.0)
+	var sw := clampf(minf(avail_h * 9.0 / 16.0, w * 0.52), 140.0, 420.0)
+	return Rect2(Vector2((w - sw) * 0.5, v_top), Vector2(sw, avail_h))
 
 func _v_lane_w() -> float:
 	return _v_rect().size.x / 4.0
@@ -1082,9 +1541,89 @@ func _v_lane_at_x(x: float) -> int:
 		return -1
 	return clampi(int((x - r.position.x) / _v_lane_w()), 0, 3)
 
-func _v_fx_rect() -> Rect2:
+## 右侧竖滚动条：整首歌从上到下对应当前视野，像网页滚动条一样拖动来移动谱面位置
+func _v_scroll_rect() -> Rect2:
 	var r := _v_rect()
-	return Rect2(Vector2(r.end.x + 12.0, r.position.y), Vector2(34.0, r.size.y))
+	var w := canvas.size.x if canvas != null else 800.0
+	var x := r.end.x + 14.0
+	if x + 16.0 > w - 4.0:
+		x = w - 20.0
+	return Rect2(Vector2(x, r.position.y), Vector2(16.0, r.size.y))
+
+func _v_scroll_thumb() -> Rect2:
+	var sr := _v_scroll_rect()
+	var dur := maxf(duration, 0.001)
+	var ratio := clampf(_v_span() / dur, 0.08, 1.0)
+	var th := clampf(sr.size.y * ratio, 32.0, sr.size.y)
+	var prog := clampf(cursor_time / dur, 0.0, 1.0)
+	# 谱面未来在上、过去在下：滑块越靠上代表视野越靠后（和网页拖动方向一致：往下拖 = 内容往上走）
+	var ty := sr.position.y + (1.0 - prog) * (sr.size.y - th)
+	return Rect2(Vector2(sr.position.x, ty), Vector2(sr.size.x, th))
+
+func _v_scroll_press(pos: Vector2) -> void:
+	var thumb := _v_scroll_thumb()
+	v_scroll_drag = true
+	if thumb.grow(5.0).has_point(pos):
+		v_scroll_grab = pos.y - thumb.position.y
+	else:
+		# 点轨道空白：滑块中心直接跳到手指位置，再继续拖
+		v_scroll_grab = thumb.size.y * 0.5
+		_v_scroll_motion(pos)
+		return
+	_queue_draw()
+
+func _v_scroll_motion(pos: Vector2) -> void:
+	var sr := _v_scroll_rect()
+	var thumb := _v_scroll_thumb()
+	var span_y := maxf(sr.size.y - thumb.size.y, 0.001)
+	var ty := clampf(pos.y - v_scroll_grab, sr.position.y, sr.position.y + span_y)
+	var prog := 1.0 - (ty - sr.position.y) / span_y
+	_seek_to(prog * maxf(duration, 0.0))
+	_queue_draw()
+
+func _v_scroll_release() -> void:
+	if not v_scroll_drag:
+		return
+	v_scroll_drag = false
+	_queue_draw()
+
+## 谱面里的特效层带：半透明覆盖在四轨上，标出类型、起点和范围；选中的加粗描边
+func _draw_fx_layer_band(r: Rect2, t: float, dur: float, col: Color, label: String, selected: bool, preview := false) -> void:
+	if canvas == null:
+		return
+	var top := r.position.y
+	var bot := r.end.y
+	var ys := _v_y_at(t)
+	var ye := _v_y_at(t + maxf(dur, 0.05))
+	var y0 := minf(ys, ye)
+	var y1 := maxf(ys, ye)
+	if y1 - y0 < 6.0:
+		y0 = y1 - 6.0
+	var cy0 := maxf(y0, top)
+	var cy1 := minf(y1, bot)
+	if cy1 <= cy0:
+		return
+	var body := Rect2(r.position.x, cy0, r.size.x, cy1 - cy0)
+	var fill_a := 0.16 if preview else (0.22 if selected else 0.11)
+	canvas.draw_rect(body, Color(col, fill_a))
+	canvas.draw_rect(body, Color(col, 0.95 if selected or preview else 0.62), false, 2.0 if selected or preview else 1.0)
+	# 左侧色条 + 起点线（起点在时间轴上较靠下的一边）
+	canvas.draw_rect(Rect2(r.position.x, cy0, 4.0, cy1 - cy0), Color(col, 0.95))
+	var sy := clampf(ys, top, bot)
+	canvas.draw_line(Vector2(r.position.x, sy), Vector2(r.end.x, sy), Color(col, 0.9 if selected or preview else 0.45), 2.0 if selected or preview else 1.0)
+	if body.size.y >= 16.0:
+		var ty := cy0 + 14.0
+		if ty > cy1 - 3.0:
+			ty = cy1 - 4.0
+		canvas.draw_string(ThemeDB.fallback_font, Vector2(r.position.x + 10.0, ty + 1.0), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.85))
+		canvas.draw_string(ThemeDB.fallback_font, Vector2(r.position.x + 9.0, ty), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.92 if selected or preview else 0.66))
+	if selected:
+		# 四角小标记，提示可拖拽编辑
+		for c in [Vector2(body.position.x, body.position.y), Vector2(body.end.x, body.position.y),
+				Vector2(body.position.x, body.end.y), Vector2(body.end.x, body.end.y)]:
+			canvas.draw_rect(Rect2(c.x - 2.5, c.y - 2.5, 5.0, 5.0), Color(1, 1, 1, 0.9))
 
 ## 录制时刻：播放中用音频时间，暂停时用播放头
 func _rec_time() -> float:
@@ -1183,10 +1722,12 @@ func load_song(s: Dictionary) -> bool:
 	notes_by_diff = {}
 	effects_by_diff = {}
 	motion_by_diff = {}
+	layers_by_diff = {}
 	for d in diff_ids:
 		notes_by_diff[d] = []
 		effects_by_diff[d] = []
 		motion_by_diff[d] = {"spaces": [], "tracks": []}
+		layers_by_diff[d] = ChartDoc.default_layers()
 	audio_bytes = PackedByteArray()
 	audio_entry = str(s.get("audio", ""))
 	cover_bytes = PackedByteArray()
@@ -1206,6 +1747,9 @@ func load_song(s: Dictionary) -> bool:
 	scroll_y = 0.0
 	hold_pending.clear()
 	dragging = false
+	v_drag = false
+	v_fx_drag = ""
+	v_rec_lane = -1
 
 	if str(s.get("source", "dir")) == "karazip":
 		var read := Karazip.read_all(source_path)
@@ -1240,8 +1784,10 @@ func load_song(s: Dictionary) -> bool:
 	for d in diff_ids:
 		var raw := ChartLoader.load_chart_raw(song, str(d))
 		notes_by_diff[d] = raw["notes"] if bool(raw["ok"]) else []
+		layers_by_diff[d] = ChartDoc.normalize_layers(raw.get("layers", [])) if bool(raw["ok"]) else ChartDoc.default_layers()
 		effects_by_diff[d] = raw.get("effects", []) if bool(raw["ok"]) else []
 		motion_by_diff[d] = raw.get("motion", {"spaces": [], "tracks": []}) if bool(raw["ok"]) else {"spaces": [], "tracks": []}
+		_ensure_effect_layers(str(d))
 		if bool(raw["ok"]) and str(d) == str(diff_ids[0]):
 			# 谱面自带 bpm 时优先用它
 			var cbpm := float(raw.get("bpm", 0.0))
@@ -1255,6 +1801,10 @@ func load_song(s: Dictionary) -> bool:
 	if diff == "":
 		diff = str(diff_ids[0])
 	fx_sel = -1
+	v_fx_drag = ""
+	cur_layer_id = str(ChartDoc.main_layer(_layer_list(diff)).get("id", "main"))
+	_refresh_layers(true)
+	_refresh_note_inspector(true)
 	motion_current_space = "chart"
 	motion_revision += 1
 	motion_eval_rev = -1
@@ -1345,7 +1895,10 @@ func _update_meta_fields() -> void:
 	if id_edit != null:
 		id_edit.text = str(song.get("id", ""))
 	if bpm_spin != null:
-		bpm_spin.value = float(song.get("bpm", 120.0))
+		var bp := float(song.get("bpm", 120.0))
+		bpm_anchor = bp
+		bpm_spin.value = bp
+		_refresh_bpm_retime_btn()
 	if approach_spin != null:
 		approach_spin.value = float(song.get("approach", 1.2))
 	var w := Judge.windows_for_song(song)
@@ -1372,7 +1925,12 @@ func _switch_diff(d: String) -> void:
 	diff = d
 	hold_pending.clear()
 	select_all = false
+	sel_keys.clear()
 	fx_sel = -1
+	v_fx_drag = ""
+	cur_layer_id = str(ChartDoc.main_layer(_layer_list(diff)).get("id", "main"))
+	_refresh_layers(true)
+	_refresh_note_inspector(true)
 	motion_current_space = "chart"
 	motion_revision += 1
 	motion_eval_rev = -1
@@ -1559,6 +2117,7 @@ func _queue_draw() -> void:
 	if canvas != null:
 		canvas.queue_redraw()
 	_sync_bars()
+	_refresh_note_inspector()
 
 ## 滚动条与内部状态双向同步：拖条 → 改 view_start / scroll_y；改状态 → 条子跟着走
 func _sync_bars() -> void:
@@ -1595,10 +2154,13 @@ func _on_v_bar(v: float) -> void:
 func _snapshot() -> Dictionary:
 	return {
 		"notes": notes_by_diff.duplicate(true),
+		"layers": layers_by_diff.duplicate(true),
 		"fx": effects_by_diff.duplicate(true),
 		"motion": motion_by_diff.duplicate(true),
 		"hp": hp_events.duplicate(true),
 		"hp_cfg": hp_cfg.duplicate(true),
+		"bpm": float(song.get("bpm", bpm_anchor)),
+		"bpm_anchor": bpm_anchor,
 	}
 
 func _reset_undo() -> void:
@@ -1622,10 +2184,19 @@ func _mark_dirty() -> void:
 
 func _apply_snapshot(s: Dictionary) -> void:
 	notes_by_diff = (s.get("notes", {}) as Dictionary).duplicate(true)
+	if s.has("layers"):
+		layers_by_diff = (s.get("layers", {}) as Dictionary).duplicate(true)
 	effects_by_diff = (s.get("fx", {}) as Dictionary).duplicate(true)
 	motion_by_diff = (s.get("motion", {}) as Dictionary).duplicate(true)
 	hp_events = (s.get("hp", []) as Array).duplicate(true)
 	hp_cfg = (s.get("hp_cfg", {}) as Dictionary).duplicate(true)
+	if s.has("bpm"):
+		song["bpm"] = float(s.get("bpm", 120.0))
+	if s.has("bpm_anchor"):
+		bpm_anchor = float(s.get("bpm_anchor", song.get("bpm", 120.0)))
+	if bpm_spin != null:
+		bpm_spin.set_value_no_signal(float(song.get("bpm", 120.0)))
+	_refresh_bpm_retime_btn()
 	motion_revision += 1
 	motion_eval_rev = -1
 	_motion_refresh_spaces()
@@ -1633,6 +2204,8 @@ func _apply_snapshot(s: Dictionary) -> void:
 	select_all = false
 	hold_pending.clear()
 	_refresh_hp_ui()
+	_refresh_layers(true)
+	_refresh_note_inspector(true)
 	_queue_draw()
 	_update_status()
 	_update_footer()
@@ -1855,15 +2428,15 @@ func _draw_wave_band(w: float) -> void:
 		outer.append_array(top_pts)
 		for i in range(bot_pts.size() - 1, -1, -1):
 			outer.append(bot_pts[i])
-		canvas.draw_colored_polygon(outer, Color("#3F8F88", 0.34))
+		canvas.draw_colored_polygon(outer, Color("#1E4673", 0.34))
 		var inner := PackedVector2Array()
 		inner.append_array(in_top)
 		for i in range(in_bot.size() - 1, -1, -1):
 			inner.append(in_bot[i])
-		canvas.draw_colored_polygon(inner, Color("#9BF2E4", 0.26))
-		canvas.draw_polyline(top_pts, Color("#79E6D6", 0.62), 1.0)
-		canvas.draw_polyline(bot_pts, Color("#79E6D6", 0.62), 1.0)
-	canvas.draw_line(Vector2(0, center), Vector2(w, center), Color("#B9FFF3", 0.22), 1.0)
+		canvas.draw_colored_polygon(inner, Color("#B9D4F0", 0.26))
+		canvas.draw_polyline(top_pts, Color("#4C8FDB", 0.62), 1.0)
+		canvas.draw_polyline(bot_pts, Color("#4C8FDB", 0.62), 1.0)
+	canvas.draw_line(Vector2(0, center), Vector2(w, center), Color("#E9EDF2", 0.22), 1.0)
 
 func _draw_portrait_wave(r: Rect2) -> void:
 	if wave_peaks.is_empty() or wave_duration <= 0.01:
@@ -1890,15 +2463,15 @@ func _draw_portrait_wave(r: Rect2) -> void:
 		outer.append_array(left)
 		for i in range(right.size() - 1, -1, -1):
 			outer.append(right[i])
-		canvas.draw_colored_polygon(outer, Color("#3F8F88", 0.34))
+		canvas.draw_colored_polygon(outer, Color("#1E4673", 0.34))
 		var inner := PackedVector2Array()
 		inner.append_array(in_l)
 		for i in range(in_r.size() - 1, -1, -1):
 			inner.append(in_r[i])
-		canvas.draw_colored_polygon(inner, Color("#9BF2E4", 0.24))
-		canvas.draw_polyline(left, Color("#79E6D6", 0.52), 1.0)
-		canvas.draw_polyline(right, Color("#79E6D6", 0.52), 1.0)
-	canvas.draw_line(Vector2(cx, r.position.y), Vector2(cx, r.end.y), Color("#B9FFF3", 0.16), 1.0)
+		canvas.draw_colored_polygon(inner, Color("#B9D4F0", 0.24))
+		canvas.draw_polyline(left, Color("#4C8FDB", 0.52), 1.0)
+		canvas.draw_polyline(right, Color("#4C8FDB", 0.52), 1.0)
+	canvas.draw_line(Vector2(cx, r.position.y), Vector2(cx, r.end.y), Color("#E9EDF2", 0.16), 1.0)
 
 func _draw_timeline() -> void:
 	if portrait:
@@ -1910,7 +2483,7 @@ func _draw_timeline() -> void:
 	var step := _snap_step()
 	var row_h := _lane_row_height()
 	var lane_top := RULER_H + FX_TRACK_H - scroll_y
-	canvas.draw_rect(Rect2(0, 0, w, h), Color("#050607"))
+	canvas.draw_rect(Rect2(0, 0, w, h), Color("#070A0F"))
 
 	# 轨道区（按比例缩放，可上下滚动）
 	for i in 4:
@@ -1968,11 +2541,11 @@ func _draw_timeline() -> void:
 			if select_all:
 				# 全选态：每颗音符外面套一个红框，一眼看出「这些都会被删」
 				canvas.draw_rect(Rect2(x - nw * 1.2, y - nh * 1.4, nw * 2.4, nh * 2.8),
-					Color("#FF2B3A", 0.85), false, 1.0)
+					Color("#E0453A", 0.85), false, 1.0)
 			if bool(n.get("forbidden", false)):
 				# 不能按的特殊键：实心红块 + 白框 + 中间白杠
 				var fh := maxf(nh * 0.9, 12.0)
-				canvas.draw_rect(Rect2(x - nw / 2.0, y - fh / 2.0, nw, fh), Color("#FF2B3A"))
+				canvas.draw_rect(Rect2(x - nw / 2.0, y - fh / 2.0, nw, fh), Color("#E0453A"))
 				canvas.draw_rect(Rect2(x - nw / 2.0, y - fh / 2.0, nw, fh), Color(1, 1, 1, 0.92), false, 1.0)
 				canvas.draw_line(Vector2(x - nw * 0.32, y), Vector2(x + nw * 0.32, y), Color(1, 1, 1, 0.85), 1.0)
 				continue
@@ -2039,7 +2612,7 @@ func _draw_timeline() -> void:
 		canvas.draw_rect(Rect2(x - nw, y - nh, nw * 2.0, nh * 2.0), Color(UIKit.ACCENT, 0.0), false, 1.0)
 
 	# ---------- 特效轨（判定：起点 t、时长 duration，直接画成条） ----------
-	canvas.draw_rect(Rect2(0, RULER_H, w, FX_TRACK_H), Color("#0A0E11"))
+	canvas.draw_rect(Rect2(0, RULER_H, w, FX_TRACK_H), Color(UIKit.PANEL))
 	canvas.draw_line(Vector2(0, RULER_H + FX_TRACK_H), Vector2(w, RULER_H + FX_TRACK_H), Color(1, 1, 1, 0.12), 1.0)
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(6, RULER_H + 12), "FX", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(UIKit.ACCENT, 0.7))
 	var fx_list: Array = effects_by_diff[diff]
@@ -2074,7 +2647,7 @@ func _draw_timeline() -> void:
 		canvas.draw_rect(Rect2(nx0, ny0, nx1 - nx0, ny1 - ny0), Color(ncol, 0.85), false, 1.0)
 
 	# 刻度条（盖住滚动出的轨道）
-	canvas.draw_rect(Rect2(0, 0, w, RULER_H), Color("#0B0F11"))
+	canvas.draw_rect(Rect2(0, 0, w, RULER_H), Color(UIKit.PANEL_HI))
 	_draw_wave_band(w)
 	canvas.draw_line(Vector2(0, RULER_H), Vector2(w, RULER_H), Color(1, 1, 1, 0.15), 1.0)
 	for e in labels:
@@ -2099,10 +2672,10 @@ func _draw_timeline() -> void:
 			var ex := (float(ev["t"]) - view_start) * pps
 			if ex < -8.0 or ex > w + 8.0:
 				continue
-			var ecol := Color("#4FD2C2")
+			var ecol := Color("#5C8FD6")
 			match str(ev["type"]):
 				"set": ecol = Color("#FF8A3D")
-				"drain": ecol = Color("#FF2B3A")
+				"drain": ecol = Color("#E0453A")
 				"max": ecol = Color("#B07CFF")
 			canvas.draw_colored_polygon(PackedVector2Array([
 				Vector2(ex, RULER_H - 13), Vector2(ex + 5, RULER_H - 7),
@@ -2132,14 +2705,14 @@ func _draw_portrait() -> void:
 		return
 	var w := canvas.size.x
 	var h := canvas.size.y
-	canvas.draw_rect(Rect2(0, 0, w, h), Color("#050607"))
+	canvas.draw_rect(Rect2(0, 0, w, h), UIKit.BG)
 	var r := _v_rect()
 	var lane_w := _v_lane_w()
 	var top := r.position.y
 	var bot := r.end.y
 
 	# 四轨
-	canvas.draw_rect(r, Color("#080B0E"))
+	canvas.draw_rect(r, Color("#0D1117"))
 	for i in 4:
 		var lx := r.position.x + i * lane_w
 		if i % 2 == 0:
@@ -2172,33 +2745,81 @@ func _draw_portrait() -> void:
 		t += step
 		guard += 1
 
+	# 特效层覆盖带：特效挂在 fx 层上，直接画在四轨谱面内（先画在音符下面，不挡音符）
+	# 选中 [特] 特效层时高亮且可直接拖动编辑；未选中时只作为半透明预览
+	var fx_arr: Array = effects_by_diff[diff]
+	var fx_editing := _fx_editing()
+	for i in fx_arr.size():
+		var e: Dictionary = fx_arr[i]
+		if not _fx_layer_visible(e):
+			continue
+		var col := _fx_color(str(e.get("type", "flash")))
+		var in_cur := str(e.get("layer", "")) == cur_layer_id
+		_draw_fx_layer_band(r, float(e["t"]), float(e.get("duration", 0.4)), col,
+			"FX " + _fx_label(str(e.get("type", "flash"))), fx_editing and in_cur and i == fx_sel)
+	# 正在特效层里拖出的新特效预览
+	if fx_editing and v_fx_drag == "new":
+		var pcol := _fx_color(str(FX_TYPES[0][0])) if not FX_TYPES.is_empty() else UIKit.ACCENT
+		if fx_type_option != null and fx_type_option.selected >= 0 and fx_type_option.selected < FX_TYPES.size():
+			pcol = _fx_color(str(FX_TYPES[fx_type_option.selected][0]))
+		_draw_fx_layer_band(r, v_fx_t0, v_fx_dur, pcol, "FX 新建", true, true)
+
 	# 音符
 	var nh := 12.0
+	var chart_layers: Array = layers_by_diff.get(diff, [])
 	for n in notes_by_diff[diff]:
+		var layer := ChartDoc.layer_by_id(chart_layers, ChartDoc.note_layer_id(n))
+		if not layer.is_empty() and not bool(layer.get("visible", true)):
+			continue
+		var lalpha := float(layer.get("alpha", 1.0)) if not layer.is_empty() else 1.0
 		var lane := int(n["lane"])
-		var cx := r.position.x + lane * lane_w + lane_w * 0.5
 		var y := _v_y_at(float(n["t"]))
+		if n.get("pos", null) is Dictionary:
+			y += float(n["pos"].get("y", 0.0))
+		var lane_x := float(lane)
+		if n.get("move", null) is Dictionary:
+			var mv: Dictionary = n["move"]
+			var m0 := float(mv.get("t0", n["t"]))
+			var m1 := float(mv.get("t1", n["t"]))
+			var mp := clampf((cursor_time - m0) / maxf(m1 - m0, 0.001), 0.0, 1.0)
+			lane_x = lerpf(float(mv.get("from_lane", lane)), float(mv.get("to_lane", lane)), mp)
+		var cx := r.position.x + lane_x * lane_w + lane_w * 0.5
+		if n.get("pos", null) is Dictionary:
+			cx += float(n["pos"].get("x", 0.0))
 		var typ := str(n.get("type", "tap"))
-		var nw := lane_w * 0.52
+		var nw := lane_w * 0.52 * clampf(float(n.get("scale", 1.0)), 0.1, 4.0)
+		if bool(n.get("forbidden", false)):
+			# 禁键：实心红块 + 白框 + 中间白杠（和横屏预览 / 游玩里保持一致）
+			if y < top - 20.0 or y > bot + 20.0:
+				continue
+			var fh := maxf(nh, 12.0)
+			var fw := maxf(nw * 0.92, 16.0)
+			canvas.draw_rect(Rect2(cx - fw / 2.0, y - fh / 2.0, fw, fh), Color("#E0453A", lalpha))
+			canvas.draw_rect(Rect2(cx - fw / 2.0, y - fh / 2.0, fw, fh), Color(1, 1, 1, 0.92 * lalpha), false, 1.5)
+			canvas.draw_line(Vector2(cx - fw * 0.32, y), Vector2(cx + fw * 0.32, y), Color(1, 1, 1, 0.85 * lalpha), 1.5)
+			continue
 		if typ == "hold" and n.has("end"):
 			var y2 := _v_y_at(float(n["end"]))
 			if minf(y, y2) > bot + 40.0 or maxf(y, y2) < top - 40.0:
 				continue
 			canvas.draw_rect(Rect2(cx - nw * 0.4, minf(y, y2), nw * 0.8, maxf(absf(y2 - y), 3.0)),
-				Color(UIKit.HOLD, 0.28))
+				Color(UIKit.HOLD, 0.28 * lalpha))
 			canvas.draw_line(Vector2(cx - nw * 0.4, y2), Vector2(cx + nw * 0.4, y2),
-				Color(UIKit.HOLD, 0.65), 1.0)
-			canvas.draw_rect(Rect2(cx - nw / 2.0, y - nh / 2.0, nw, nh), Color(UIKit.LANE_COLORS[lane]))
+				Color(UIKit.HOLD, 0.65 * lalpha), 1.0)
+			canvas.draw_rect(Rect2(cx - nw / 2.0, y - nh / 2.0, nw, nh), Color(UIKit.LANE_COLORS[lane], lalpha))
 		elif typ == "catch":
 			if y < top - 20.0 or y > bot + 20.0:
 				continue
-			canvas.draw_rect(Rect2(cx - nw * 0.8, y - nh / 2.0, nw * 1.6, nh), UIKit.HOLD)
+			canvas.draw_rect(Rect2(cx - nw * 0.8, y - nh / 2.0, nw * 1.6, nh), Color(UIKit.HOLD, lalpha))
 			canvas.draw_rect(Rect2(cx - nw * 0.8, y - nh / 2.0, nw * 1.6, nh), Color(0, 0, 0, 0.6), false, 1.0)
 		else:
 			if y < top - 20.0 or y > bot + 20.0:
 				continue
-			canvas.draw_rect(Rect2(cx - nw / 2.0, y - nh / 2.0, nw, nh), Color(UIKit.LANE_COLORS[lane]))
-			canvas.draw_rect(Rect2(cx - nw / 2.0, y - nh / 2.0, nw * 0.28, nh), Color(1, 1, 1, 0.3))
+			var nc := Color(UIKit.LANE_COLORS[lane], lalpha)
+			if n.has("anim"):
+				nc = Color(UIKit.ACCENT.lerp(nc, 0.5), lalpha)
+			canvas.draw_rect(Rect2(cx - nw / 2.0, y - nh / 2.0, nw, nh), nc)
+			canvas.draw_rect(Rect2(cx - nw / 2.0, y - nh / 2.0, nw * 0.28, nh), Color(1, 1, 1, 0.3 * lalpha))
 
 	# 正在拖的长条
 	if v_drag:
@@ -2208,28 +2829,24 @@ func _draw_portrait() -> void:
 		canvas.draw_rect(Rect2(cx2 - lane_w * 0.2, minf(ya, yb), lane_w * 0.4, maxf(absf(yb - ya), 2.0)),
 			Color(UIKit.HOLD, 0.22))
 
-	# 特效条（右侧细条）
-	var fr := _v_fx_rect()
-	canvas.draw_rect(fr, Color("#0A0E11"))
-	canvas.draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + 2, top - 6), "FX",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(UIKit.ACCENT, 0.7))
-	var fx_arr: Array = effects_by_diff[diff]
-	for i in fx_arr.size():
-		var e: Dictionary = fx_arr[i]
-		var y0 := _v_y_at(float(e["t"]))
-		var hh := maxf(float(e.get("duration", 0.4)), 0.05) * v_pps
-		if y0 + hh < top or y0 > bot:
-			continue
-		var col := _fx_color(str(e["type"]))
-		var sel := i == fx_sel
-		# 时长往「未来」方向（上方）延伸，和音符下落方向一致
-		canvas.draw_rect(Rect2(fr.position.x, y0 - hh, fr.size.x, hh), Color(col, 0.45 if sel else 0.24))
-		canvas.draw_rect(Rect2(fr.position.x, y0 - hh, fr.size.x, hh), col, false, 2.0 if sel else 1.0)
+	# 右侧竖滚动条：拖滑块 / 点轨道移动谱面位置（手机端没有滚轮就靠它翻页）
+	var sr := _v_scroll_rect()
+	canvas.draw_rect(sr, Color(UIKit.PANEL, 0.92))
+	canvas.draw_rect(sr, Color(UIKit.LINE, 0.85), false, 1.0)
+	var thumb := _v_scroll_thumb()
+	canvas.draw_rect(thumb, Color(UIKit.ACCENT, 0.55))
+	canvas.draw_rect(thumb, Color(UIKit.ACCENT, 0.95), false, 1.0)
+	var grip_y := thumb.position.y + thumb.size.y * 0.5
+	for k in 3:
+		var gy := grip_y + (k - 1) * 4.0
+		canvas.draw_line(Vector2(thumb.position.x + 4.0, gy), Vector2(thumb.end.x - 4.0, gy), Color(1, 1, 1, 0.55), 1.0)
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(sr.position.x - 2.0, top - 6.0), "滚动",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(UIKit.ACCENT, 0.78))
 
 	# 播放头
 	var py := _v_play_y()
 	if py >= top - 2.0 and py <= bot + 2.0:
-		canvas.draw_line(Vector2(r.position.x - 10.0, py), Vector2(fr.end.x, py), UIKit.ACCENT, 2.0)
+		canvas.draw_line(Vector2(r.position.x - 10.0, py), Vector2(sr.end.x, py), UIKit.ACCENT, 2.0)
 		canvas.draw_colored_polygon(PackedVector2Array([
 			Vector2(r.position.x - 2.0, py), Vector2(r.position.x - 12.0, py - 6.0),
 			Vector2(r.position.x - 12.0, py + 6.0),
@@ -2238,6 +2855,9 @@ func _draw_portrait() -> void:
 	if recording:
 		canvas.draw_string(ThemeDB.fallback_font, Vector2(r.position.x, top - 6), "● 手动输入",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIKit.DANGER)
+	elif fx_editing:
+		canvas.draw_string(ThemeDB.fallback_font, Vector2(r.position.x, top - 6), "特效层：拖特效条 / 空白处拖出新特效 / 右键删除",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(UIKit.ACCENT, 0.9))
 	if notes_by_diff[diff].is_empty():
 		canvas.draw_string(ThemeDB.fallback_font, Vector2(r.position.x + lane_w * 0.5, top + 70.0),
 			"点击 / 按键放置音符", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UIKit.DIM, 0.7))
@@ -2246,7 +2866,8 @@ func _v_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			var dir := -1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			# 反转滚轮方向：滚轮往下 = 谱面内容往上走，和网页滚动一致
+			var dir := 1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
 			if mb.ctrl_pressed:
 				v_pps = clampf(v_pps * (1.15 if dir > 0.0 else 1.0 / 1.15), 40.0, 900.0)
 			else:
@@ -2255,11 +2876,18 @@ func _v_input(ev: InputEvent) -> void:
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				var t := _snap_time(maxf(_v_time_at(mb.position.y), 0.0))
-				if _v_fx_rect().grow(6.0).has_point(mb.position):
-					_v_fx_click(t)
+				var pos := mb.position
+				# 1) 右侧竖条：像网页滚动条一样拖动滑块或点轨道来移动谱面位置
+				if _v_scroll_rect().grow(8.0).has_point(pos):
+					_v_scroll_press(pos)
 					return
-				var lane := _v_lane_at_x(mb.position.x)
+				if not _v_rect().grow(4.0).has_point(pos):
+					return
+				# 2) 当前选中 [特] 特效层：在谱面内直接拖动/新建特效，不改音符
+				if _fx_editing():
+					_v_fx_press(pos)
+					return
+				var lane := _v_lane_at_x(pos.x)
 				if lane < 0:
 					return
 				if recording:
@@ -2268,12 +2896,33 @@ func _v_input(ev: InputEvent) -> void:
 					return
 				if tool == "hold":
 					v_drag = true
-					v_drag_t = t
+					v_drag_t = _snap_time(maxf(_v_time_at(pos.y), 0.0))
 					v_drag_lane = lane
 					_queue_draw()
 				else:
-					_place_note(t, lane)
+					# 轻点放音符；上下滑则翻页（松手时若滑过就不放音符）
+					v_swipe_pending = true
+					v_swipe_scrolling = false
+					v_swipe_start_y = pos.y
+					v_swipe_start_time = cursor_time
+					v_swipe_t = _snap_time(maxf(_v_time_at(pos.y), 0.0))
+					v_swipe_lane = lane
 			else:
+				if v_scroll_drag:
+					_v_scroll_release()
+					return
+				if v_fx_drag != "":
+					_v_fx_release(mb.position)
+					return
+				if v_swipe_pending:
+					v_swipe_pending = false
+					var was_scroll := v_swipe_scrolling
+					v_swipe_scrolling = false
+					if not was_scroll and v_swipe_lane >= 0:
+						_place_note(v_swipe_t, v_swipe_lane)
+					v_swipe_lane = -1
+					_queue_draw()
+					return
 				if v_drag:
 					v_drag = false
 					var t2 := _snap_time(maxf(_v_time_at(mb.position.y), 0.0))
@@ -2286,7 +2935,7 @@ func _v_input(ev: InputEvent) -> void:
 			return
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			var t3 := maxf(_v_time_at(mb.position.y), 0.0)
-			if _v_fx_rect().grow(6.0).has_point(mb.position):
+			if _fx_editing() and _v_rect().grow(4.0).has_point(mb.position):
 				_v_fx_delete(t3)
 				return
 			var lane3 := _v_lane_at_x(mb.position.x)
@@ -2297,14 +2946,146 @@ func _v_input(ev: InputEvent) -> void:
 			return
 	elif ev is InputEventMouseMotion:
 		drag_current = (ev as InputEventMouseMotion).position
-		if v_drag:
+		if v_scroll_drag:
+			_v_scroll_motion(drag_current)
+		elif v_fx_drag != "":
+			_v_fx_motion(drag_current)
+		elif v_swipe_pending:
+			# 谱面内容跟着手指走，和网页滑动一致：手指往上滑 = 看后面的内容
+			if not v_swipe_scrolling and absf(drag_current.y - v_swipe_start_y) >= 10.0:
+				v_swipe_scrolling = true
+			if v_swipe_scrolling:
+				_seek_to(clampf(v_swipe_start_time + (drag_current.y - v_swipe_start_y) / maxf(v_pps, 1.0), 0.0, maxf(duration, 0.0)))
+				_queue_draw()
+		elif v_drag:
 			_queue_draw()
 
-## 竖屏里点特效条：命中就选中，空白处就新建一条
+## 竖屏特效条命中（在四轨谱面内）：返回 [索引, 模式]
+func _v_fx_hit(pos: Vector2) -> Array:
+	var arr: Array = effects_by_diff[diff]
+	for i in range(arr.size() - 1, -1, -1):
+		var e: Dictionary = arr[i]
+		if not _fx_layer_visible(e):
+			continue
+		var ys := _v_y_at(float(e["t"]))
+		var ye := _v_y_at(float(e["t"]) + maxf(float(e.get("duration", 0.4)), 0.05))
+		var ty := minf(ys, ye)
+		var by := maxf(ys, ye)
+		var hh := maxf(by - ty, 8.0)
+		if pos.y < ty - 9.0 or pos.y > by + 9.0:
+			continue
+		var edge := minf(10.0, hh * 0.34)
+		if absf(pos.y - ty) <= edge:
+			return [i, "resize_end"]
+		if absf(pos.y - by) <= edge:
+			return [i, "resize_start"]
+		return [i, "move"]
+	return []
+
+func _v_fx_press(pos: Vector2) -> void:
+	var arr: Array = effects_by_diff[diff]
+	v_fx_press_y = pos.y
+	var hit := _v_fx_hit(pos)
+	if hit.is_empty():
+		fx_sel = -1
+		v_fx_drag = "new"
+		v_fx_anchor_t = maxf(_snap_time(_v_time_at(pos.y)), 0.0)
+		v_fx_t0 = v_fx_anchor_t
+		v_fx_dur = clampf(float(fx_dur_spin.value) if fx_dur_spin != null else 0.8, 0.1, 12.0)
+		_queue_draw()
+		return
+	fx_sel = int(hit[0])
+	v_fx_drag = str(hit[1])
+	var e: Dictionary = arr[fx_sel]
+	var hit_lid := str(e.get("layer", ""))
+	if hit_lid != "" and hit_lid != cur_layer_id and ChartDoc.layer_by_id(_layer_list(diff), hit_lid).get("type", "") == ChartDoc.TYPE_FX:
+		cur_layer_id = hit_lid
+		_refresh_layers()
+		_refresh_note_inspector(true)
+	var t_here := _v_time_at(pos.y)
+	v_fx_t0 = float(e["t"])
+	v_fx_dur = maxf(float(e.get("duration", 0.4)), 0.1)
+	v_fx_grab = t_here - v_fx_t0
+	_sync_fx_controls(e)
+	_queue_draw()
+	_update_status()
+
+func _v_fx_motion(pos: Vector2) -> void:
+	if v_fx_drag == "new":
+		var default_dur := clampf(float(fx_dur_spin.value) if fx_dur_spin != null else 0.8, 0.1, 12.0)
+		var t_now := maxf(_snap_time(_v_time_at(pos.y)), 0.0)
+		if absf(pos.y - v_fx_press_y) >= 8.0:
+			v_fx_t0 = minf(v_fx_anchor_t, t_now)
+			v_fx_dur = clampf(snappedf(absf(t_now - v_fx_anchor_t), 0.1), 0.1, 12.0)
+		else:
+			v_fx_t0 = v_fx_anchor_t
+			v_fx_dur = default_dur
+		_queue_draw()
+		return
+	var arr: Array = effects_by_diff[diff]
+	if fx_sel < 0 or fx_sel >= arr.size():
+		return
+	var e: Dictionary = arr[fx_sel]
+	var max_dur := 12.0
+	var song_end := maxf(duration, 0.0)
+	var t_cur := _snap_time(_v_time_at(pos.y))
+	match v_fx_drag:
+		"move":
+			var dur := maxf(float(e.get("duration", 0.4)), 0.1)
+			var nt := maxf(_snap_time(t_cur - v_fx_grab), 0.0)
+			if song_end > 0.0:
+				nt = minf(nt, maxf(song_end - dur, 0.0))
+			e["t"] = nt
+		"resize_end":
+			var start_t := float(e["t"])
+			var new_end := clampf(t_cur, start_t + 0.1, start_t + max_dur)
+			if song_end > 0.0:
+				new_end = minf(new_end, maxf(song_end, start_t + 0.1))
+			e["duration"] = clampf(snappedf(new_end - start_t, 0.1), 0.1, max_dur)
+		"resize_start":
+			var end_t := float(e["t"]) + maxf(float(e.get("duration", 0.4)), 0.1)
+			var new_start := clampf(t_cur, maxf(end_t - max_dur, 0.0), end_t - 0.1)
+			if song_end > 0.0:
+				new_start = minf(new_start, maxf(song_end - 0.1, 0.0))
+			e["t"] = maxf(new_start, 0.0)
+			e["duration"] = clampf(snappedf(end_t - float(e["t"]), 0.1), 0.1, max_dur)
+		_:
+			return
+	_sync_fx_controls(e)
+	_mark_dirty()
+	_queue_draw()
+	_update_status()
+
+func _v_fx_release(pos: Vector2) -> void:
+	var mode := v_fx_drag
+	v_fx_drag = ""
+	if mode == "new":
+		var dragged := absf(pos.y - v_fx_press_y) >= 8.0
+		if dragged:
+			var t_now := maxf(_snap_time(_v_time_at(pos.y)), 0.0)
+			v_fx_t0 = minf(v_fx_anchor_t, t_now)
+			v_fx_dur = clampf(snappedf(absf(t_now - v_fx_anchor_t), 0.1), 0.1, 12.0)
+			if duration > 0.0:
+				v_fx_t0 = clampf(v_fx_t0, 0.0, maxf(duration - 0.1, 0.0))
+		else:
+			v_fx_t0 = v_fx_anchor_t
+		fx_sel = _add_effect(v_fx_t0, v_fx_dur)
+		if fx_sel >= 0 and fx_sel < (effects_by_diff[diff] as Array).size():
+			_sync_fx_controls(effects_by_diff[diff][fx_sel])
+		_queue_draw()
+		_update_status()
+		return
+	_fx_sort()
+	_queue_draw()
+	_update_status()
+
+## 竖屏里点特效条：命中就选中，空白处就新建一条（保留给旧的点击入口）
 func _v_fx_click(t: float) -> void:
 	var arr: Array = effects_by_diff[diff]
 	for i in range(arr.size() - 1, -1, -1):
 		var e: Dictionary = arr[i]
+		if not _fx_layer_visible(e):
+			continue
 		if t >= float(e["t"]) - 0.03 and t <= float(e["t"]) + float(e.get("duration", 0.4)) + 0.03:
 			fx_sel = i
 			_sync_fx_controls(e)
@@ -2318,6 +3099,8 @@ func _v_fx_delete(t: float) -> void:
 	var arr: Array = effects_by_diff[diff]
 	for i in range(arr.size() - 1, -1, -1):
 		var e: Dictionary = arr[i]
+		if not _fx_layer_visible(e):
+			continue
 		if t >= float(e["t"]) - 0.03 and t <= float(e["t"]) + float(e.get("duration", 0.4)) + 0.03:
 			arr.remove_at(i)
 			fx_sel = -1
@@ -2356,7 +3139,7 @@ func _on_canvas_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			var dir := -1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			var dir := 1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
 			if mb.ctrl_pressed:
 				_zoom(dir)
 			elif mb.shift_pressed:
@@ -2459,6 +3242,8 @@ func _fx_hit(pos: Vector2) -> Array:
 	var arr: Array = effects_by_diff[diff]
 	for i in range(arr.size() - 1, -1, -1):
 		var e: Dictionary = arr[i]
+		if not _fx_layer_visible(e):
+			continue
 		var x0 := (float(e["t"]) - view_start) * pps
 		var x1 := x0 + maxf(float(e.get("duration", 0.4)), 0.05) * pps
 		if pos.x < x0 - 5.0 or pos.x > x1 + 5.0:
@@ -2615,6 +3400,9 @@ func add_note(t: float, lane: int, type := "tap", end := 0.0) -> bool:
 			_update_footer()
 			return true
 	var note := {"t": snappedf(t, 0.001), "lane": lane, "type": type}
+	var target_l := str(ChartDoc.active_note_layer(_layer_list(diff), cur_layer_id).get("id", "main"))
+	if target_l != ChartDoc.MAIN_LAYER_ID:
+		note["layer"] = target_l
 	if type == "hold":
 		note["end"] = snappedf(maxf(end, t + 0.12), 0.001)
 	arr.append(note)
@@ -2672,6 +3460,7 @@ func _toggle_forbidden_at(t: float, lane: int) -> void:
 			break
 	_mark_dirty()
 	_update_footer()
+	_refresh_hp_list()
 
 # ---------------- 谱面特效 ----------------
 
@@ -2683,10 +3472,13 @@ func _add_effect(t: float, dur := -1.0) -> int:
 		d = float(fx_dur_spin.value) if fx_dur_spin != null else 0.8
 	d = clampf(snappedf(d, 0.1), 0.1, 12.0)
 	var strength := float(fx_str_spin.value) if fx_str_spin != null else 0.6
+	var new_layer := _fx_layer_for_new()
 	# 同一时刻、同类型已经有一条 → 直接选中它，不会叠出两条
 	for i in arr.size():
 		var e: Dictionary = arr[i]
 		if str(e["type"]) == typ and absf(float(e["t"]) - t) < 0.001:
+			if str(e.get("layer", "")).strip_edges() == "":
+				e["layer"] = new_layer
 			fx_sel = i
 			_queue_draw()
 			return i
@@ -2695,6 +3487,7 @@ func _add_effect(t: float, dur := -1.0) -> int:
 		"type": typ,
 		"strength": clampf(strength, 0.05, 1.0),
 		"duration": d,
+		"layer": new_layer,
 	}
 	if typ in ["text", "dialogue", "notify"]:
 		e_new["text"] = fx_text_edit.text if fx_text_edit != null else "乌羽世界"
@@ -2705,6 +3498,22 @@ func _add_effect(t: float, dur := -1.0) -> int:
 	_queue_draw()
 	_update_status()
 	return fx_sel
+
+func _add_effect_at_cursor() -> void:
+	fx_sel = _add_effect(_snap_time(maxf(cursor_time, 0.0)))
+	if fx_sel >= 0 and fx_sel < (effects_by_diff[diff] as Array).size():
+		_sync_fx_controls(effects_by_diff[diff][fx_sel])
+	_queue_draw()
+
+func _delete_fx_selected() -> void:
+	var arr: Array = effects_by_diff[diff]
+	if fx_sel < 0 or fx_sel >= arr.size():
+		return
+	arr.remove_at(fx_sel)
+	fx_sel = -1
+	_mark_dirty()
+	_queue_draw()
+	_update_status()
 
 func _delete_effect_near(t: float) -> bool:
 	var arr: Array = effects_by_diff[diff]
@@ -2725,14 +3534,18 @@ func _delete_effect_near(t: float) -> bool:
 
 func _fx_color(typ: String) -> Color:
 	match typ:
-		"flash", "invert":
+		"flash", "invert", "grayscale":
 			return UIKit.TEXT
-		"zoom", "flip", "rotate":
+		"zoom", "flip", "rotate", "fisheye":
 			return UIKit.GOLD
+		"chromatic":
+			return Color("#9B7BFF")
+		"no_signal":
+			return Color("#D8D4D4")
 		"blackout", "bass_drop", "window":
 			return UIKit.DANGER
 		"text", "dialogue", "notify":
-			return Color("#5AA8FF")
+			return Color("#6E93C9")
 		"edge":
 			return Color("#FF7AA2")
 		"vignette":
@@ -2842,6 +3655,66 @@ func _text_focused() -> bool:
 func _touch() -> void:
 	_mark_dirty()
 
+func _bpm_text(v: float) -> String:
+	if absf(v - roundf(v)) < 0.01:
+		return str(int(roundf(v)))
+	return "%.1f" % v
+
+func _refresh_bpm_retime_btn() -> void:
+	if bpm_retime_btn == null:
+		return
+	var cur := maxf(float(bpm_spin.value), 20.0) if bpm_spin != null else bpm_anchor
+	if absf(cur - bpm_anchor) < 0.001:
+		bpm_retime_btn.text = Loc.t("editor.bpm_retime_same")
+		bpm_retime_btn.disabled = true
+	else:
+		bpm_retime_btn.text = Loc.t("editor.bpm_retime") % [_bpm_text(bpm_anchor), _bpm_text(cur)]
+		bpm_retime_btn.disabled = false
+
+## 改 BPM 后的一键重排：t' = t * old_bpm / new_bpm。
+## 只缩时间轴，不碰轨道、判定窗、下落速度和美术；所有难度一起处理。
+func _retime_all_by_bpm() -> void:
+	if bpm_spin == null:
+		return
+	var old_bpm := maxf(bpm_anchor, 20.0)
+	var new_bpm := maxf(float(bpm_spin.value), 20.0)
+	if absf(new_bpm - old_bpm) < 0.001:
+		_show_toast(Loc.t("editor.bpm_retime_noop"), UIKit.DIM)
+		_refresh_bpm_retime_btn()
+		return
+	var ratio := old_bpm / new_bpm
+	# 整批操作单独占一步撤销，避免被 350ms 合并逻辑吞掉。
+	undo_stack.append(_snapshot())
+	if undo_stack.size() > 80:
+		undo_stack.pop_front()
+	redo_stack.clear()
+	_undo_last = _snapshot()
+	_undo_mark_ms = 0
+	var note_count := 0
+	for d in notes_by_diff.keys():
+		var arr: Array = notes_by_diff[d]
+		for n in arr:
+			n["t"] = snappedf(maxf(float(n["t"]) * ratio, 0.0), 0.001)
+			if n.has("end") and n["end"] != null:
+				n["end"] = snappedf(maxf(float(n["end"]) * ratio, 0.0), 0.001)
+			note_count += 1
+		var fx: Array = effects_by_diff.get(d, [])
+		for e in fx:
+			e["t"] = snappedf(maxf(float(e["t"]) * ratio, 0.0), 0.001)
+	for e in hp_events:
+		e["t"] = snappedf(maxf(float(e["t"]) * ratio, 0.0), 0.001)
+	bpm_anchor = new_bpm
+	song["bpm"] = new_bpm
+	_undo_last = _snapshot()
+	_undo_mark_ms = Time.get_ticks_msec()
+	dirty = true
+	_refresh_bpm_retime_btn()
+	_queue_draw()
+	_update_status()
+	_update_footer()
+	_show_toast(Loc.t("editor.bpm_retime_done") % [
+		_bpm_text(old_bpm), _bpm_text(new_bpm), note_count], UIKit.ACCENT)
+
 func build_manifest() -> Dictionary:
 	var bpm := maxf(float(bpm_spin.value), 20.0) if bpm_spin != null else 120.0
 	var judge := {
@@ -2880,7 +3753,7 @@ func build_files() -> Dictionary:
 	for d in diff_ids:
 		files["charts/%s.json" % str(d)] = ChartLoader.chart_to_text(
 			notes_by_diff.get(d, []), bpm, 0.0, effects_by_diff.get(d, []),
-			{}, [], [], motion_by_diff.get(d, {}))
+			{}, [], [], motion_by_diff.get(d, {}), layers_by_diff.get(d, []))
 	if not cover_bytes.is_empty() and cover_entry != "":
 		files[cover_entry] = cover_bytes
 	return files
@@ -2890,6 +3763,12 @@ func save_package(path := "") -> Dictionary:
 	if audio_bytes.is_empty() or audio_entry == "":
 		_show_toast("缺少音频，无法保存。", UIKit.DANGER)
 		return {"ok": false, "error": "no audio"}
+	if bpm_spin != null and absf(float(bpm_spin.value) - bpm_anchor) > 0.001:
+		_show_toast(Loc.t("editor.bpm_save_first") % [
+			_bpm_text(bpm_anchor), _bpm_text(float(bpm_spin.value)),
+			_bpm_text(bpm_anchor), _bpm_text(float(bpm_spin.value))], UIKit.DANGER)
+		_refresh_bpm_retime_btn()
+		return {"ok": false, "error": "bpm_not_retimed"}
 	var out := path if path != "" else _default_save_path()
 	if path == "" and id_edit != null:
 		var id := id_edit.text.strip_edges()
@@ -2897,6 +3776,9 @@ func save_package(path := "") -> Dictionary:
 			out = Game.writable_songs_dir().path_join(id + ".karazip")
 	var manifest := build_manifest()
 	var files := build_files()
+	# ZIPPacker 同路径重复写会叠条目，覆盖保存前先清掉旧包
+	if FileAccess.file_exists(out):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(out))
 	var res := Karazip.save(out, manifest, files)
 	if not bool(res["ok"]):
 		_show_toast("保存失败：" + str(res["error"]), UIKit.DANGER)
@@ -3126,6 +4008,7 @@ func _write_draft(reason: String) -> bool:
 		"levels": levels.duplicate(true),
 		"save_path": save_path,
 		"source_path": source_path,
+		"bpm_anchor": bpm_anchor,
 	}
 	var f := FileAccess.open(DRAFT_STATE, FileAccess.WRITE)
 	if f == null:
@@ -3183,8 +4066,7 @@ func _restore_draft() -> bool:
 			if levels.has(d):
 				levels[d] = int(lv[d])
 	cursor_time = clampf(float(st.get("cursor_time", 0.0)), 0.0, maxf(duration, 0.0))
-	if bool(st.get("portrait", false)) != portrait:
-		_toggle_portrait()
+
 	view_start = maxf(float(st.get("view_start", 0.0)), 0.0)
 	scroll_y = float(st.get("scroll_y", 0.0))
 	pps = clampf(float(st.get("pps", DEFAULT_PPS)), MIN_PPS, MAX_PPS)
@@ -3193,7 +4075,17 @@ func _restore_draft() -> bool:
 	_set_tool(str(st.get("tool", tool)))
 	draft_reason = str(st.get("reason", "auto"))
 	var keep_path := str(st.get("save_path", ""))
-	save_path = keep_path if keep_path != "" else _default_save_path()
+	if keep_path != "" and keep_path != DRAFT_PACK:
+		save_path = keep_path
+	else:
+		save_path = _default_save_path()
+	# 恢复草稿时 load_song 会把 source_path 指向草稿包；必须还原成真正的原曲路径，
+	# 否则点「保存 → 覆盖原包」会写进草稿包然后被当成草稿清掉，看起来像没保存。
+	var orig_source := str(st.get("source_path", ""))
+	if orig_source != "" and orig_source != DRAFT_PACK:
+		source_path = orig_source
+	elif source_path == DRAFT_PACK or source_path.begins_with("user://_editor_draft"):
+		source_path = ""
 	if snap_option != null:
 		snap_option.selected = snap_idx
 	if scale_slider != null and not is_equal_approx(scale_slider.value, view_scale):
@@ -3201,6 +4093,11 @@ func _restore_draft() -> bool:
 	_mark_dirty()
 	_clamp_scroll()
 	_update_meta_fields()
+	# 草稿可能是在“改了 BPM 但还没重排”时自动存下的：恢复旧锚点，
+	# 让重排按钮重新亮起，避免把错位谱面当成已完成状态继续编辑。
+	if st.has("bpm_anchor"):
+		bpm_anchor = float(st.get("bpm_anchor", bpm_anchor))
+		_refresh_bpm_retime_btn()
 	_update_status()
 	_update_footer()
 	_queue_draw()
@@ -3439,6 +4336,9 @@ func _on_save_pressed() -> void:
 	if is_special:
 		_save_special()
 		return
+	# 草稿包永远不是保存目标：旧草稿没带 source_path 时也直接存到正式曲库/自定义曲目
+	if source_path == DRAFT_PACK or source_path.begins_with("user://_editor_draft"):
+		source_path = ""
 	if str(song.get("source", "")) == "new" or source_path == "":
 		save_package()
 		return

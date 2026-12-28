@@ -1,0 +1,11 @@
+WARNING: 已保留损坏存档: user://save.corrupt.2026-12-20_11-29-50.json
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _preserve_corrupt_save (res://scripts/game.gd:366)
+       [1] load_save (res://scripts/game.gd:215)
+       [2] _initialize (res://tests/test_game_save_flow.gd:54)
+WARNING: 存档已锁定，拒绝写入: 存档来自更新版本（v3），已停止写入以保护原文件。
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] save_game (res://scripts/game.gd:352)
+       [1] _initialize (res://tests/test_game_save_flow.gd:71)

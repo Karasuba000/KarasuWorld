@@ -1,6 +1,7 @@
 extends Node
 
 const SaveIO := preload("res://scripts/save_store.gd")
+const AccountSyncAPI := preload("res://scripts/account_sync.gd")
 
 ## 全局状态：设置 / 成绩存档 / 曲库注册 / 场景导航 / karazip 导入
 
@@ -75,6 +76,8 @@ const DEFAULT_SETTINGS := {
 	"calibrated": false,
 	"muted": false,
 	"volume": 0.8,        # 主音量 0..1
+	"bgm_volume": 0.75,   # 剧情 BGM 轨音量 0..1
+	"se_volume": 0.8,     # 剧情音效 / 打字音轨音量 0..1
 	"hit_volume": 0.7,    # 打击音音量 0..1
 	"speed": 1.0,         # 下落速度倍率 0.5..3.0
 	"slant": true,        # 斜轨（透视）
@@ -87,6 +90,7 @@ const DEFAULT_SETTINGS := {
 	"note_lite": false,   # 音符样式：false=方块簇（带拖尾），true=节能长条（弱显卡用）
 	"perf_low": false,    # 低配模式：关背景地形与拖尾，减少后台线程和绘制
 	"language": "zh",     # 界面语言：zh / en（目前仅覆盖新界面）
+	"bg_color": "#000000", # 界面底色，玩家自定义（十六进制）
 }
 
 var settings := DEFAULT_SETTINGS.duplicate(true)
@@ -95,7 +99,14 @@ var save_locked := false
 var save_notice := ""
 var _save_after_load := false
 var account := {"id": "", "name": "旅人", "avatar": "", "bio": ""}
-var boot := {"seen": 0, "demo": 0}   # 存档内：首启标记 + 演示覆盖
+var boot := {"seen": 0, "demo": 0, "guide": 0}   # 存档内：首启标记 + 演示覆盖 + 新手引导已完成
+## 启动主流程：本次启动时本地是否已有存档 / 是否自动新建了存档
+var had_local_save := false
+var fresh_start := false
+## 账号文件在本次启动前是否已存在（首次启动会自动生成一个本机账号）
+var account_existed := false
+## 最近一次账号同步（预埋端口）的结果；仅本机状态，不代表真实联网
+var account_sync := {}
 var dev := {"autoplay": 0, "boss_unlock": 0, "preview_tuning": {}}  # 存档内：本机调试位（全自动游玩 / 魔王曲解锁 / 预览参数）
 var ach := {}                         # 存档内：已解锁成就 {id: {at, seen}}
 var ach_prog := {}                    # 存档内：成就进度计数（内在，不给玩家看）
@@ -164,8 +175,33 @@ func _ready() -> void:
 	apply_audio()
 	refresh_songs()
 	_setup_ui_sfx()
+	call_deferred("run_account_sync")
 	# 全局接管按钮点击：不要求每个界面手动接，动态生成的按钮同样生效。
 	get_tree().node_added.connect(_on_node_added)
+
+## 启动主流程第二步：读账号 → 判断联网 / 账号 / 平台 → 走同步或跳过。
+## Demo 阶段只走状态机并把结果写进 Game.account_sync，不会发起真实网络请求。
+func run_account_sync() -> Dictionary:
+	account_sync = AccountSyncAPI.evaluate(account_existed, AccountSyncAPI.platform_provider())
+	if is_instance_valid(Telemetry):
+		Telemetry.report_event("account_sync", {
+			"state": str(account_sync.get("state", "")),
+			"requested": bool(account_sync.get("requested", false)),
+			"stub": bool(account_sync.get("stub", true)),
+		})
+	return account_sync
+
+## 新玩家自动引导（新手教程）尚未开始/完成。
+## 不再依赖 fresh_start：执行“清空存档”后存档文件会被删除；即使旧版清空曾留下
+## 空白存档，只要 guide 仍为 0 也应继续进入教程。
+func needs_onboarding() -> bool:
+	return int(boot.get("guide", 0)) != 1
+
+## 旧版序章标记（只读 inari_01_arrival，属于旧文本的进度）。
+## 剧情入口已经独立成 scenes/story_hub.tscn，进度按章记在 story 字段里，
+## 第 1 章重写后用 inari_01_arrival_v2；启动流程不再用这个函数做路由。
+func needs_story_prologue() -> bool:
+	return int(story.get("inari_01_arrival", 0)) != 1
 
 # ---------- 存档 ----------
 
@@ -189,6 +225,10 @@ func load_save() -> void:
 		else:
 			parsed = null
 			save_notice = "没有可读取的存档，已使用默认设置。"
+
+	# 启动主流程第一步：本地有无可用存档。没有就自动建档并走新手引导，不弹窗让玩家“新建”。
+	had_local_save = parsed is Dictionary
+	fresh_start = not had_local_save
 
 	if parsed is Dictionary:
 		var version := int(parsed.get("save_version", 1))
@@ -221,6 +261,7 @@ func _apply_save(parsed: Dictionary) -> void:
 		var b: Dictionary = parsed["boot"]
 		boot["seen"] = int(b.get("seen", 0))
 		boot["demo"] = int(b.get("demo", 0))
+		boot["guide"] = int(b.get("guide", 0))
 	if parsed.has("dev") and parsed["dev"] is Dictionary:
 		var dv: Dictionary = parsed["dev"]
 		dev["autoplay"] = int(dv.get("autoplay", 0))
@@ -252,11 +293,13 @@ func _apply_save(parsed: Dictionary) -> void:
 			story["boss_intro_seen"] = {}
 	if parsed.has("credits") and parsed["credits"] is Dictionary:
 		credits["seen"] = int((parsed["credits"] as Dictionary).get("seen", 0))
+	apply_bg_color()
 
 func _reset_state() -> void:
 	settings = DEFAULT_SETTINGS.duplicate(true)
+	apply_bg_color()
 	scores = {}
-	boot = {"seen": 0, "demo": 0}
+	boot = {"seen": 0, "demo": 0, "guide": 0}
 	dev = {"autoplay": 0, "boss_unlock": 0, "preview_tuning": {}}
 	ach = {}
 	ach_prog = {}
@@ -406,6 +449,7 @@ func load_account() -> void:
 				loaded_avatar = str((parsed as Dictionary).get("avatar", ""))
 				loaded_bio = str((parsed as Dictionary).get("bio", ""))
 	account["id"] = loaded_id if loaded_id != "" else _make_account_id()
+	account_existed = loaded_id != ""
 	account["name"] = loaded_name.strip_edges().left(32) if loaded_name.strip_edges() != "" else "旅人"
 	account["avatar"] = loaded_avatar if loaded_avatar != "" and FileAccess.file_exists(loaded_avatar) else ""
 	account["bio"] = loaded_bio.left(80)
@@ -490,9 +534,10 @@ func open_credits(return_path := "res://scenes/menu.tscn", auto := false) -> voi
 	goto_scene("res://scenes/credits.tscn")
 
 
-## 两个变量：seen 只在真首启跑完时置 1；demo 是演示/调试覆盖，不消耗 seen
+## 三个变量：seen 只在真首启跑完时置 1；demo 是演示/调试覆盖，不消耗 seen；
+## guide 记录新玩家自动引导（新手教程）是否已经走过。
 func boot_flags() -> Dictionary:
-	return {"seen": int(boot["seen"]), "demo": int(boot["demo"])}
+	return {"seen": int(boot["seen"]), "demo": int(boot["demo"]), "guide": int(boot.get("guide", 0))}
 
 func set_boot_flag(key: String, value: int) -> void:
 	if not boot.has(key):
@@ -637,10 +682,22 @@ func set_preview_tuning(song_id: String, data: Dictionary) -> void:
 	dev["preview_tuning"] = all
 	save_game()
 
-## 清空存档：设置回默认、成绩清空、开机标记与调试位复位
+## 清空存档：设置回默认、成绩清空、开机标记与调试位复位。
+## 关键：不再立刻写回一份空白 save.json，而是把存档文件真正移除，并把本次进程
+## 重新标记为新存档状态（fresh_start=true），这样重新进入 boot 时才会完整重走
+## “开机演示 → 新手教程 → 主线序章”的新玩家流程。
 func clear_save() -> void:
 	_reset_state()
-	save_game()
+	save_locked = false
+	save_notice = ""
+	had_local_save = false
+	fresh_start = true
+	for p in [SAVE_PATH, SAVE_BAK_PATH, SAVE_PRE_MIGRATION_PATH, SAVE_PRE_IMPORT_PATH, LEGACY_BOOT_FLAG]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	Engine.set_meta("wuyu_intro_played_session", false)
+	Engine.set_meta("wuyu_sync_notice_shown_session", false)
+	Engine.set_meta("wuyu_story_skipped_session", false)
 	apply_audio()
 
 ## 一键满分：给曲库里每首歌的每档难度写入满成绩（判定窗口按当前设置）
@@ -769,18 +826,42 @@ func toggle_mute() -> bool:
 func apply_mute() -> void:
 	apply_audio()
 
-## 统一应用音量与静音（主总线）
+## 统一应用音量与静音（主总线 + 剧情分轨 BGM / SE）
 func apply_audio() -> void:
 	var muted := bool(settings.get("muted", false))
 	AudioServer.set_bus_mute(0, muted)
 	var vol := clampf(float(settings.get("volume", 0.8)), 0.0, 1.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.0001)))
+	for pair in [["BGM", "bgm_volume", 0.75], ["SE", "se_volume", 0.8]]:
+		var idx := _ensure_plain_bus(str(pair[0]))
+		if idx < 0:
+			continue
+		var v := clampf(float(settings.get(str(pair[1]), float(pair[2]))), 0.0, 1.0)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.0001)))
+
+
+## 一条只做音量、不挂分析器的总线（BGM / SE 用）
+func _ensure_plain_bus(bus_name: String) -> int:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, bus_name)
+	AudioServer.set_bus_send(idx, "Master")
+	return idx
 
 ## 写一个设置项并即时生效
 func set_setting(key: String, value) -> void:
 	settings[key] = value
+	if key == "bg_color":
+		UIKit.BG = Color(str(value))
 	apply_audio()
 	save_game()
+
+func apply_bg_color() -> void:
+	var c := str(settings.get("bg_color", "#000000"))
+	if Color.html_is_valid(c):
+		UIKit.BG = Color(c)
 
 func get_setting(key: String, fallback):
 	return settings.get(key, fallback)
@@ -960,6 +1041,34 @@ func gacha_pool_songs() -> Array:
 				break
 	return out
 
+func gacha_red_pool_ids() -> Array:
+	var cfg := gacha_pool_config()
+	var ids: Array = cfg.get("red_singles", []) if cfg.get("red_singles", []) is Array else []
+	var out: Array = []
+	for id in ids:
+		var sid := str(id)
+		if sid != "" and not out.has(sid):
+			out.append(sid)
+	return out
+
+func is_red_single(song_id: String) -> bool:
+	return gacha_red_pool_ids().has(song_id)
+
+## 红档曲目（About death）专属红黑皮肤：只在选到它和游玩它时启用，不全局换肤
+func song_red_skin(song) -> bool:
+	var sid := str(song.get("id", "")) if song is Dictionary else str(song)
+	return sid == "about_death" or (sid != "" and is_red_single(sid))
+
+func gacha_red_pool_songs() -> Array:
+	var official := songs_of_pack(PACK_SINGLES)
+	var out: Array = []
+	for id in gacha_red_pool_ids():
+		for s in official:
+			if str(s.get("id", "")) == str(id):
+				out.append(s)
+				break
+	return out
+
 func gacha_pity_max() -> int:
 	var cfg := gacha_pool_config()
 	var pity: Dictionary = cfg.get("pity", {}) if cfg.get("pity", {}) is Dictionary else {}
@@ -998,7 +1107,7 @@ func gacha_pull(count := 1) -> Dictionary:
 			rarity = "purple"
 		var res := _resolve_gacha_result(rarity, pool)
 		results.append(res)
-		if rarity == "gold" or rarity == "purple":
+		if rarity == "gold" or rarity == "purple" or rarity == "red":
 			has_purple_or_gold = true
 
 	gacha_last_results = results
@@ -1031,15 +1140,18 @@ func _roll_gacha_rarity(rates: Dictionary) -> String:	# 50 抽硬保底：第 50
 	if gacha_pity >= gacha_pity_max() - 1:
 		gacha_pity = 0
 		return "gold"
-	var gold_rate := clampf(float(rates.get("gold", 0.03)), 0.0, 1.0)
-	var purple_rate := clampf(float(rates.get("purple", 0.15)), 0.0, 1.0 - gold_rate)
+	var red_rate := clampf(float(rates.get("red", 0.01)), 0.0, 1.0)
+	var gold_rate := clampf(float(rates.get("gold", 0.03)), 0.0, 1.0 - red_rate)
+	var purple_rate := clampf(float(rates.get("purple", 0.15)), 0.0, maxf(0.0, 1.0 - red_rate - gold_rate))
 	var x := randf()
 	var r := "blue"
-	if x < gold_rate:
+	if x < red_rate:
+		r = "red"
+	elif x < red_rate + gold_rate:
 		r = "gold"
-	elif x < gold_rate + purple_rate:
+	elif x < red_rate + gold_rate + purple_rate:
 		r = "purple"
-	if r == "gold":
+	if r == "gold" or r == "red":
 		gacha_pity = 0
 	else:
 		gacha_pity += 1
@@ -1047,14 +1159,36 @@ func _roll_gacha_rarity(rates: Dictionary) -> String:	# 50 抽硬保底：第 50
 
 func _resolve_gacha_result(rarity: String, pool: Array) -> Dictionary:
 	var out := {"rarity": rarity}
-	if rarity == "gold":
+	if rarity == "red" or rarity == "gold":
+		var single_pool: Array = []
+		if rarity == "red":
+			single_pool = gacha_red_pool_songs()
+		else:
+			for s in pool:
+				if not is_red_single(str(s.get("id", ""))):
+					single_pool.append(s)
+		if single_pool.is_empty() and rarity == "red":
+			# 卡池尚未配置红色曲目时，红色保底回落到普通金色单曲池，避免抽出空结果。
+			if not pool.is_empty():
+				var fallback := _resolve_gacha_result("gold", pool)
+				fallback["rarity"] = "red"
+				return fallback
+		if single_pool.is_empty():
+			single_pool = pool
+		if single_pool.is_empty():
+			fragments += 100
+			out["duplicate"] = true
+			out["fragments"] = 100
+			out["slot"] = "单曲"
+			out["display"] = "获得单曲（卡池为空 · 残页 ×100）"
+			return out
 		var unowned: Array = []
-		for s in pool:
+		for s in single_pool:
 			var sid := str(s.get("id", ""))
 			if sid != "" and not is_single_owned(sid):
 				unowned.append(s)
 		if unowned.is_empty():
-			var dup: Dictionary = pool[randi_range(0, pool.size() - 1)]
+			var dup: Dictionary = single_pool[randi_range(0, single_pool.size() - 1)]
 			var dup_title := str(dup.get("title", "未知曲目"))
 			fragments += 100
 			out["song_id"] = str(dup.get("id", ""))
@@ -1163,9 +1297,22 @@ func import_karazip(src_path: String) -> Dictionary:
 	if not bool(check["ok"]):
 		var errs: Array = check["errors"]
 		return {"ok": false, "path": "", "error": "曲包校验失败：" + "；".join(errs.slice(0, 3))}
+	var man_res := Karazip.read_manifest(src_path)
+	if bool(man_res["ok"]):
+		var man: Dictionary = man_res["manifest"]
+		var meta = man.get("song", null)
+		if meta is Dictionary:
+			var sid := str(meta.get("id", "")).strip_edges()
+			if sid != "" and _official_song_ids().has(sid):
+				return {"ok": false, "path": "", "error": "该曲包 ID「%s」与官方曲目相同，禁止导入，避免覆盖官方曲库。" % sid}
 	var dst_dir := writable_songs_dir()
 	DirAccess.make_dir_recursive_absolute(dst_dir)
-	var dst := dst_dir.path_join(src_path.get_file())
+	var src_abs := ProjectSettings.globalize_path(src_path)
+	var dst_dir_abs := ProjectSettings.globalize_path(dst_dir)
+	# 已经是从曲库选中的文件：不重复复制
+	if src_abs.get_base_dir() == dst_dir_abs:
+		return {"ok": true, "path": src_path, "error": "", "renamed": false}
+	var dst := _unique_custom_path(dst_dir, src_path.get_file())
 	var bytes := FileAccess.get_file_as_bytes(src_path)
 	var f := FileAccess.open(dst, FileAccess.WRITE)
 	if f == null:
@@ -1173,7 +1320,105 @@ func import_karazip(src_path: String) -> Dictionary:
 	f.store_buffer(bytes)
 	f.close()
 	refresh_songs()
-	return {"ok": true, "path": dst, "error": ""}
+	return {"ok": true, "path": dst, "error": "", "renamed": dst.get_file() != src_path.get_file()}
+
+## 批量导入；返回 {ok, imported: [path], errors: [text], renamed: int}
+func import_karazips(paths) -> Dictionary:
+	var imported: Array = []
+	var errors: Array = []
+	var renamed := 0
+	for p in paths:
+		var res := import_karazip(str(p))
+		if bool(res["ok"]):
+			imported.append(str(res["path"]))
+			if bool(res.get("renamed", false)):
+				renamed += 1
+		else:
+			errors.append("%s：%s" % [str(p).get_file(), str(res["error"])])
+	return {"ok": not imported.is_empty(), "imported": imported, "errors": errors, "renamed": renamed}
+
+func _unique_custom_path(dir: String, filename: String) -> String:
+	var base := filename.get_basename()
+	var ext := filename.get_extension()
+	if base == "":
+		base = "custom_song"
+	if ext == "":
+		ext = Karazip.EXT
+	var n := 1
+	var candidate := dir.path_join(filename)
+	while FileAccess.file_exists(candidate):
+		n += 1
+		candidate = dir.path_join("%s_%d.%s" % [base, n, ext])
+	return candidate
+
+## 导出前守卫：只允许自定义曲库里的 .karazip；官方曲目 / 目录曲 / 官方同 ID 全部拒绝。
+func custom_export_guard(song: Dictionary) -> Dictionary:
+	if song.is_empty():
+		return {"ok": false, "path": "", "error": "没有选中曲目。"}
+	if str(song.get("pack", "")) != PACK_CUSTOM:
+		return {"ok": false, "path": "", "error": "只能导出自定义曲目，官方曲目不可导出。"}
+	if str(song.get("source", "")) != "karazip":
+		return {"ok": false, "path": "", "error": "只能导出 .karazip 自定义曲包。"}
+	var src := str(song.get("karazip", ""))
+	if not src.begins_with(USER_SONGS_DIR + "/"):
+		return {"ok": false, "path": "", "error": "源文件不在自定义曲库，拒绝导出。"}
+	if not FileAccess.file_exists(src):
+		return {"ok": false, "path": "", "error": "源曲包文件不存在。"}
+	var sid := str(song.get("id", "")).strip_edges()
+	if sid == "":
+		return {"ok": false, "path": "", "error": "曲目缺少 ID，无法导出。"}
+	if _official_song_ids().has(sid):
+		return {"ok": false, "path": "", "error": "该曲目 ID 与官方曲目相同，禁止导出官方内容。"}
+	var check := Karazip.validate(src)
+	if not bool(check["ok"]):
+		var errs: Array = check["errors"]
+		return {"ok": false, "path": "", "error": "源曲包校验失败：" + "；".join(errs.slice(0, 2))}
+	return {"ok": true, "path": src, "error": ""}
+
+## 导出一个非官方曲包到玩家选择的位置；返回 {ok, path, error}
+func export_custom_karazip(song: Dictionary, dst_path: String) -> Dictionary:
+	var guard := custom_export_guard(song)
+	if not bool(guard["ok"]):
+		return {"ok": false, "path": "", "error": str(guard["error"])}
+	var out := dst_path.strip_edges()
+	if out == "":
+		return {"ok": false, "path": "", "error": "导出路径为空。"}
+	if not Karazip.is_karazip(out):
+		out += "." + Karazip.EXT
+	var src_abs := ProjectSettings.globalize_path(str(guard["path"]))
+	var dst_abs := ProjectSettings.globalize_path(out)
+	if src_abs == dst_abs:
+		return {"ok": false, "path": "", "error": "导出路径不能是曲库内的原文件。"}
+	# 不允许覆盖游戏安装目录里的资源（官方包通常就在这里）
+	var install_root := ProjectSettings.globalize_path("res://")
+	if install_root != "" and dst_abs.begins_with(install_root):
+		return {"ok": false, "path": "", "error": "不要导出到游戏安装目录，请选择下载/文档目录。"}
+	var dir := dst_abs.get_base_dir()
+	if dir != "" and not DirAccess.dir_exists_absolute(dir):
+		var mk := DirAccess.make_dir_recursive_absolute(dir)
+		if mk != OK:
+			return {"ok": false, "path": "", "error": "无法创建导出目录。"}
+	if FileAccess.file_exists(dst_abs):
+		var rm := DirAccess.remove_absolute(dst_abs)
+		if rm != OK:
+			return {"ok": false, "path": "", "error": "目标文件已存在且无法覆盖。"}
+	var err := DirAccess.copy_absolute(src_abs, dst_abs)
+	if err != OK:
+		return {"ok": false, "path": "", "error": "复制失败（错误码 %d）。" % err}
+	var check := Karazip.validate(out)
+	if not bool(check["ok"]):
+		DirAccess.remove_absolute(dst_abs)
+		var errs2: Array = check["errors"]
+		return {"ok": false, "path": "", "error": "导出后校验失败：" + "；".join(errs2.slice(0, 2))}
+	return {"ok": true, "path": out, "error": ""}
+
+func _official_song_ids() -> Dictionary:
+	var ids := {}
+	for pack in CHAPTER_PACKS + [PACK_SINGLES]:
+		for s in songs_of_pack(str(pack)):
+			ids[str(s.get("id", ""))] = true
+	return ids
+
 
 ## 找一首歌（id 可重名时优先 karazip）
 func find_song(song_id: String) -> Dictionary:
@@ -1267,6 +1512,12 @@ func boss_any_cleared(song: Dictionary) -> bool:
 func star_bosses() -> Array:
 	return STAR_BOSSES.duplicate(true)
 
+func is_star_boss(song_id: String) -> bool:
+	for b in STAR_BOSSES:
+		if str(b.get("id", "")) == song_id:
+			return true
+	return false
+
 func star_boss_cleared(boss_id: String) -> bool:
 	var s := find_song(boss_id)
 	if s.is_empty():
@@ -1288,6 +1539,22 @@ func star_cleared_count() -> int:
 
 func star_unlocked() -> bool:
 	return star_cleared_count() >= STAR_BOSSES.size()
+
+## 结算当下用：当前这首按本次成绩算通关，其余五首按存档成绩算。
+## 不依赖 record_score 是否刷新最高分，避免旧高分低评级卡住最后一只魔王。
+func star_unlocked_with_current(song_id: String, grade: String) -> bool:
+	if not grade_is_clear(grade):
+		return false
+	for b in STAR_BOSSES:
+		var id := str(b.get("id", ""))
+		if id != song_id and not star_boss_cleared(id):
+			return false
+	return true
+
+## 结算页是否要接制作名单：六首魔王全部通关 + 本局通关 + 没播过。
+func should_request_credits(song_id: String, grade: String) -> bool:
+	return is_star_boss(song_id) and grade_is_clear(grade) \
+		and star_unlocked_with_current(song_id, grade) and not credits_seen()
 
 ## 魔王曲 UI 在通关前保持红色；通关任意难度后恢复原色
 func boss_ui_red(song: Dictionary) -> bool:

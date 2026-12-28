@@ -1,0 +1,35 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://demo/lite_shrine_corner_lit_32.tscn" id="1_lite_shrine_corner_lit_3"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/lights/light_warm_l.tscn" id="2_light_warm_l"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/lights/light_warm_m.tscn" id="3_light_warm_m"]
+
+[node name="lite_shrine_corner_night" type="Node2D"]
+
+[node name="Map" parent="." instance=ExtResource("1_lite_shrine_corner_lit_3")]
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.36, 0.4, 0.6, 1)
+
+[node name="Lights" type="Node2D" parent="."]
+
+[node name="L1" parent="Lights" instance=ExtResource("2_light_warm_l")]
+position = Vector2(176, 106)
+
+[node name="L2" parent="Lights" instance=ExtResource("2_light_warm_l")]
+position = Vector2(328, 106)
+
+[node name="L3" parent="Lights" instance=ExtResource("2_light_warm_l")]
+position = Vector2(182, 293)
+
+[node name="L4" parent="Lights" instance=ExtResource("2_light_warm_l")]
+position = Vector2(322, 293)
+
+[node name="L5" parent="Lights" instance=ExtResource("2_light_warm_l")]
+position = Vector2(92, 278)
+
+[node name="L6" parent="Lights" instance=ExtResource("2_light_warm_l")]
+position = Vector2(418, 246)
+
+[node name="L7" parent="Lights" instance=ExtResource("3_light_warm_m")]
+position = Vector2(364, 141)

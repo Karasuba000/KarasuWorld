@@ -1,0 +1,764 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== res://scenes/boot.tscn lang=en missing=1
+KARASUWORLD
+4K FALLING RHYTHM GAME
+SYNC 0.04
+grid 0.8
+OFFLINE
+0x4F2A
+CH.01
+ERR 0x0
+CH.01
+grid 0.8
+PACK/
+grid 0.866
+CH.01
+grid 0.8
+Settings
+Tutorial
+Achievements
+Collectibles
+Chart Editor
+DRAG TO PAN · WHEEL / PINCH TO ZOOM
+－
+＋
+Center
+×1.00
+NEUROLOGY ARCHIVE   /   PUBLIC INFORMATION        REF. PSE-1997
+[center][font_size=44][color=#e8f2ee]光敏性癫痫[/color][/font_size]
+[font_size=11][color=#7d968f]PHOTOSENSITIVE EPILEPSY[/color][/font_size][/center]
+
+[font_size=18][color=#c2d0cc]光敏性癫痫是反射性癫痫的一种。闪烁的灯光、快速切换的画面、高对比条纹与电子屏幕，都可能成为触发因素。常见敏感频段集中在每秒 10–20 次闪烁；屏幕距离越近、环境越暗、观看时间越长，风险越高。[/color][/font_size]
+
+[font_size=18][color=#c2d0cc]发作前，部分人会先出现视物模糊、色觉异常或短暂失神；随后可能出现眼睑抽动、肢体肌阵挛，严重时发展为全面性强直阵挛发作。多数人在刺激停止后逐渐缓解。[/color][/font_size]
+
+[font_size=18][color=#c2d0cc]如果身边有人发作：移开闪光源，保持环境安静，让其侧卧、松开衣领；不要按压肢体，也不要往口中塞任何东西。持续超过五分钟或反复发作时，立即呼救。[/color][/font_size]
+
+[font_size=18][color=#c2d0cc]1997 年，日本动画《精灵宝可梦》第 38 集因高频红蓝闪烁，导致数百名儿童出现光敏性癫痫样症状。此后，动画与游戏行业开始加入闪烁频率与画面亮度规范。[/color][/font_size]
+
+[font_size=18][color=#d8b46a]本作包含高强度闪烁与快速画面变化。
+请在光线充足的环境下游玩，并适当休息。[/color][/font_size]
+资料整理 · 公开医学资料 / 1997 年日本放送事件记录
+=== res://scenes/title.tscn lang=en missing=1
+KarasuWorld
+4K Falling Rhythm Game · 4-Lane
+Click to Enter
+=== res://scenes/menu.tscn lang=en missing=1
+Chapter 01 · Residual Echo
+CHAPTER 01 · RESIDUAL ECHO
+Achievements
+Collectibles
+Settings
+Chapter Select
+Jacket
+No jacket for this track yet; showing a placeholder.
+—
+K
+KARASUBA
+ID · WY-A80548
+›
+01
+Foolish Alpaca
+Library  ·  BPM 120.0  ·  3 diffs
+Built-in
+02
+If Everything Is False
+Library  ·  BPM 124.0  ·  3 diffs
+Built-in
+03
+Frost
+Library  ·  BPM 111.0  ·  3 diffs
+Built-in
+04
+Helium Flash
+Library  ·  BPM 160.0  ·  3 diffs
+Built-in
+05
+榄旂帇娈嬪搷
+Locked. Clear this chapter's gate track at grade A or above on any difficulty to unlock Low/Mid.
+PREVIEW TUNING
+F11
+Black Wings  ·  White-noise preview
+Dev build: adjust preview start and fades; saved per track.
+Start
+10.0s
+Fade In
+0.8s
+Fade Out
+1.2s
+Duration
+7.0s
+Enable fade in / out
+Replay Preview
+Collapse
+=== res://scenes/settings.tscn lang=en missing=1
+Settings
+SYSTEM / SETTINGS
+Back
+AUDIO
+Master Volume
+80%
+Hit Sound
+70%
+Preview Hit Sound
+Hit Sound: On
+Mute: Off
+Timbre
+Wood
+Electronic
+Metal
+SYNTHESIZED HIT SOUNDS WITH A SHORT ATTACK, SO THEY DON'T MASK THE BEAT.
+GAMEPLAY
+Language
+中文
+English
+Scroll Speed
+x1.00
+Perfect
+±81 ms
+Good
+±139 ms
+Lane Layout
+Slanted: On
+ON: PERSPECTIVE TAPER; OFF: VERTICAL 4-LANE
+Timing Offset
+-2 ms
+Visual Offset
+-2 ms
+VISUAL OFFSET MOVES NOTES ONLY; TIMING IS UNCHANGED. CALIBRATION IS SAVED PER DEVICE.
+Open Calibration
+NEGATIVE: EARLIER; POSITIVE: LATER
+View Credits
+CREDITS · ALSO AUTO-PLAYS AFTER THE FIRST BOSS CLEAR
+Toolbox
+TOOLBOX · METRONOME / TAP COUNTER
+Baishui Chart Editor
+SPECIAL CHART · BLOOD SUN KEYFRAMES / HP EVENTS / EDGE GLOW
+Performance
+BOSS Avatar: Static
+STATIC: PRE-RENDERED; DYNAMIC: PER-FRAME BLOCK FIELD (HIGHER GPU LOAD)
+Note Style: Lite Holds
+BLOCKS: BLACK WITH RED EDGE AND TRAIL; LITE HOLDS: FLAT BARS (FOR LOW-END GPUS)
+Low Spec: Off
+DISABLES THE SPECTRUM TERRAIN, NOTE TRAILS AND BACKGROUND THREAD. FOR INTEGRATED GPUS AND OLDER PHONES.
+Mystery Button
+DO NOT PRESS IT. SERIOUSLY.
+Reset to Defaults
+Settings apply instantly and save automatically.
+=== res://scenes/calibrate.tscn lang=en missing=1
+Calibration 2.0
+SEPARATE TIMING AND VISUAL CALIBRATION
+Back to Settings
+判定  -2 ms   ·   画面  -2 ms
+设备  Windows|Default
+Wear headphones. Press any key (D / F / J / K) after the beep, 10 times.
+0 / 10
+Start (10 beats)
+Use Suggested
+Reset to Zero
+Each offset appears here after you press.
+FINE TUNE
+-2 ms
+Save
+VISUAL OFFSET
+-2 ms
+MOVES NOTES ONLY; TIMING STAYS UNCHANGED
+=== res://scenes/play.tscn lang=en missing=1
+If Everything Is False
+EZ Lv.4 · BPM 124.0 · 145 notes · ±81/139ms · x1.0
+0
+SCORE
+Mute
+0
+COMBO
+AUTO PLAY
+TRACK / CHART
+If Everything Is False
+EZ Lv.4 · BPM 124.0 · 145 notes · ±81/139ms · x1.0
+Library
+Get Ready
+=== res://scenes/result.tscn lang=en missing=1
+Difficulty 
+F
+Score 0
+Accuracy 100.0% · Max Combo 0
+Perfect 0 · Good 0 · Miss 0
+Restart
+Back to Song Select
+Settings
+Chart Editor
+K
+KARASUBA
+ID · WY-A80548
+PLAYER
+Judgment Timeline
+TIMELINE
+PERFECT 0 · GOOD 0 · MISS 0
+■ Hit
+■ GOOD
+✕ MISS
+Y axis = time
+No judgment timeline data for this run.
+=== res://scenes/editor.tscn lang=en missing=23
+Chart Editor
+Custom · Foolish Alpaca
+New
+Undo
+Redo
+Preview
+Test Play
+Auto Save: On
+Save
+Back
+Difficulty
+EZ Casual Lv.3
+HD Sprint Lv.8
+Level
+Lv.3
+Tools
+Tap
+Hold
+Catch
+Forbidden
+Effects
+Select All
+Delete All
+Portrait Preview: Off
+Manual Input: Off
+Effect Settings ▸
+Type
+Shake
+Text
+Duration (s)
+Intensity
+Drag on the effect track to draw duration; drag the body to move, the ends to resize, right-click to delete.
+View
+Snap
+1/4
+Draw
+x1.40
+Chart Info ▸
+Title
+Artist
+ID
+BPM
+Fall Duration (s)
+Perfect
+Good
+Blood Sun · Stats & Events
+Start
+Max
+Heal on Hit
+HP Loss on Miss
+HP Loss on Wrong Tap
+HP Loss on Missed Catch
+Drain / sec
+Glow Intensity
+Glow Fade
+Add/Sub
+Add
+Delete Selected Event
+Events are added at the playhead: add gains/loses HP, set forces a value, drain changes HP per second, max changes the cap.
+Edge Glow uses the "Edge Glow" effect on the FX track; intensity and duration control the fade.
+Left-click place / right-click delete / holds can be dragged or double-clicked
+Space to preview · Ctrl+wheel zoom · Shift+wheel scroll
+Not saved yet
+Editing EZ · Notes 0 · FX 0 · Snap 1/4 · Unsaved · No Draft
+Start Editing
+Pick an existing track or import audio to create one, then choose a difficulty.
+Chapter 01 · Residual Echo  ·  5 songs
+Foolish Alpaca    ·    Library    ·    3 Difficulty    ·    35s
+If Everything Is False    ·    Library    ·    3 Difficulty    ·    142s
+Frost    ·    Library    ·    3 Difficulty    ·    108s
+Helium Flash    ·    Library    ·    3 Difficulty    ·    25s
+Black Wings    ·    SYSTEM    ·    4 Difficulty    ·    175s
+Chapter 02 · Dusk  ·  6 songs
+Dusk Expedition    ·    暮夜小黑cat    ·    3 Difficulty    ·    125s
+The Forest Comes Alive    ·    暮夜小黑cat    ·    3 Difficulty    ·    112s
+Bathed in Spring Sunlight    ·    暮夜小黑cat    ·    3 Difficulty    ·    167s
+Chasing Through the Clouds!    ·    暮夜小黑cat    ·    3 Difficulty    ·    203s
+Lament of the Majestic Snow Mountain    ·    暮夜小黑cat    ·    4 Difficulty    ·    78s
+Buried in the Greenhouse Forest    ·    暮夜小黑cat    ·    4 Difficulty    ·    201s
+Chapter 03 · Long Night  ·  8 songs
+Where the Dream Journey Begins    ·    暮夜小黑cat    ·    3 Difficulty    ·    163s
+Utopia of Love and Friendship    ·    暮夜小黑cat    ·    3 Difficulty    ·    192s
+Our Last Moments    ·    暮夜小黑cat    ·    3 Difficulty    ·    68s
+Radiant Long Night ~Last Dream~    ·    暮夜小黑cat    ·    3 Difficulty    ·    274s
+Last Happy End    ·    暮夜小黑cat    ·    3 Difficulty    ·    197s
+Embrace the Shadow / Eternal Sin    ·    暮夜小黑cat    ·    4 Difficulty    ·    123s
+Paradise of Vanity    ·    暮夜小黑cat    ·    4 Difficulty    ·    219s
+The Blooming    ·    暮夜小黑cat    ·    4 Difficulty    ·    118s
+Custom Tracks  ·  0 songs
+(NO TRACKS IN THIS PACK YET)
+Singles Collection  ·  6 songs
+Coastal Afterglow ~A fresh start~    ·    暮夜小黑cat    ·    3 Difficulty    ·    109s
+The Colorful Featherfruit Teahouse    ·    暮夜小黑cat    ·    3 Difficulty    ·    149s
+Gods Dwell in the Sea of Stars    ·    暮夜小黑cat    ·    3 Difficulty    ·    146s
+At the Summit, All Is Silent    ·    暮夜小黑cat    ·    3 Difficulty    ·    145s
+Let It Pour ~Thundercloud!    ·    暮夜小黑cat    ·    3 Difficulty    ·    179s
+Our Game in the Sunset    ·    暮夜小黑cat    ·    3 Difficulty    ·    186s
+New (Import Audio)
+Back to Packs
+=== res://scenes/achievements.tscn lang=en missing=23
+Achievements
+已解锁 13 / 38
+All
+Unlocked
+Locked
+Back
+Calibrated
+BLUE
+CALIBRATED
+2026-12-07 21:13:48
+Reverse Feather
+BLUE
+HARD CLEAR
+2026-12-07 17:22:35
+First True Alignment
+PURPLE
+FULL COMBO
+2026-12-07 17:14:39
+Silent Feather
+PURPLE
+ZERO MISS
+2026-12-07 17:14:39
+Unbroken Hands
+PURPLE
+HOLD THE LINE
+2026-12-07 17:14:39
+3 AM Judgment Line
+PURPLE
+03:00 AM
+2026-12-07 17:14:39
+Jack In
+BLUE
+FIRST CONTACT
+2026-12-06 12:26:56
+Fledging
+BLUE
+FIRST CLEAR
+2026-12-06 12:26:56
+One Song, All Keys
+PURPLE
+ONE SONG, ALL KEYS
+2026-12-06 12:26:56
+Echo
+BLUE
+ECHO
+2026-12-06 12:26:56
+Loop
+BLUE
+TEN RUNS
+2026-12-06 12:26:56
+Let It Boot
+PURPLE
+LET IT BOOT
+2026-12-05 19:18:25
+One Too Many
+BLUE
+STILL HERE
+2026-12-05 15:07:26
+？？？
+RAINBOW
+HIDDEN
+LOCKED
+Karasu Complete
+RED
+ALL CLEAR
+LOCKED
+Karasu Crown
+RED
+ALL AP
+LOCKED
+No Assist
+RED
+NO ASSIST
+LOCKED
+Under 8 ms
+RED
+UNDER 8 MS
+LOCKED
+Unrepeatable
+RED
+EXPERT AP
+LOCKED
+Bullet Time
+YELLOW
+0.5X · NEW BEST
+LOCKED
+？？？
+YELLOW
+HIDDEN
+LOCKED
+？？？
+YELLOW
+HIDDEN
+LOCKED
+Beyond Mute
+YELLOW
+SILENT AP
+LOCKED
+Three Days Straight
+YELLOW
+THREE DAYS
+LOCKED
+Two Pairs of Hands
+YELLOW
+BOTH HANDS
+LOCKED
+Stand on the Break
+YELLOW
+EXPERT FC
+LOCKED
+All-Diff AP
+YELLOW
+FOUR KEYS AP
+LOCKED
+No Luck
+YELLOW
+TWICE IN A ROW
+LOCKED
+Catch Every Piece
+YELLOW
+NO GOOD, NO MISS
+LOCKED
+Zero Error
+YELLOW
+ALL PERFECT
+LOCKED
+Broken Feather
+PURPLE
+EXPERT CLEAR
+LOCKED
+？？？
+PURPLE
+HIDDEN
+LOCKED
+？？？
+PURPLE
+HIDDEN
+LOCKED
+Sleepless
+PURPLE
+TEN A DAY
+LOCKED
+You Fell for It
+PURPLE
+IN · F RANK
+LOCKED
+Echo Collector
+PURPLE
+CHAPTER I
+LOCKED
+Third Time
+BLUE
+NEW RECORD X3
+LOCKED
+Overclock
+BLUE
+OVERCLOCK
+LOCKED
+UNLOCKED ACHIEVEMENTS APPEAR ON THE RESULTS SCREEN; THIS PAGE ONLY SHOWS YOUR SAVE RECORD.
+=== res://scenes/collectibles.tscn lang=en missing=23
+收集品
+已收录 77 / 77
+Kcoin 127856
+返回
+Dossier Shelf
+FOLLOWING · "GLEANINGS"
+Choose a dossier to follow; collectibles from normal tracks will be filed there.
+After clearing a boss track, fragments are filed into the bottom slots by difficulty.
+WEST CONTINENT
+TEXT
+Dragonfall
+The wind is alive. It circles above Dragonfall Cliff, day and night.
+56 / 56
+READ
+EAST REACH
+REGISTER
+Inari Shrine · Register
+Registration is the only way in.
+4 / 4
+READ
+EAST REACH
+REPORT
+Blank Paper · District Seven
+What the ground became is written in these four people's handwriting.
+4 / 4
+READ
+WEST CONTINENT
+CORROBORATION
+FOLLOWING
+Gleanings
+Unclassified papers, pinned together.
+7 / 7
+READ
+WEST CONTINENT
+TOPOGRAPHY
+Continental Records
+The people of this planet call this energy magic.
+2 / 2
+READ
+Void Fragments
+4 COLLECTED
+Echoes of past bosses · only collected entries shown
+Set as Following
+Close
+=== res://scenes/tutorial.tscn lang=en missing=23
+Tutorial
+4-Key Intro · standalone practice, no score
+Back to Chapter Select
+STEP 1 / 6
+认识四个按键
+四条轨道分别对应 D、F、J、K，也可使用方向键 ←↓↑→；移动端可直接点击右侧四条轨道。
+
+请先将四条轨道各触碰一次。轨道底部将逐一点亮，全部点亮后进入下一步。
+D
+←
+F
+↓
+J
+↑
+K
+→
+P 0　G 0　M 0
+COMBO 0　准确率 100.00%
+Practice Again
+Skip Tutorial
+TOUCH: TAP OR HOLD LANES · KEYBOARD: D F J K OR ARROWS · ESC TO GO BACK
+=== res://scenes/account.tscn lang=en missing=23
+← Back to Song Select
+Account
+PLAYER PROFILE
+ID · WY-A80548
+K
+Upload Avatar
+Square images work best; it will be cropped and saved locally.
+Name
+8 / 32
+Bio
+0 / 80
+The bio is stored only in the local account file and never synced online.
+The player ID is generated on first launch and shown above the results timeline with your name.
+The account is stored locally at user://account.json; clearing saves or changing versions won't affect it.
+Names are capped at 32 characters; avatars are cropped square and saved to user://account/avatar.png.
+Save Account
+Back to Song Select
+=== res://scenes/gacha.tscn lang=en missing=23
+Singles Collection
+SINGLES · TRIAL GACHA
+KCOIN  127856
+残页  1925
+Back to Song Select
+Current Pool
+6 official singles · all locked initially
+01
+Coastal Afterglow ~A fresh start~
+Unlocked
+Owned
+02
+The Colorful Featherfruit Teahouse
+Unlocked
+Owned
+03
+Gods Dwell in the Sea of Stars
+Unlocked
+Owned
+04
+At the Summit, All Is Silent
+Unlocked
+Owned
+05
+Let It Pour ~Thundercloud!
+Unlocked
+Owned
+06
+Our Game in the Sunset
+Unlocked
+Owned
+Custom and imported tracks are not in this pool; they are grouped under Custom Tracks.
+Trial Gacha
+Gold 3% · Single   /   Purple 15% · Collectible   /   Blue 82% · Fragments ×5
+A gold single is guaranteed within 50 pulls; every 10 pulls contains at least one purple or gold.
+100 fragments can be exchanged for 1 unowned collectible.
+保底进度  2 / 50  ·  距保底还有 48 抽
+单抽  1000
+十连  9000
+残页兑换 100
+单抽播放完整 8 秒演出；十连沿用同一开场，进入法阵后点击推进 10 次，亦可跳过并直接查看结算。
+Gacha History
+No gacha history yet.
+=== res://scenes/credits.tscn lang=en missing=32
+KarasuWorld
+K A R A S U W O R L D   ·   S T A F F   R O L L
+C R E D I T S
+Credits
+Producer
+鸦羽
+Composition / Arrangement
+鸦羽 / 暮夜小黑cat
+AI Vocal Tuning (Materials)
+鸦羽
+Programming
+鸦羽
+Technical Advisor
+鸦羽
+Smoke Testing
+鸦羽
+Difficulty Rating
+鸦羽
+Chart Design
+鸦羽
+Writing
+鸦羽
+Art
+爆炒耀耀
+S P E C I A L   T H A N K S
+Special Thanks
+星澄
+鸦羽
+暮夜小黑cat
+爆炒耀耀
+糖糖很
+清风
+琴都弹断了（喵喵喵）
+龙学长
+待晴幸来
+And to the one playing now—
+You
+Thank you for playing
+T H A N K   Y O U   F O R   P L A Y I N G
+KarasuWorld  ·  0.8.1
+KARASUWORLD  /  STAFF ROLL
+Skip
+=== res://scenes/toolbox.tscn lang=en missing=32
+Toolbox
+TOOLBOX / ENTERTAINMENT
+Back
+Metronome
+Tap Counter
+ALWAYS AVAILABLE · DOES NOT AFFECT SCORES OR SAVES
+SPEED / BPM
+120
+CURRENT
+Beat 1
+TIME SIGNATURE
+4 / 4
+BEAT DURATION
+500 ms
+Start
+Stop
+Time Signature
+2 / 4
+3 / 4
+4 / 4
+6 / 4
+Accent: On
+BPM
+120
+You tapped
+0
+times
+Last 1s: 0 taps · Peak: 0 taps/s
+Reset
+X
+C
+V
+B
+N
+M
+1 · X
+2 · C
+3 · V
+4 · B
+5 · N
+6 · M
+STYLE
+Lanes
+-
+6
++
+1-10
+Bar Width
+26
+Speed
+300
+Grid: On
+Glow: On
+LANE COLOR (CLICK A BLOCK TO SELECT A LANE)
+1
+2
+3
+4
+5
+6
+85%
+METRONOME: DRAG BPM, CHOOSE A TIME SIGNATURE, ACCENT THE FIRST BEAT. TAP COUNTER: HOLD TO DRAW BARS; ADJUST LANES, WIDTH, COLOR, OPACITY, SPEED, GRID, AND GLOW ON THE RIGHT.
+=== res://scenes/ending.tscn lang=en missing=32
+白穗
+A problem has been detected and Windows has been shut down to prevent damage
+to your computer.
+
+DRIVER_IRQL_NOT_LESS_OR_EQUAL
+
+If this is the first time you've seen this Stop error screen,
+restart your computer. If this screen appears again, follow
+these steps:
+
+Check to make sure any new hardware or software is properly installed.
+If this is a new installation, ask your hardware or software manufacturer
+for any Windows updates you might need.
+
+If problems continue, disable or remove any newly installed hardware
+or software. Disable BIOS memory options such as caching or shadowing.
+If you need to use Safe Mode to remove or disable components, restart
+your computer, press F8 to select Advanced Startup Options, and then
+select Safe Mode.
+
+Technical information:
+
+*** STOP: 0x000000D1 (0x0000000C,0x00000002,0x00000000,0xF86B5A89)
+
+***  wuyu_baishui.sys - Address F86B5A89 base at F86B5A00, DateStamp 3dd9919a
+
+Beginning dump of physical memory
+Physical memory dump complete.
+Contact your system administrator or technical support group for further
+assistance.
+Microsoft® Windows XP
+Professional
+Copyright © Microsoft Corporation
+=== MISSING
+×1.00
+x1.40
+暮夜小黑cat
+Dusk Expedition    ·    暮夜小黑cat    ·    3 Difficulty    ·    125s
+The Forest Comes Alive    ·    暮夜小黑cat    ·    3 Difficulty    ·    112s
+Bathed in Spring Sunlight    ·    暮夜小黑cat    ·    3 Difficulty    ·    167s
+Chasing Through the Clouds!    ·    暮夜小黑cat    ·    3 Difficulty    ·    203s
+Lament of the Majestic Snow Mountain    ·    暮夜小黑cat    ·    4 Difficulty    ·    78s
+Buried in the Greenhouse Forest    ·    暮夜小黑cat    ·    4 Difficulty    ·    201s
+Where the Dream Journey Begins    ·    暮夜小黑cat    ·    3 Difficulty    ·    163s
+Utopia of Love and Friendship    ·    暮夜小黑cat    ·    3 Difficulty    ·    192s
+Our Last Moments    ·    暮夜小黑cat    ·    3 Difficulty    ·    68s
+Radiant Long Night ~Last Dream~    ·    暮夜小黑cat    ·    3 Difficulty    ·    274s
+Last Happy End    ·    暮夜小黑cat    ·    3 Difficulty    ·    197s
+Embrace the Shadow / Eternal Sin    ·    暮夜小黑cat    ·    4 Difficulty    ·    123s
+Paradise of Vanity    ·    暮夜小黑cat    ·    4 Difficulty    ·    219s
+The Blooming    ·    暮夜小黑cat    ·    4 Difficulty    ·    118s
+Coastal Afterglow ~A fresh start~    ·    暮夜小黑cat    ·    3 Difficulty    ·    109s
+The Colorful Featherfruit Teahouse    ·    暮夜小黑cat    ·    3 Difficulty    ·    149s
+Gods Dwell in the Sea of Stars    ·    暮夜小黑cat    ·    3 Difficulty    ·    146s
+At the Summit, All Is Silent    ·    暮夜小黑cat    ·    3 Difficulty    ·    145s
+Let It Pour ~Thundercloud!    ·    暮夜小黑cat    ·    3 Difficulty    ·    179s
+Our Game in the Sunset    ·    暮夜小黑cat    ·    3 Difficulty    ·    186s
+鸦羽
+鸦羽 / 暮夜小黑cat
+爆炒耀耀
+星澄
+糖糖很
+清风
+琴都弹断了（喵喵喵）
+龙学长
+待晴幸来

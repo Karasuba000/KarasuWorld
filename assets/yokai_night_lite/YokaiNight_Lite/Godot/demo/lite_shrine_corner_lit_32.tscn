@@ -1,0 +1,123 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="TileSet" path="res://yokai_night/32/tileset.tres" id="1_tileset"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/gates/torii_small.tscn" id="2_torii_small"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/toro_tall.tscn" id="3_toro_tall"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/toro_low.tscn" id="4_toro_low"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/lion_dog_open.tscn" id="5_lion_dog_open"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/lion_dog_closed.tscn" id="6_lion_dog_closed"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/jizo.tscn" id="7_jizo"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/offering_box.tscn" id="8_offering_box"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/moss_boulder_a.tscn" id="9_moss_boulder_a"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/garden_rock_a.tscn" id="10_garden_rock_a"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/stepping_stone_a.tscn" id="11_stepping_stone_a"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/shrine/stepping_stone_b.tscn" id="12_stepping_stone_b"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/graveyard/bamboo_clump_small.tscn" id="13_bamboo_clump_small"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/props/graveyard/spider_lily_a.tscn" id="14_spider_lily_a"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/fx/enemies/kappa_water_spit.tscn" id="15_kappa_water_spit"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/fx/world/toro_tall_flicker.tscn" id="16_toro_tall_flicker"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/heroes/ronin/ronin.tscn" id="17_ronin"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/enemies/kappa/kappa.tscn" id="18_kappa"]
+[ext_resource type="PackedScene" path="res://yokai_night/32/enemies/chochin_obake/chochin_obake.tscn" id="19_chochin_obake"]
+
+[node name="_lite_shrine_corner" type="Node2D"]
+texture_filter = 1
+y_sort_enabled = true
+
+[node name="Ground" type="TileMapLayer" parent="."]
+z_index = -2
+tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 20, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 2, 0, 0, 0, 0, 0, 11, 0, 20, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 20, 0, 0, 0, 4, 0, 0, 0, 0, 0, 6, 0, 20, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 6, 0, 0, 0, 0, 0, 6, 0, 20, 0, 0, 0, 7, 0, 0, 0, 0, 0, 12, 0, 20, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 9, 0, 0, 0, 0, 0, 10, 0, 20, 0, 0, 0, 10, 0, 0, 0, 0, 0, 7, 0, 20, 0, 0, 0, 11, 0, 0, 0, 0, 0, 10, 0, 20, 0, 0, 0, 12, 0, 0, 0, 0, 0, 11, 0, 20, 0, 0, 0, 13, 0, 0, 0, 0, 0, 7, 0, 20, 0, 0, 0, 14, 0, 0, 0, 0, 0, 13, 0, 20, 0, 0, 0, 15, 0, 0, 0, 0, 0, 3, 0, 20, 0, 0, 0, 0, 0, 1, 0, 0, 0, 7, 0, 20, 0, 0, 0, 1, 0, 1, 0, 0, 0, 6, 0, 20, 0, 0, 0, 2, 0, 1, 0, 0, 0, 7, 0, 20, 0, 0, 0, 3, 0, 1, 0, 0, 0, 6, 0, 20, 0, 0, 0, 4, 0, 1, 0, 0, 0, 8, 0, 20, 0, 0, 0, 5, 0, 1, 0, 0, 0, 7, 0, 20, 0, 0, 0, 6, 0, 1, 0, 0, 0, 6, 0, 7, 0, 0, 0, 7, 0, 1, 0, 0, 0, 4, 0, 7, 0, 0, 0, 8, 0, 1, 0, 0, 0, 4, 0, 7, 0, 0, 0, 9, 0, 1, 0, 0, 0, 5, 0, 7, 0, 0, 0, 10, 0, 1, 0, 0, 0, 7, 0, 20, 0, 0, 0, 11, 0, 1, 0, 0, 0, 3, 0, 20, 0, 0, 0, 12, 0, 1, 0, 0, 0, 3, 0, 20, 0, 0, 0, 13, 0, 1, 0, 0, 0, 9, 0, 20, 0, 0, 0, 14, 0, 1, 0, 0, 0, 6, 0, 20, 0, 0, 0, 15, 0, 1, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 2, 0, 0, 0, 6, 0, 20, 0, 0, 0, 1, 0, 2, 0, 0, 0, 3, 0, 20, 0, 0, 0, 2, 0, 2, 0, 0, 0, 8, 0, 20, 0, 0, 0, 3, 0, 2, 0, 0, 0, 9, 0, 20, 0, 0, 0, 4, 0, 2, 0, 0, 0, 0, 0, 20, 0, 0, 0, 5, 0, 2, 0, 0, 0, 0, 0, 20, 0, 0, 0, 6, 0, 2, 0, 0, 0, 6, 0, 6, 0, 0, 0, 7, 0, 2, 0, 0, 0, 0, 0, 18, 0, 0, 0, 8, 0, 2, 0, 0, 0, 4, 0, 18, 0, 0, 0, 9, 0, 2, 0, 0, 0, 5, 0, 5, 0, 0, 0, 10, 0, 2, 0, 0, 0, 7, 0, 20, 0, 0, 0, 11, 0, 2, 0, 0, 0, 10, 0, 20, 0, 0, 0, 12, 0, 2, 0, 0, 0, 8, 0, 20, 0, 0, 0, 13, 0, 2, 0, 0, 0, 0, 0, 20, 0, 0, 0, 14, 0, 2, 0, 0, 0, 6, 0, 20, 0, 0, 0, 15, 0, 2, 0, 0, 0, 12, 0, 20, 0, 0, 0, 0, 0, 3, 0, 0, 0, 7, 0, 20, 0, 0, 0, 1, 0, 3, 0, 0, 0, 10, 0, 20, 0, 0, 0, 2, 0, 3, 0, 0, 0, 3, 0, 20, 0, 0, 0, 3, 0, 3, 0, 0, 0, 10, 0, 20, 0, 0, 0, 4, 0, 3, 0, 0, 0, 12, 0, 20, 0, 0, 0, 5, 0, 3, 0, 0, 0, 3, 0, 20, 0, 0, 0, 6, 0, 3, 0, 0, 0, 6, 0, 6, 0, 0, 0, 7, 0, 3, 0, 0, 0, 3, 0, 18, 0, 0, 0, 8, 0, 3, 0, 0, 0, 3, 0, 18, 0, 0, 0, 9, 0, 3, 0, 0, 0, 5, 0, 5, 0, 0, 0, 10, 0, 3, 0, 0, 0, 7, 0, 20, 0, 0, 0, 11, 0, 3, 0, 0, 0, 9, 0, 20, 0, 0, 0, 12, 0, 3, 0, 0, 0, 6, 0, 20, 0, 0, 0, 13, 0, 3, 0, 0, 0, 7, 0, 20, 0, 0, 0, 14, 0, 3, 0, 0, 0, 10, 0, 20, 0, 0, 0, 15, 0, 3, 0, 0, 0, 8, 0, 20, 0, 0, 0, 0, 0, 4, 0, 0, 0, 10, 0, 20, 0, 0, 0, 1, 0, 4, 0, 0, 0, 5, 0, 20, 0, 0, 0, 2, 0, 4, 0, 0, 0, 7, 0, 20, 0, 0, 0, 3, 0, 4, 0, 0, 0, 8, 0, 20, 0, 0, 0, 4, 0, 4, 0, 0, 0, 11, 0, 20, 0, 0, 0, 5, 0, 4, 0, 0, 0, 13, 0, 20, 0, 0, 0, 6, 0, 4, 0, 0, 0, 6, 0, 6, 0, 0, 0, 7, 0, 4, 0, 0, 0, 0, 0, 18, 0, 0, 0, 8, 0, 4, 0, 0, 0, 6, 0, 18, 0, 0, 0, 9, 0, 4, 0, 0, 0, 5, 0, 5, 0, 0, 0, 10, 0, 4, 0, 0, 0, 3, 0, 20, 0, 0, 0, 11, 0, 4, 0, 0, 0, 10, 0, 20, 0, 0, 0, 12, 0, 4, 0, 0, 0, 13, 0, 20, 0, 0, 0, 13, 0, 4, 0, 0, 0, 10, 0, 20, 0, 0, 0, 14, 0, 4, 0, 0, 0, 12, 0, 20, 0, 0, 0, 15, 0, 4, 0, 0, 0, 7, 0, 20, 0, 0, 0, 0, 0, 5, 0, 0, 0, 2, 0, 20, 0, 0, 0, 1, 0, 5, 0, 0, 0, 12, 0, 20, 0, 0, 0, 2, 0, 5, 0, 0, 0, 3, 0, 20, 0, 0, 0, 3, 0, 5, 0, 0, 0, 5, 0, 20, 0, 0, 0, 4, 0, 5, 0, 0, 0, 1, 0, 20, 0, 0, 0, 5, 0, 5, 0, 0, 0, 11, 0, 20, 0, 0, 0, 6, 0, 5, 0, 0, 0, 6, 0, 6, 0, 0, 0, 7, 0, 5, 0, 0, 0, 2, 0, 18, 0, 0, 0, 8, 0, 5, 0, 0, 0, 0, 0, 18, 0, 0, 0, 9, 0, 5, 0, 0, 0, 5, 0, 5, 0, 0, 0, 10, 0, 5, 0, 0, 0, 3, 0, 20, 0, 0, 0, 11, 0, 5, 0, 0, 0, 8, 0, 20, 0, 0, 0, 12, 0, 5, 0, 0, 0, 7, 0, 20, 0, 0, 0, 13, 0, 5, 0, 0, 0, 11, 0, 20, 0, 0, 0, 14, 0, 5, 0, 0, 0, 10, 0, 20, 0, 0, 0, 15, 0, 5, 0, 0, 0, 9, 0, 20, 0, 0, 0, 0, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 1, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 2, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 3, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 4, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 5, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 6, 0, 6, 0, 0, 0, 4, 0, 6, 0, 0, 0, 7, 0, 6, 0, 0, 0, 3, 0, 18, 0, 0, 0, 8, 0, 6, 0, 0, 0, 5, 0, 18, 0, 0, 0, 9, 0, 6, 0, 0, 0, 4, 0, 5, 0, 0, 0, 10, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 11, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 12, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 13, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 14, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 15, 0, 6, 0, 0, 0, 4, 0, 7, 0, 0, 0, 0, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 1, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 2, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 3, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 4, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 5, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 6, 0, 7, 0, 0, 0, 9, 0, 3, 0, 0, 0, 7, 0, 7, 0, 0, 0, 1, 0, 18, 0, 0, 0, 8, 0, 7, 0, 0, 0, 1, 0, 18, 0, 0, 0, 9, 0, 7, 0, 0, 0, 10, 0, 3, 0, 0, 0, 10, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 11, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 12, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 13, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 14, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 15, 0, 7, 0, 0, 0, 8, 0, 3, 0, 0, 0, 0, 0, 8, 0, 0, 0, 3, 0, 16, 0, 0, 0, 1, 0, 8, 0, 0, 0, 0, 0, 16, 0, 0, 0, 2, 0, 8, 0, 0, 0, 0, 0, 16, 0, 0, 0, 3, 0, 8, 0, 0, 0, 0, 0, 16, 0, 0, 0, 4, 0, 8, 0, 0, 0, 2, 0, 16, 0, 0, 0, 5, 0, 8, 0, 0, 0, 2, 0, 16, 0, 0, 0, 6, 0, 8, 0, 0, 0, 9, 0, 1, 0, 0, 0, 7, 0, 8, 0, 0, 0, 5, 0, 18, 0, 0, 0, 8, 0, 8, 0, 0, 0, 6, 0, 18, 0, 0, 0, 9, 0, 8, 0, 0, 0, 10, 0, 2, 0, 0, 0, 10, 0, 8, 0, 0, 0, 3, 0, 16, 0, 0, 0, 11, 0, 8, 0, 0, 0, 3, 0, 16, 0, 0, 0, 12, 0, 8, 0, 0, 0, 2, 0, 16, 0, 0, 0, 13, 0, 8, 0, 0, 0, 2, 0, 16, 0, 0, 0, 14, 0, 8, 0, 0, 0, 2, 0, 16, 0, 0, 0, 15, 0, 8, 0, 0, 0, 3, 0, 16, 0, 0, 0, 0, 0, 9, 0, 0, 0, 1, 0, 16, 0, 0, 0, 1, 0, 9, 0, 0, 0, 1, 0, 16, 0, 0, 0, 2, 0, 9, 0, 0, 0, 1, 0, 16, 0, 0, 0, 3, 0, 9, 0, 0, 0, 0, 0, 16, 0, 0, 0, 4, 0, 9, 0, 0, 0, 0, 0, 16, 0, 0, 0, 5, 0, 9, 0, 0, 0, 2, 0, 16, 0, 0, 0, 6, 0, 9, 0, 0, 0, 9, 0, 1, 0, 0, 0, 7, 0, 9, 0, 0, 0, 1, 0, 18, 0, 0, 0, 8, 0, 9, 0, 0, 0, 3, 0, 18, 0, 0, 0, 9, 0, 9, 0, 0, 0, 10, 0, 2, 0, 0, 0, 10, 0, 9, 0, 0, 0, 2, 0, 16, 0, 0, 0, 11, 0, 9, 0, 0, 0, 3, 0, 16, 0, 0, 0, 12, 0, 9, 0, 0, 0, 0, 0, 16, 0, 0, 0, 13, 0, 9, 0, 0, 0, 0, 0, 16, 0, 0, 0, 14, 0, 9, 0, 0, 0, 3, 0, 16, 0, 0, 0, 15, 0, 9, 0, 0, 0, 2, 0, 16, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 16, 0, 0, 0, 1, 0, 10, 0, 0, 0, 0, 0, 16, 0, 0, 0, 2, 0, 10, 0, 0, 0, 3, 0, 16, 0, 0, 0, 3, 0, 10, 0, 0, 0, 0, 0, 16, 0, 0, 0, 4, 0, 10, 0, 0, 0, 3, 0, 16, 0, 0, 0, 5, 0, 10, 0, 0, 0, 2, 0, 16, 0, 0, 0, 6, 0, 10, 0, 0, 0, 9, 0, 1, 0, 0, 0, 7, 0, 10, 0, 0, 0, 4, 0, 18, 0, 0, 0, 8, 0, 10, 0, 0, 0, 2, 0, 18, 0, 0, 0, 9, 0, 10, 0, 0, 0, 10, 0, 2, 0, 0, 0, 10, 0, 10, 0, 0, 0, 0, 0, 16, 0, 0, 0, 11, 0, 10, 0, 0, 0, 3, 0, 16, 0, 0, 0, 12, 0, 10, 0, 0, 0, 3, 0, 16, 0, 0, 0, 13, 0, 10, 0, 0, 0, 1, 0, 16, 0, 0, 0, 14, 0, 10, 0, 0, 0, 1, 0, 16, 0, 0, 0, 15, 0, 10, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 11, 0, 0, 0, 3, 0, 16, 0, 0, 0, 1, 0, 11, 0, 0, 0, 0, 0, 16, 0, 0, 0, 2, 0, 11, 0, 0, 0, 1, 0, 16, 0, 0, 0, 3, 0, 11, 0, 0, 0, 0, 0, 16, 0, 0, 0, 4, 0, 11, 0, 0, 0, 0, 0, 16, 0, 0, 0, 5, 0, 11, 0, 0, 0, 3, 0, 16, 0, 0, 0, 6, 0, 11, 0, 0, 0, 9, 0, 1, 0, 0, 0, 7, 0, 11, 0, 0, 0, 3, 0, 18, 0, 0, 0, 8, 0, 11, 0, 0, 0, 2, 0, 18, 0, 0, 0, 9, 0, 11, 0, 0, 0, 10, 0, 2, 0, 0, 0, 10, 0, 11, 0, 0, 0, 3, 0, 16, 0, 0, 0, 11, 0, 11, 0, 0, 0, 0, 0, 16, 0, 0, 0, 12, 0, 11, 0, 0, 0, 3, 0, 16, 0, 0, 0, 13, 0, 11, 0, 0, 0, 3, 0, 16, 0, 0, 0, 14, 0, 11, 0, 0, 0, 3, 0, 16, 0, 0, 0, 15, 0, 11, 0, 0, 0, 1, 0, 16, 0, 0, 0)
+tile_set = ExtResource("1_tileset")
+
+[node name="Walls" type="TileMapLayer" parent="."]
+y_sort_enabled = true
+tile_map_data = PackedByteArray(0, 0)
+tile_set = ExtResource("1_tileset")
+
+[node name="torii_small" parent="." instance=ExtResource("2_torii_small")]
+position = Vector2(256, 340)
+
+[node name="toro_tall" parent="." instance=ExtResource("3_toro_tall")]
+position = Vector2(180, 148)
+
+[node name="toro_tall_2" parent="." instance=ExtResource("3_toro_tall")]
+position = Vector2(332, 148)
+
+[node name="toro_low" parent="." instance=ExtResource("4_toro_low")]
+position = Vector2(186, 314)
+
+[node name="toro_low_2" parent="." instance=ExtResource("4_toro_low")]
+position = Vector2(326, 314)
+
+[node name="lion_dog_open" parent="." instance=ExtResource("5_lion_dog_open")]
+position = Vector2(172, 230)
+
+[node name="lion_dog_closed" parent="." instance=ExtResource("6_lion_dog_closed")]
+position = Vector2(340, 230)
+
+[node name="jizo" parent="." instance=ExtResource("7_jizo")]
+position = Vector2(416, 180)
+
+[node name="offering_box" parent="." instance=ExtResource("8_offering_box")]
+position = Vector2(256, 84)
+
+[node name="moss_boulder_a" parent="." instance=ExtResource("9_moss_boulder_a")]
+position = Vector2(76, 128)
+
+[node name="garden_rock_a" parent="." instance=ExtResource("10_garden_rock_a")]
+position = Vector2(436, 90)
+
+[node name="stepping_stone_a" parent="." instance=ExtResource("11_stepping_stone_a")]
+position = Vector2(372, 96)
+
+[node name="stepping_stone_b" parent="." instance=ExtResource("12_stepping_stone_b")]
+position = Vector2(396, 122)
+
+[node name="bamboo_clump_small" parent="." instance=ExtResource("13_bamboo_clump_small")]
+position = Vector2(52, 70)
+
+[node name="spider_lily_a" parent="." instance=ExtResource("14_spider_lily_a")]
+position = Vector2(108, 186)
+
+[node name="spider_lily_a_2" parent="." instance=ExtResource("14_spider_lily_a")]
+position = Vector2(460, 340)
+
+[node name="bamboo_clump_small_2" parent="." instance=ExtResource("13_bamboo_clump_small")]
+position = Vector2(468, 198)
+
+[node name="garden_rock_a_2" parent="." instance=ExtResource("10_garden_rock_a")]
+position = Vector2(52, 346)
+
+[node name="toro_tall_3" parent="." instance=ExtResource("3_toro_tall")]
+position = Vector2(96, 320)
+
+[node name="toro_tall_4" parent="." instance=ExtResource("3_toro_tall")]
+position = Vector2(422, 288)
+
+[node name="kappa_water_spit" parent="." instance=ExtResource("15_kappa_water_spit")]
+position = Vector2(326, 316)
+animation = &"kappa_water_spit"
+frame = 2
+
+[node name="toro_tall_flicker" parent="." instance=ExtResource("16_toro_tall_flicker")]
+position = Vector2(180, 148)
+animation = &"toro_tall_flicker"
+frame = 1
+
+[node name="ronin" parent="." instance=ExtResource("17_ronin")]
+position = Vector2(212, 300)
+animation = &"attack_east"
+autoplay = ""
+frame = 3
+
+[node name="kappa" parent="." instance=ExtResource("18_kappa")]
+position = Vector2(372, 332)
+animation = &"attack_west"
+autoplay = ""
+frame = 3
+
+[node name="chochin_obake" parent="." instance=ExtResource("19_chochin_obake")]
+position = Vector2(364, 166)
+animation = &"idle_west"
+autoplay = "idle_west"
+frame = 1

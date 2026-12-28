@@ -1,0 +1,19 @@
+{
+  "id": "test_beat",
+  "title": "测试节拍",
+  "artist": "框架内置 · 占位曲（上传真实歌曲后可删除）",
+  "bpm": 120,
+  "duration": 32.0,
+  "audio": "audio.wav",
+  "approach": 1.2,
+  "difficulties": {
+    "ez": {
+      "chart": "chart_ez.json",
+      "level": 3
+    },
+    "hd": {
+      "chart": "chart_hd.json",
+      "level": 8
+    }
+  }
+}

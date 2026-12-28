@@ -1,0 +1,60 @@
+{
+ "16": {
+  "ronin_blade_8dir": {
+   "cell": [
+    16,
+    16
+   ],
+   "rows": 1,
+   "cols": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "grip": [
+    8,
+    8
+   ],
+   "attach": "right wrist of the ronin attack / skill frames"
+  },
+  "slash_arc_wide": {
+   "cell": [
+    32,
+    32
+   ],
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": 5,
+   "fps": 16,
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "dash_dust": {
+   "cell": [
+    16,
+    16
+   ],
+   "frames": 4,
+   "fps": 12,
+   "anchor": [
+    8,
+    12
+   ]
+  }
+ }
+}

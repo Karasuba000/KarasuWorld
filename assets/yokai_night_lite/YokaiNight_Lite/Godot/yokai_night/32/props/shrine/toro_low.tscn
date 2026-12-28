@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://yokai_night/32/props/shrine/toro_low.png" id="1_toro_low"]
+[ext_resource type="Texture2D" path="res://yokai_night/32/lights/light_s.png" id="2_light_s"]
+
+[node name="toro_low" type="Sprite2D"]
+texture_filter = 1
+texture = ExtResource("1_toro_low")
+centered = false
+offset = Vector2(-16, -47)
+
+[node name="Light" type="PointLight2D" parent="."]
+position = Vector2(-4, -21)
+color = Color(1, 0.86, 0.62, 1)
+texture = ExtResource("2_light_s")
+texture_filter = 1
+visible = false

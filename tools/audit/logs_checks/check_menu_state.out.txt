@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+MENU_STATE clip=true hint_visible=false rows=5
+GO index=4 offset=336.0 row_h=84.0
+ROW 1 top=268.0 bottom=340.0 redact=false overlay_size=(0.0, 0.0)
+ROW 2 top=352.0 bottom=424.0 redact=false overlay_size=(0.0, 0.0)
+ROW 3 top=436.0 bottom=508.0 redact=false overlay_size=(0.0, 0.0)
+ROW 4 top=520.0 bottom=592.0 redact=false overlay_size=(0.0, 0.0)
+ROW 5 top=604.0 bottom=676.0 redact=true overlay_size=(508.0, 56.0)
+LIST rect=[P: (680.0, 79.0), S: (564.0, 1123.0)]

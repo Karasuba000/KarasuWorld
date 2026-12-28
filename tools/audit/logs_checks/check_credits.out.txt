@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CREDITS_SEEN=false
+RETURN=res://scenes/menu.tscn AUTO=false PENDING=false
+CONTENT_H=2051 TARGET=1599 ROLL_Y=270
+ROLES=14 THANKS=9
+REACHED_END=true LEAVING=true

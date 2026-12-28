@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK   res://scripts/play.gd
+OK   res://scripts/editor.gd
+OK   res://scripts/settings.gd
+OK   res://scripts/game.gd
+RESULT bad=0

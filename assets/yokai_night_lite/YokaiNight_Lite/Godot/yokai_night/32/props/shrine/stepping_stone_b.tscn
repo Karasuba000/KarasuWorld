@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://yokai_night/32/props/shrine/stepping_stone_b.png" id="1_stepping_stone_b"]
+
+[node name="stepping_stone_b" type="Sprite2D"]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("1_stepping_stone_b")
+centered = false
+offset = Vector2(-16, -31)

@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+NORMAL id=everything stream=AudioStreamOggVorbis playing=true bars=true
+BOSS_CLEAR id=black_wings stream=AudioStreamOggVorbis bars=true color=(0.298, 0.5608, 0.8588, 1.0)
+PANEL=true sliders=5

@@ -1,0 +1,9 @@
+WARNING: HMS 循环引用: a
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _warn_once (res://scripts/hms/motion_evaluator.gd:127)
+       [1] evaluate_world_transform (res://scripts/hms/motion_evaluator.gd:81)
+       [2] evaluate_world_transform (res://scripts/hms/motion_evaluator.gd:91)
+       [3] evaluate_world_transform (res://scripts/hms/motion_evaluator.gd:91)
+       [4] _run (res://tests/test_hms.gd:98)
+       [5] _initialize (res://tests/test_hms.gd:11)

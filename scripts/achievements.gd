@@ -4,7 +4,6 @@ extends Control
 
 var grid: GridContainer
 var count_lbl: Label
-var toast: Label
 var filter := "all"          ## all / got / locked
 var filter_buttons := {}
 
@@ -75,12 +74,6 @@ func _build_body() -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
-
-	toast = UIKit.tag(self, "已解锁的成就会在曲目结算时提示；此处仅用于查看存档记录。", 11, UIKit.DIM)
-	toast.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	toast.offset_left = 40
-	toast.offset_top = -40
-	toast.offset_bottom = -18
 
 func _rebuild() -> void:
 	for b in grid.get_children():

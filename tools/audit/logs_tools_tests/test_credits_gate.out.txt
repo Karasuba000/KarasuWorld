@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 单首魔王不触发片尾
+AFTER_FIVE cleared=5 unlocked=false
+PASS 当前第六首通关后请求片尾
+AFTER_SIX cleared=6 unlocked=true
+RESULT PASS

@@ -1,0 +1,9 @@
+WARNING: 谱面加载失败: ez (难度不存在)
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] load_chart (res://scripts/chart_loader.gd:138)
+       [1] _run (res://tools/audit/audit_editor.gd:57)
+WARNING: 4 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 73 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

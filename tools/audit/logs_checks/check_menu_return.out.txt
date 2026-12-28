@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PICK #1 -> everything (menu_pick=everything)
+RETURN sel=1 id=everything -> OK

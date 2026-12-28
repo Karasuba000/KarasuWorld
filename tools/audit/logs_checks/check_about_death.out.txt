@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FOUND id=about_death title=About death bpm=115.0 dur=133.608
+DIFFS=["ez"] LEVELS={ "ez": { "chart": "charts/ez.json", "level": 6.0, "name": "EZ 轻松" } }
+AUDIO_LEN=133.608
+NOTES=380 FX=37
+REST_NOTES=81 LAST_BEFORE=66.0 FIRST_AFTER=83.478
+FX_TYPES={ "vignette": 13, "flash": 5, "shake": 1, "zoom": 2, "chromatic": 3, "glitch": 4, "grayscale": 4, "no_signal": 1, "blackout": 2, "bass_drop": 1, "edge": 1 } LONG_GRAY=true LONG_NO_SIGNAL=true
+COUNT_MISMATCH
+MAT_CLASS=ShaderMaterial VISIBLE=true NOISE_LEFT=1.984
+SHADER_PARAMS amount=1.0 chroma=0.84 gray=0.84 fish=0.84 noise=0.77
+ABOUT_DEATH_CHECK=FAIL

@@ -1,0 +1,253 @@
+{
+ "grid": 32,
+ "anchor": "bottom-centre of the canvas (pixel row size-1)",
+ "lights": "light points {x, y, r s|m|l, kind warm|onibi|window} in canvas pixels; sprites light_<r>, light_onibi_<r>, light_window",
+ "collision": "[x, y, w, h] ground-contact rectangle in canvas pixels; null for decals, hanging items, bridges and stepping stones",
+ "unlit": "the same prop with its light off (day); 'file' is the lit version for lamps",
+ "props": [
+  {
+   "name": "bamboo_clump_small",
+   "zone": "graveyard",
+   "file": "props/graveyard/bamboo_clump_small.png",
+   "size": [
+    48,
+    64
+   ],
+   "anchor": [
+    24,
+    63
+   ],
+   "lights": [],
+   "collision": [
+    5,
+    48,
+    38,
+    16
+   ]
+  },
+  {
+   "name": "spider_lily_a",
+   "zone": "graveyard",
+   "file": "props/graveyard/spider_lily_a.png",
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    31
+   ],
+   "lights": [],
+   "collision": [
+    3,
+    16,
+    25,
+    16
+   ]
+  },
+  {
+   "name": "garden_rock_a",
+   "zone": "shrine",
+   "file": "props/shrine/garden_rock_a.png",
+   "size": [
+    32,
+    48
+   ],
+   "anchor": [
+    16,
+    47
+   ],
+   "lights": [],
+   "collision": [
+    7,
+    32,
+    18,
+    16
+   ]
+  },
+  {
+   "name": "jizo",
+   "zone": "shrine",
+   "file": "props/shrine/jizo.png",
+   "size": [
+    32,
+    48
+   ],
+   "anchor": [
+    16,
+    47
+   ],
+   "lights": [],
+   "collision": [
+    3,
+    32,
+    26,
+    16
+   ]
+  },
+  {
+   "name": "lion_dog_closed",
+   "zone": "shrine",
+   "file": "props/shrine/lion_dog_closed.png",
+   "size": [
+    48,
+    64
+   ],
+   "anchor": [
+    24,
+    63
+   ],
+   "lights": [],
+   "collision": [
+    2,
+    48,
+    43,
+    16
+   ]
+  },
+  {
+   "name": "lion_dog_open",
+   "zone": "shrine",
+   "file": "props/shrine/lion_dog_open.png",
+   "size": [
+    48,
+    64
+   ],
+   "anchor": [
+    24,
+    63
+   ],
+   "lights": [],
+   "collision": [
+    1,
+    48,
+    46,
+    16
+   ]
+  },
+  {
+   "name": "moss_boulder_a",
+   "zone": "shrine",
+   "file": "props/shrine/moss_boulder_a.png",
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    31
+   ],
+   "lights": [],
+   "collision": [
+    1,
+    14,
+    29,
+    16
+   ]
+  },
+  {
+   "name": "offering_box",
+   "zone": "shrine",
+   "file": "props/shrine/offering_box.png",
+   "size": [
+    48,
+    32
+   ],
+   "anchor": [
+    24,
+    31
+   ],
+   "lights": [],
+   "collision": [
+    5,
+    16,
+    37,
+    16
+   ]
+  },
+  {
+   "name": "stepping_stone_a",
+   "zone": "shrine",
+   "file": "props/shrine/stepping_stone_a.png",
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    31
+   ],
+   "lights": []
+  },
+  {
+   "name": "stepping_stone_b",
+   "zone": "shrine",
+   "file": "props/shrine/stepping_stone_b.png",
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    31
+   ],
+   "lights": []
+  },
+  {
+   "name": "toro_low",
+   "zone": "shrine",
+   "file": "props/shrine/toro_low.png",
+   "size": [
+    32,
+    48
+   ],
+   "anchor": [
+    16,
+    47
+   ],
+   "lights": [
+    {
+     "x": 12,
+     "y": 26,
+     "kind": "warm",
+     "r": "s"
+    }
+   ],
+   "unlit": "props/shrine/toro_low_unlit.png",
+   "collision": [
+    0,
+    29,
+    31,
+    16
+   ]
+  },
+  {
+   "name": "toro_tall",
+   "zone": "shrine",
+   "file": "props/shrine/toro_tall.png",
+   "size": [
+    48,
+    80
+   ],
+   "anchor": [
+    24,
+    79
+   ],
+   "lights": [
+    {
+     "x": 20,
+     "y": 37,
+     "kind": "warm",
+     "r": "m"
+    }
+   ],
+   "unlit": "props/shrine/toro_tall_unlit.png",
+   "collision": [
+    0,
+    64,
+    47,
+    16
+   ]
+  }
+ ]
+}

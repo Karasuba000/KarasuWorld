@@ -48,6 +48,7 @@ static func load_chart_raw(song: Dictionary, diff: String) -> Dictionary:
 	return {
 		"ok": true,
 		"notes": normalize_notes(chart.get("notes", [])),
+		"layers": ChartDoc.normalize_layers(chart.get("layers", [])),
 		"effects": normalize_effects(chart.get("effects", [])),
 		"motion": normalize_motion(chart.get("motion", {})),
 		"hp": chart.get("hp", {}),
@@ -161,6 +162,7 @@ static func load_chart(song: Dictionary, diff: String) -> Array:
 const EFFECT_TYPES := [
 	"shake", "flash", "zoom", "blackout", "rotate", "glitch", "flip",
 	"invert", "camera", "bass_drop", "dialogue", "text", "notify", "vignette", "window", "edge",
+	"chromatic", "grayscale", "fisheye", "no_signal",
 ]
 
 static func normalize_effects(raw_effects) -> Array:
@@ -181,6 +183,9 @@ static func normalize_effects(raw_effects) -> Array:
 		}
 		if raw.has("text"):
 			e["text"] = str(raw["text"]).substr(0, 40)
+		var layer_id := str(raw.get("layer", "")).strip_edges()
+		if layer_id != "":
+			e["layer"] = layer_id.substr(0, 32)
 		out.append(e)
 	out.sort_custom(func(a, b): return a["t"] < b["t"])
 	return out
@@ -217,6 +222,39 @@ static func normalize_notes(raw_notes) -> Array:
 			n["hp"] = snappedf(float(raw["hp"]), 0.01)
 		if raw.has("hp_miss"):
 			n["hp_miss"] = snappedf(float(raw["hp_miss"]), 0.01)
+		# 分层 / 单键扩展参数：缺省不写，旧谱面结果不变
+		var layer_id := str(raw.get("layer", "")).strip_edges()
+		if layer_id != "" and layer_id != ChartDoc.MAIN_LAYER_ID:
+			n["layer"] = layer_id
+		var pos = raw.get("pos", null)
+		if pos is Dictionary:
+			var px := float(pos.get("x", 0.0))
+			var py := float(pos.get("y", 0.0))
+			if absf(px) > 0.0001 or absf(py) > 0.0001:
+				n["pos"] = {"x": snappedf(px, 0.001), "y": snappedf(py, 0.001)}
+		for fkey in ["rot", "scale", "alpha", "speed"]:
+			if raw.has(fkey):
+				var fv := float(raw[fkey])
+				var fdef := 1.0 if fkey != "rot" else 0.0
+				if fkey == "speed":
+					fv = clampf(fv, ChartDoc.MIN_SPEED, ChartDoc.MAX_SPEED)
+				if absf(fv - fdef) > 0.0001:
+					n[fkey] = snappedf(fv, 0.001)
+		var mv = raw.get("move", null)
+		if mv is Dictionary:
+			var from_l := clampi(int(mv.get("from_lane", lane)), 0, Karazip.LANE_COUNT - 1)
+			var to_l := clampi(int(mv.get("to_lane", lane)), 0, Karazip.LANE_COUNT - 1)
+			if from_l != to_l:
+				n["move"] = {
+					"from_lane": from_l,
+					"to_lane": to_l,
+					"t0": snappedf(float(mv.get("t0", t)), 0.001),
+					"t1": snappedf(float(mv.get("t1", t)), 0.001),
+					"easing": str(mv.get("easing", "linear")),
+				}
+		var anim = raw.get("anim", null)
+		if anim is Dictionary and not (anim as Dictionary).is_empty():
+			n["anim"] = (anim as Dictionary).duplicate(true)
 		if n["type"] == "hold":
 			var end_t := float(raw.get("end", t + 0.5))
 			n["end"] = snappedf(maxf(end_t, t + 0.12), 0.001)
@@ -290,7 +328,7 @@ static func load_hp(song: Dictionary, diff: String) -> Dictionary:
 	}
 
 ## 谱面 JSON 文本（统一格式，编辑器保存用）
-static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Array = [], hp: Dictionary = {}, hp_events: Array = [], bpm_changes: Array = [], motion: Dictionary = {}) -> String:
+static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Array = [], hp: Dictionary = {}, hp_events: Array = [], bpm_changes: Array = [], motion: Dictionary = {}, layers: Array = []) -> String:
 	var clean: Array = []
 	for n in normalize_notes(notes):
 		clean.append(n)
@@ -302,6 +340,8 @@ static func chart_to_text(notes: Array, bpm: float, offset := 0.0, effects: Arra
 		"notes": clean,
 		"effects": normalize_effects(effects),
 	}
+	if not layers.is_empty():
+		data["layers"] = ChartDoc.normalize_layers(layers)
 	if not motion.is_empty():
 		var m := normalize_motion(motion)
 		if not (m["spaces"] as Array).is_empty() or not (m["tracks"] as Array).is_empty():

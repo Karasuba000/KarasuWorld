@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://yokai_night/32/props/shrine/offering_box.png" id="1_offering_box"]
+
+[node name="offering_box" type="Sprite2D"]
+texture_filter = 1
+texture = ExtResource("1_offering_box")
+centered = false
+offset = Vector2(-24, -31)

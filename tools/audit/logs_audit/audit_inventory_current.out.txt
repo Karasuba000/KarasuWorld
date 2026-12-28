@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AUDIT_CURRENT_INVENTORY files=271 lines=38695 groups={ "export_presets.cfg": 1, "project.godot": 1, "scenes": 21, "scripts": 48, "tests": 8, "tools": 192 }
+AUDIT_PLAINTEXT_SIGNING_FIELDS=true PYDEPS_GDIGNORE=false
