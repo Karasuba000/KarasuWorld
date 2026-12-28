@@ -69,6 +69,8 @@ ZIP 9.31 MiB，SHA-256 `163b839ba7f62f8a420da93a62beaa80013588d5d6b1eb30841e1a55
 
 接入点是 `scripts/hit_fx.gd`，只接管"光"的部分：轨道光带、火花线、飘字仍是程序绘制；贴图缺失或删除时自动退回纯矢量画法，不影响判定与帧率。
 
+尺寸按轨道宽比例计算（`lane_w × 1.4~2.0` 区间内随年龄增长），不再写死像素，因此 1280 桌面与手机窄屏占的比例一致；冲击环在大尺寸下会先用同一张柔光贴图把环心铺满，避免中间出现空洞。验收脚本：`tools/shot_fx_textures.gd`（三态对照）、`tools/shot_hitfx.gd`（真实舞台）、`tools/shot_fx_dense.gd`（8 连打 + 2 miss 同时压场，检查密集谱面可读性）。
+
 ### 探索地图 · 稻荷神社（2026-12-24 重制）
 
 - 场景物件：`assets/east_shrine_free/` 选收 **EAST — Free Sample**（作者 **mmorwynn**，<https://mmorwynn.itch.io/east-free-sample>）的 large 尺寸子集（shrines / gardens / houses / bamboo）。许可：可用于任何项目（含商用），无需署名，但不得把素材文件本身作为素材包转售或再分发；原文见 [`assets/east_shrine_free/README.txt`](assets/east_shrine_free/README.txt)。页面披露其素材由程序化生成器绘制（AI 辅助写代码，不是 AI 图像模型绘制）。

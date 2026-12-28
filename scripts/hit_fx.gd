@@ -5,9 +5,9 @@ extends RefCounted
 ## 全部用 CanvasItem 直接绘制，不依赖粒子节点/贴图；时间基于歌曲时间，暂停与 seek 不会错乱
 ## quality 由 play.gd 根据低配模式设置：0.6 时减少火花与环的分段，避免老设备掉帧
 
-const GLOW_TIME := 0.16        ## 轨道光带持续时间
+const GLOW_TIME := 0.19        ## 轨道光带持续时间
 const GLOW_ALPHA := 0.26       ## 光带峰值透明度
-const RING_TIME := 0.28
+const RING_TIME := 0.34
 const RING_ALPHA := 0.88
 const SPARK_TIME := 0.18
 const SPARK_ALPHA := 0.92
@@ -93,14 +93,17 @@ func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage
 		canvas.draw_line(Vector2(x, line_y - 3.0), Vector2(x, line_y + 3.0), Color(col, 0.85 * k), 2.0)
 		canvas.draw_line(Vector2(x + lane_w, line_y - 3.0), Vector2(x + lane_w, line_y + 3.0), Color(col, 0.85 * k), 2.0)
 		# 命中核心：perfect 用柔光 + 四角星 + 长射线三层叠出爆点，good 只用一层柔光球
+		# 尺寸全部按轨道宽算，不再写死像素：同一套效果在 1280 桌面和 720p 手机上都占同样比例的格子
 		var age_n: float = age / GLOW_TIME
 		var kind := str(g["kind"])
+		# 低配模式收 18%：贴图是柔边的，缩小后仍然可读，但不会糊满整条轨道
+		var lane_s: float = lane_w * (0.82 if quality < 0.7 else 1.0)
 		if kind == "perfect":
-			_draw_sprite(canvas, _tex_glow, Vector2(cx, line_y), 124.0 + 74.0 * age_n, 0.0, Color(UIKit.GOLD, 0.60 * pow(k, 1.2)))
-			_draw_sprite(canvas, _tex_star, Vector2(cx, line_y), 84.0 + 96.0 * age_n, age * 2.1, Color(1.0, 1.0, 1.0, 0.98 * pow(k, 0.8)))
-			_draw_sprite(canvas, _tex_rays, Vector2(cx, line_y), 104.0 + 132.0 * age_n, -age * 1.3, Color(col, 0.58 * pow(k, 1.4)))
+			_draw_sprite(canvas, _tex_glow, Vector2(cx, line_y), (0.86 + 0.46 * age_n) * lane_s, 0.0, Color(UIKit.GOLD, 0.62 * pow(k, 1.2)))
+			_draw_sprite(canvas, _tex_star, Vector2(cx, line_y), (0.62 + 0.60 * age_n) * lane_s, age * 2.1, Color(1.0, 1.0, 1.0, 0.98 * pow(k, 0.8)))
+			_draw_sprite(canvas, _tex_rays, Vector2(cx, line_y), (0.92 + 0.80 * age_n) * lane_s, -age * 1.3, Color(col, 0.58 * pow(k, 1.4)))
 		else:
-			_draw_sprite(canvas, _tex_glow, Vector2(cx, line_y), 96.0 + 56.0 * age_n, 0.0, Color(col, 0.70 * pow(k, 1.1)))
+			_draw_sprite(canvas, _tex_glow, Vector2(cx, line_y), (0.72 + 0.46 * age_n) * lane_s, 0.0, Color(col, 0.70 * pow(k, 1.1)))
 		if _tex_glow == null and _tex_star == null:
 			# 贴图全缺时的老样子：一个软圆 + 一个白点，保证低配/删素材也能看
 			canvas.draw_circle(Vector2(cx, line_y), 7.0 + 4.0 * (1.0 - k), Color(col, 0.22 * k))
@@ -114,13 +117,15 @@ func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage
 		var lane: int = int(r["lane"])
 		var cx: float = lane * lane_w + lane_w / 2.0
 		var k: float = 1.0 - age / RING_TIME
-		var max_r: float = minf(lane_w * 0.42, 118.0)
-		var radius: float = 6.0 + (1.0 - k) * max_r
+		var max_r: float = minf(lane_w * 0.62, 210.0)
+		var radius: float = lane_w * 0.12 + (1.0 - k) * max_r
 		var col: Color = r["color"]
 		var a: float = RING_ALPHA * pow(k, 1.35)
-		# 冲击环：贴图负责柔光，细矢量环负责锐利边缘（只剩矢量时直接用粗线顶上）
+		# 冲击环：先铺一层更大的柔光把环心填住（不然大尺寸下中间是个空洞），
+		# 再叠环形贴图，最后用细矢量环勾出波前
 		var ring_d: float = radius * 2.06
-		_draw_sprite(canvas, _tex_ring, Vector2(cx, line_y), ring_d, 0.0, Color(col, a * 0.78))
+		_draw_sprite(canvas, _tex_glow, Vector2(cx, line_y), radius * 2.9, 0.0, Color(col, a * 0.30))
+		_draw_sprite(canvas, _tex_ring, Vector2(cx, line_y), ring_d, 0.0, Color(col, a * 0.62))
 		if _tex_ring == null:
 			canvas.draw_arc(Vector2(cx, line_y), radius, 0.0, TAU, 48, Color(col, a), 2.5, true)
 		else:
@@ -162,9 +167,9 @@ func draw_on(canvas: CanvasItem, now: float, line_y: float, lane_w: float, stage
 		var k: float = 1.0 - age / MISS_TIME
 		var cx: float = lane * lane_w + lane_w / 2.0
 		canvas.draw_rect(Rect2(x, line_y - 16.0, lane_w, 32.0), Color(UIKit.DANGER, MISS_ALPHA * k))
-		# 灰烬/焦痕贴图：让"没打中"落下来的是一团散开的影子，而不是只有两条红线
 		# 落空留的是"灰烟"：红底压红看不见、红底压黑在暗背景上也看不见，灰白粉末状才读得出来
-		_draw_sprite(canvas, _tex_scorch, Vector2(cx, line_y), 140.0 + 92.0 * (1.0 - k), 0.0, Color(0.62, 0.58, 0.60, 0.62 * pow(k, 0.9)))
+		var lane_f: float = lane_w * (0.82 if quality < 0.7 else 1.0)
+		_draw_sprite(canvas, _tex_scorch, Vector2(cx, line_y), (0.90 + 0.62 * (1.0 - k)) * lane_f, 0.0, Color(0.62, 0.58, 0.60, 0.62 * pow(k, 0.9)))
 		var span: float = minf(lane_w * 0.10, 20.0)
 		canvas.draw_line(Vector2(cx - span, line_y - span), Vector2(cx + span, line_y + span), Color(UIKit.DANGER, 0.85 * k), 2.0, true)
 		canvas.draw_line(Vector2(cx + span, line_y - span), Vector2(cx - span, line_y + span), Color(UIKit.DANGER, 0.85 * k), 2.0, true)
