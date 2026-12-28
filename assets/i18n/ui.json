@@ -534,6 +534,8 @@
     "story.hint_skip": "快进中",
     "story.skip_unseen_stop": "读到没读过的句子，跳过停在这里。",
     "settings.volume_bgm": "音乐",
+    "settings.field_motion": "轨道律动",
+    "settings.field_motion_hint": "轨道随鼓点起伏、命中冲拳、左右轻摆的幅度。0% 完全静止。",
     "settings.volume_se": "音效",
     "editor.bpm_save_first": "BPM 已从 %s 改为 %s，但音符还是旧时间。先点「重排全谱 %s→%s」再保存。"
   },
@@ -1500,6 +1502,8 @@
     "story.hint_skip": "Skipping",
     "story.skip_unseen_stop": "Stopped at the first unread line.",
     "settings.volume_bgm": "Music",
-    "settings.volume_se": "Sound Effects"
+    "settings.volume_se": "Sound Effects",
+    "settings.field_motion": "Field motion",
+    "settings.field_motion_hint": "How much the lanes bob on the beat, punch on hits and sway left to right. 0% freezes it completely."
   }
 }

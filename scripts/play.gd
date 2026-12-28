@@ -452,6 +452,17 @@ var glitch_layer: Control
 var vignette_layer: Control
 var invert_rect: ColorRect
 var stage_base_pos := Vector2.ZERO
+## 轨道律动（随鼓呼吸 / 命中冲拳 / 左右摆）
+## 全部是可关可调的微动：设置里 field_motion 0~1，光敏模式下自动砍半
+var field_motion := 0.7
+var field_punch := 0.0        ## 命中冲拳：0.12s 内衰减，最多 1.2% 放大
+var field_kick := 0.0         ## 低频冲击：轨道整体下沉，指数回落
+var field_sway := 0.0         ## 左右摆：每拍翻向，±0.28 度
+var field_sway_dir := 1.0
+var field_sway_t := 0.0
+var _sway_cd := 0.0            ## 摆向翻转的冷却，避免连打时每帧抖
+var _combo_mark := 0           ## 已触发过的连击里程碑，断连后回落
+
 var cam_left := 0.0
 var cam_total := 1.0
 var cam_vec := Vector2.ZERO
@@ -571,6 +582,12 @@ func _ready() -> void:
 		_boss_prepare()
 	fx = HitFx.new()
 	fx.quality = 0.6 if bool(Game.settings.get("perf_low", false)) else 1.0
+	# 轨道律动强度：默认 0.7，光敏模式减半（只减不归零，玩家仍能靠它读拍）
+	field_motion = clampf(float(Game.settings.get("field_motion", 0.7)), 0.0, 1.0)
+	if bool(Game.settings.get("photosensitive", false)):
+		field_motion *= 0.5
+	if bool(Game.settings.get("perf_low", false)):
+		field_motion *= 0.7
 	_prepare_chords()
 	effects = ChartLoader.load_effects(song, diff)
 	# 开场留白：整份谱面往后挪，音频也等这么久才起播（见 _start_audio）。
@@ -1630,6 +1647,26 @@ func _spawn_dialogue(text: String, dur: float) -> void:
 	tw.tween_property(panel, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(panel.queue_free)
 
+## 节拍脉冲：0 在拍点、随后指数回落。
+## 用谱面自带的 BPM 直接算相位，而不是再做一次音频分析——判定本来就以 BPM/offset 为准，
+## 所以轨道点头和判定的拍点是同一套时间基准，不会越跳越飘。
+## 每 4 拍（强拍）给满值，其余拍弱一点，律动才有轻重。
+func _beat_pulse() -> float:
+	var bpm := maxf(base_bpm, 30.0)
+	var bl := 60.0 / bpm
+	var ph := fmod(maxf(now, 0.0), bl)
+	var k := exp(-ph * (11.0 / maxf(bl, 0.05)))
+	var bi := int(floor(maxf(now, 0.0) / bl)) % 4
+	return clampf(k * (1.0 if bi == 0 else 0.78), 0.0, 1.0)
+
+
+## 命中冲拳：perfect 满、good 六成；miss 不触发（落空本来就该是"空"，不该有回弹奖励）
+func _field_punch(grade: String) -> void:
+	if field_motion <= 0.001:
+		return
+	field_punch = minf(1.0, field_punch + (1.0 if grade == "perfect" else 0.6))
+
+
 ## 持续型特效的强度曲线：前 85% 保持满强度，最后 15% 收掉
 ## （闪白这类瞬间型特效仍走线性衰减，见 _update_screen_fx）
 func _sustain_k(left: float, total: float) -> float:
@@ -1666,19 +1703,44 @@ func _update_screen_fx(delta: float) -> void:
 		zoom_left = maxf(zoom_left - delta, 0.0)
 	if flip_left > 0.0:
 		flip_left = maxf(flip_left - delta, 0.0)
+	# ── 轨道律动 ──
+	# 三个通道叠在轨道板上，轨道内部几何、判定与触控矩形都不动：
+	# ① kick：低频一砸，轨道整体往下沉几像素（"跟着鼓点头"）
+	# ② punch：命中瞬间整块板收一下再弹回（冲拳），perfect 满、good 六成
+	# ③ sway：每次砸到重音就翻一次方向，左右各摆零点几度
+	field_punch = maxf(field_punch - delta * 7.0, 0.0)
+	var bp := _beat_pulse()
+	var kick_target := clampf(bp * 1.7, 0.0, 1.0) if field_motion > 0.001 else 0.0
+	field_kick = lerpf(field_kick, kick_target, clampf(delta * 16.0, 0.0, 1.0))
+	if field_motion > 0.001:
+		_sway_cd = maxf(_sway_cd - delta, 0.0)
+		if bp > 0.30 and _sway_cd <= 0.0:
+			field_sway_dir = -field_sway_dir
+			_sway_cd = 0.30
+		var sway_target := field_sway_dir * (0.30 + clampf(bp * 1.2, 0.0, 1.0) * 0.70)
+		field_sway = lerpf(field_sway, sway_target, clampf(delta * 7.0, 0.0, 1.0))
+	else:
+		field_sway = lerpf(field_sway, 0.0, clampf(delta * 9.0, 0.0, 1.0))
+
 	if stage != null:
 		stage.pivot_offset = stage.size * 0.5
 		var zk := _sustain_k(zoom_left, zoom_total) if zoom_left > 0.0 else 0.0
-		var sx := 1.0 + 0.10 * zoom_strength * zk
-		var sy := sx * (-1.0 if flip_left > 0.0 else 1.0)
+		var mot := field_motion
+		var punch := field_punch * 0.022 * mot
+		var sx := 1.0 + 0.10 * zoom_strength * zk + punch
+		var sy := (1.0 + 0.10 * zoom_strength * zk + punch * 0.55) * (-1.0 if flip_left > 0.0 else 1.0)
 		stage.scale = Vector2(sx, sy)
+		stage.rotation = deg_to_rad(field_sway * 1.05 * mot)
 
-	# 镜头平移
+	# 镜头平移 + 律动位移：先算总偏移再一次性赋值，免得两段互相覆盖
+	var off := Vector2.ZERO
 	if cam_left > 0.0:
 		cam_left = maxf(cam_left - delta, 0.0)
-		stage.position = stage_base_pos + cam_vec * _sustain_k(cam_left, cam_total)
-	elif stage != null and stage.position != stage_base_pos:
-		stage.position = stage_base_pos
+		off += cam_vec * _sustain_k(cam_left, cam_total)
+	off.y += (field_kick * 12.0 + field_punch * 3.5) * field_motion
+	off.x += field_sway * 2.4 * field_motion
+	if stage != null and stage.position != stage_base_pos + off:
+		stage.position = stage_base_pos + off
 
 	# 黑场
 	if black_left > 0.0:
@@ -2712,6 +2774,7 @@ func _press_lane(lane: int) -> void:
 		note["holding"] = true
 		note["head_grade"] = hgrade
 		fx.spawn_hit(lane, hgrade, str(hres["tag"]), now)
+		_field_punch(hgrade)
 		_play_sfx(hgrade, lane)
 		if boss_hp:
 			_hp_add(float(note.get("hp", hp_hit)))
@@ -2742,6 +2805,7 @@ func _press_lane(lane: int) -> void:
 	combo += 1
 	max_combo = maxi(max_combo, combo)
 	fx.spawn_hit(lane, grade, str(res["tag"]), now)
+	_field_punch(grade)
 	_play_sfx(grade, lane)
 	_refresh_hud()
 	# 命中回血：音符可带 hp 覆盖，否则用谱面统一值
@@ -2896,6 +2960,7 @@ func _update_catches() -> void:
 			max_combo = maxi(max_combo, combo)
 			hits += 1
 			fx.spawn_hit(lane, "perfect", "", now)
+			_field_punch("perfect")
 			_play_sfx("perfect", lane)
 			_refresh_hud()
 		elif now > jt + 0.16:
@@ -2929,6 +2994,7 @@ func _complete_hold(n: Dictionary) -> void:
 	max_combo = maxi(max_combo, combo)
 	hits += 1
 	fx.spawn_hit(int(n["lane"]), grade, "", now)
+	_field_punch(grade)
 	# 长条按规则不带音效
 	_refresh_hud()
 
@@ -2990,6 +3056,14 @@ func _force_miss_rest() -> void:
 func _refresh_hud() -> void:
 	if hud_score != null:
 		hud_score.text = str(score)
+	# 连击里程碑：每 50 连给一次整体的推镜 + 冲拳，让长串有"涨潮"的层次，
+	# 但不做闪白（闪白是光敏雷区，长串里每 50 连闪一下会很难受）
+	if combo < _combo_mark:
+		_combo_mark = (combo / 50) * 50
+	if combo >= 50 and combo % 50 == 0 and combo > _combo_mark and field_motion > 0.001:
+		_combo_mark = combo
+		_trigger_fx({"type": "zoom", "strength": 0.55 + 0.15 * float(mini(combo / 50, 4)), "duration": 0.28})
+		field_punch = minf(1.0, field_punch + 0.8)
 	# 连击 1–4 不显示，从第 5 连开始出现；用透明度隐藏，保留占位高度，
 	# 否则 AUTO PLAY 会在连击出现/断开时上下跳。
 	var show_combo := combo >= 5

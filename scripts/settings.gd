@@ -15,6 +15,8 @@ var bgm_value: Label
 var se_slider: HSlider
 var se_value: Label
 var hit_value: Label
+var field_slider: HSlider
+var field_value: Label
 var speed_value: Label
 var offset_value: Label
 var visual_value: Label
@@ -173,6 +175,15 @@ func _fill_audio(box: VBoxContainer) -> void:
 	)
 	hit_value = _last_value
 	hit_value.text = "%d%%" % int(hit_slider.value)
+
+	field_slider = _slider_row(box, Loc.t("settings.field_motion"), 0, 100, float(Game.settings.get("field_motion", 0.7)) * 100.0,
+		func(v: float) -> void:
+			field_value.text = "%d%%" % int(v)
+			Game.set_setting("field_motion", v / 100.0)
+	)
+	field_value = _last_value
+	field_value.text = "%d%%" % int(field_slider.value)
+	UIKit.label(box, Loc.t("settings.field_motion_hint"), 11, UIKit.DIM)
 
 	var row := UIKit.hbox(box, 10)
 	var b_preview := UIKit.button(row, "试听打击音", Vector2(160, 42), 15)
