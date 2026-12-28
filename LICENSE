@@ -10,6 +10,16 @@ Copyright (c) 2026 Karasuba. All rights reserved.
 第三方音乐、音效、曲绘与其他素材不适用上述授权，其版权归各自权利人所有，
 并按各自原始许可使用。详见 ASSETS.md。
 
+## 非商业定位（2026-12-29 起）
+
+本项目以非商业方式发布与维护：不售卖，无内购，不投放广告，不接受赞助或捐赠，
+也不进行商业发行。由此有两条推论：
+
+1. 项目本身可以采纳「仅限非商业使用」的第三方素材（例如 CC BY-NC 系列），
+   前提是作者、来源与许可记录在 ASSETS.md，并按许可要求署名。
+2. 这条放宽只作用于「本项目能否使用该素材」，不改变本许可对下游的限制：
+   任何人仍不得把本作或其素材用于商业用途，也不得据此主张获得商业授权。
+
 本项目按“现状”提供，不附带任何明示或默示担保。
 
 ---
@@ -24,5 +34,18 @@ commercial purposes without prior written permission.
 
 Third-party music, sound effects, and artwork are not covered by this license and
 remain the property of their respective owners. See ASSETS.md for details.
+
+## Non-commercial positioning (since 2026-12-29)
+
+This project is published and maintained on a non-commercial basis: it is not sold,
+has no microtransactions, no ads, no sponsorship or donation entry, and is not
+commercially distributed. Two consequences follow:
+
+1. The project itself may adopt third-party assets licensed for non-commercial use
+   only (CC BY-NC and similar), provided author, source and licence are recorded in
+   ASSETS.md and attribution requirements are met.
+2. That allowance applies only to whether this project may use such assets. It does
+   not change the restrictions above for anyone downstream: no one may use this work
+   or its assets commercially, and nothing here grants a commercial licence.
 
 THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

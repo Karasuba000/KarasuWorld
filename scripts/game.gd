@@ -160,7 +160,8 @@ var credits_pending := false
 var result_bg: Texture2D = null
 
 ## 界面音效：所有按钮统一“电子”，选歌列表切换“金属”。用多个播放器避免连续点击互相截断。
-const UI_SFX_PATH := "res://assets/sfx/electronic/hit_perfect.wav"
+## 点击音不再复用打击音：打击音带低频实体与长尾，用来点按钮会闷、连点会糊；
+## 这里改成更短（22ms）、更轻（峰值 0.30）、去掉低频的“嗒”，二十次连点也不累。
 const PREVIEW_TUNING_DEFAULT := {"start": 10.0, "fade_in": 0.8, "fade_out": 1.2, "fade": true, "length": 7.0}
 var _ui_sfx_stream: AudioStream
 var _list_sfx_stream: AudioStream
@@ -566,13 +567,13 @@ func set_dev_boss_unlock(v: bool) -> void:
 # ---------- 界面音效 / 音频分析总线 ----------
 
 func _setup_ui_sfx() -> void:
-	_ui_sfx_stream = load(UI_SFX_PATH)
+	_ui_sfx_stream = _make_ui_click_stream()
 	_list_sfx_stream = _make_list_switch_stream()
 	for i in 4:
 		var p := AudioStreamPlayer.new()
 		p.name = "UiClick%d" % i
 		p.stream = _ui_sfx_stream
-		p.volume_db = -17.0
+		p.volume_db = -12.0
 		add_child(p)
 		_ui_sfx_players.append(p)
 	for i in 3:
@@ -582,6 +583,41 @@ func _setup_ui_sfx() -> void:
 		p.volume_db = -12.0
 		add_child(p)
 		_list_sfx_players.append(p)
+
+## 按钮点击音：22ms 短“嗒”，只留中高频与一点空气声，没有低频，连点不糊。
+func _make_ui_click_stream() -> AudioStreamWAV:
+	var rate := 44100
+	var frames := int(rate * 0.022)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0x434C4943  # "CLIC"
+	var fade_out := int(rate * 0.004)
+	var raw := PackedFloat32Array()
+	raw.resize(frames)
+	var peak := 0.0
+	for i in frames:
+		var t := float(i) / float(rate)
+		var s := sin(TAU * 1320.0 * t) * 0.52 * exp(-t / 0.0060)
+		s += sin(TAU * 2210.0 * t) * 0.22 * exp(-t / 0.0032)
+		s += rng.randf_range(-1.0, 1.0) * 0.16 * exp(-t / 0.0012)
+		if i < 60:  # 1.4ms 起音，避免削出一声“啪”
+			s *= float(i) / 60.0
+		var tail := frames - 1 - i
+		if tail < fade_out:
+			s *= float(tail) / float(fade_out)
+		raw[i] = s
+		if absf(s) > peak:
+			peak = absf(s)
+	var g := 0.30 / maxf(peak, 0.0001)
+	for i in frames:
+		data.encode_s16(i * 2, clampi(int(raw[i] * g * 32767.0), -32768, 32767))
+	var st := AudioStreamWAV.new()
+	st.format = AudioStreamWAV.FORMAT_16_BITS
+	st.mix_rate = rate
+	st.stereo = false
+	st.data = data
+	return st
 
 ## 选歌列表切换音：程序化金属“哒”声，比复用打击音更清楚
 func _make_list_switch_stream() -> AudioStreamWAV:

@@ -18,7 +18,7 @@ Custom `karazip` packs · custom-pack import / export · built-in chart editor �
 
 ## Download
 
-The current public build is **v0.10.0A-0001**. It completes the story player (auto, skip, dialogue log, hide UI, mute), adds resume-from-line, seen tracking, sprite expression variants and a close-up framing tier, and removes the sponsor pop-up from Settings entirely. Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases).
+The current public build is **v0.10.0A-0001**. It completes the story player (auto, skip, dialogue log, hide UI, mute), adds resume-from-line, seen tracking, sprite expression variants and a close-up framing tier, clears the sponsor entry from Settings and every sponsor link from the repository, and replaces the hit sounds with synthesised ones. From this build on the project is non-commercial — see [About commercial use](#about-commercial-use). Players do not need to clone the source — download from [Releases](https://github.com/Karasuba000/KarasuWorld/releases).
 
 | Platform | File | Size | Install |
 |---|---|---|---|
@@ -246,13 +246,11 @@ Then fill in local paths and the Android keystore under Project → Export in Go
 - A `.karasave` exported from Settings goes wherever the player chooses and contains save, account, settings and avatar — not song packs or audio. The game never uploads it.
 - To fully reset, delete `save.json`, `save.json.bak`, `save.pre_*.json` and `save.corrupt.*.json`; deleting only the main file lets the next launch fall back to `.bak`. To clear the account too, delete `account.json` and `account.pre_import.json`.
 
-## About sponsorship
+## About commercial use
 
-The in-game sponsor entry is gone: the QR pop-up under Settings → Mystery Button has been removed entirely. Only this page keeps a link:
+This project is not run for profit: no paid content, no microtransactions, no ads, and no sponsorship or donation entry — no payment method or QR code appears in the game, this README or the repository any more. It is maintained in the author's spare time, so update pace follows available energy rather than income.
 
-- Afdian page: <https://afdian.com/a/kskblzdjd114>
-
-Sponsorship is entirely optional and does not affect content, update frequency or download access. The game itself no longer shows any sponsor prompt, QR code or redirect.
+Because the release is non-commercial, some assets licensed for non-commercial use only (CC BY-NC and similar) can be adopted, provided the author, source and licence are recorded in `ASSETS.md`. In the other direction, this project grants no commercial rights to anyone: the game and its assets may not be sold, paywalled, ad-monetised, or bundled into any product run for profit. Personal play, recordings, streams and fan works are unrestricted — credit is enough.
 
 ## Known gaps / roadmap
 
@@ -276,7 +274,9 @@ Sponsorship is entirely optional and does not affect content, update frequency o
 - **Close-up framing tier**: a fourth vertical tier `特写` anchors the sprite to the top and scales it to 1.45× viewport height. In normal framing the face is only 4–6% of the screen, so expression variants are invisible; the close-up is what makes them readable.
 - **Audio layer**: BGM and SE buses with separate volume sliders, plus `<音乐>` / `<音效>` story commands and a `音乐:` header meta. The typing tick is synthesised at runtime and adds no payload. The repository still ships no BGM tracks, so that bus has a player but no material.
 - **Mobile**: reads the system safe area; tool buttons are 84×44, above the touch minimum.
-- **Sponsor entry removed**: the QR pop-up under Settings → Mystery Button is deleted; the game shows no sponsor prompt anywhere.
+- **Sponsor entry removed**: the QR pop-up under Settings → Mystery Button is deleted; the last sponsor link in the repository, the QR asset (`assets/ui/afdian_qr.png`) and its crop script are cleared as well. The README section is now "About commercial use", and the game shows no sponsor prompt anywhere.
+- **Project goes non-commercial**: no sales, no microtransactions, no ads, no sponsorship or donations, no commercial distribution. The asset policy opens up to non-commercial-only material (CC BY-NC and similar) under the rules recorded in `ASSETS.md`; commercial use by anyone downstream stays prohibited.
+- **Hit sounds rebuilt**: all twelve — three styles (wood / metal / electronic) × perfect / good / miss — are now synthesised by `tools/gen_hit_sfx.gd`: transient noise plus low body plus partials plus tail, with the three judgements separated by brightness and length instead of volume alone, and a fade at the end. Peaks sit at 0.58 / 0.42 / 0.30. 16-bit, 44.1 kHz, mono, no third-party samples.
 - **Versions**: source `config/version` and export metadata are now `0.10.0A-0001`, Windows file/product version `0.10.0.1`, Android `versionCode 26` / `versionName 0.10.0A-0001`.
 
 ### 0.9.2 · 2026-12-08
