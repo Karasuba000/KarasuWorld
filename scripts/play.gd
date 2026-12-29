@@ -463,6 +463,8 @@ var field_sway_t := 0.0
 var _sway_cd := 0.0            ## 摆向翻转的冷却，避免连打时每帧抖
 var _combo_mark := 0           ## 已触发过的连击里程碑，断连后回落
 var lane_flash := [0.0, 0.0, 0.0, 0.0]   ## 每轨命中亮度（判定线局部点亮），指数回落
+var lane_miss := [0.0, 0.0, 0.0, 0.0]    ## 每轨漏击的暗痕，回得比命中光慢，读起来像"塌了一块"
+var field_dip := 0.0          ## 漏击下坠：命中是弹起来，漏击是压下去
 
 var cam_left := 0.0
 var cam_total := 1.0
@@ -1671,6 +1673,14 @@ func _field_punch(grade: String, lane: int = -1) -> void:
 	field_punch = minf(1.0, field_punch + (1.0 if grade == "perfect" else 0.6))
 
 
+## 漏击反馈：该轨压出一道暗痕，整块板同时往下沉一下。
+## 和命中相反——命中往上弹，漏击往下塌，不看数字也知道这下手滑了。
+func _field_miss(lane: int) -> void:
+	if lane >= 0 and lane < lane_miss.size():
+		lane_miss[lane] = 1.0
+	field_dip = minf(1.0, field_dip + 0.5)
+
+
 ## 持续型特效的强度曲线：前 85% 保持满强度，最后 15% 收掉
 ## （闪白这类瞬间型特效仍走线性衰减，见 _update_screen_fx）
 func _sustain_k(left: float, total: float) -> float:
@@ -1715,6 +1725,10 @@ func _update_screen_fx(delta: float) -> void:
 	field_punch = maxf(field_punch - delta * 7.0, 0.0)
 	for _i in lane_flash.size():
 		lane_flash[_i] = maxf(float(lane_flash[_i]) - delta * 5.5, 0.0)
+	# 漏击的暗痕回得慢一些：命中的光要“啪”地一下，漏掉的坑要留一口气，攒起来才有压力
+	for _i in lane_miss.size():
+		lane_miss[_i] = maxf(float(lane_miss[_i]) - delta * 3.2, 0.0)
+	field_dip = maxf(field_dip - delta * 6.0, 0.0)
 	var bp := _beat_pulse()
 	var kick_target := clampf(bp * 1.7, 0.0, 1.0) if field_motion > 0.001 else 0.0
 	field_kick = lerpf(field_kick, kick_target, clampf(delta * 16.0, 0.0, 1.0))
@@ -1743,7 +1757,7 @@ func _update_screen_fx(delta: float) -> void:
 	if cam_left > 0.0:
 		cam_left = maxf(cam_left - delta, 0.0)
 		off += cam_vec * _sustain_k(cam_left, cam_total)
-	off.y += (field_kick * 12.0 + field_punch * 3.5) * field_motion
+	off.y += (field_kick * 12.0 + field_punch * 3.5 + field_dip * 7.0) * field_motion
 	off.x += field_sway * 2.4 * field_motion
 	if stage != null and stage.position != stage_base_pos + off:
 		stage.position = stage_base_pos + off
@@ -2668,6 +2682,7 @@ func _boss_press_forbidden(note: Dictionary, lane: int) -> void:
 	combo = 0
 	counts["miss"] += 1
 	fx.spawn_miss(lane, now)
+	_field_miss(lane)
 	_play_sfx("miss", lane)
 	if boss_hp:
 		hp = maxf(0.0, hp - absf(hp_forb_press))
@@ -2855,6 +2870,7 @@ func _check_misses() -> void:
 				n["dim"] = true
 				n["vanish_at"] = now
 			fx.spawn_miss(int(n["lane"]), now)
+			_field_miss(int(n["lane"]))
 			_play_sfx("miss", int(n["lane"]))
 			miss_cursor += 1
 			_refresh_hud()
@@ -2978,6 +2994,7 @@ func _update_catches() -> void:
 			counts["miss"] += 1
 			combo = 0
 			fx.spawn_miss(lane, now)
+			_field_miss(lane)
 			_play_sfx("miss", lane)
 			_refresh_hud()
 
@@ -3016,6 +3033,7 @@ func _fail_hold(n: Dictionary) -> void:
 	counts["miss"] += 1
 	combo = 0
 	fx.spawn_miss(int(n["lane"]), now)
+	_field_miss(int(n["lane"]))
 	_refresh_hud()
 
 func _resolved() -> int:
@@ -3076,6 +3094,10 @@ func _refresh_hud() -> void:
 	if hud_combo != null:
 		hud_combo.text = str(combo) if show_combo else "0"
 		hud_combo.modulate.a = 1.0 if show_combo else 0.0
+		# 连击数字跟判定线一起转金：上下同一套节奏，不会各说各话
+		var ck := clampf((float(combo) - 60.0) / 140.0, 0.0, 1.0)
+		var cf := BOSS_RED if boss_hp else Color(UIKit.ACCENT)
+		hud_combo.add_theme_color_override("font_color", cf.lerp(Color(UIKit.GOLD), ck))
 	if hud_combo_label != null:
 		hud_combo_label.text = Loc.t("hud.combo")
 		hud_combo_label.modulate.a = 1.0 if show_combo else 0.0
@@ -3497,7 +3519,10 @@ func _draw_stage() -> void:
 	var stripe_col := Color(1, 1, 1, 0.045).lerp(Color(BOSS_RED, 0.055), red_k)
 	var edge_outer := Color("#2A3340").lerp(Color("#7A1C22"), red_k)
 	var edge_inner := Color(1, 1, 1, 0.13).lerp(Color(BOSS_RED, 0.14), red_k)
-	var accent := Color(UIKit.ACCENT).lerp(BOSS_RED, red_k)
+	# 连击越高，判定线和键位板越往金里走：60 连开始透金，200 连全金。
+	# 不做闪白，只换色加粗细——长串里能明确感到"越打越亮"，又不刺眼。
+	var gold_k := clampf((float(combo) - 60.0) / 140.0, 0.0, 1.0)
+	var accent := Color(UIKit.ACCENT).lerp(Color(UIKit.GOLD), gold_k * 0.85).lerp(BOSS_RED, red_k)
 
 	# 轨道面：四条边界都指向屏幕上方同一个收敛点（_horizon），判定线以下继续张开
 	var board := PackedVector2Array([
@@ -3536,18 +3561,47 @@ func _draw_stage() -> void:
 	if field_motion > 0.001:
 		breath += 0.55 * field_motion * _beat_pulse()
 	stage.draw_rect(Rect2(0, line_y - 3.0, w, 6.0), Color(0, 0, 0, 0.55))
-	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.22 * breath), 5.0)
-	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.95), 2.0 * breath)
+	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.22 * breath), 5.0 * (1.0 + 0.4 * gold_k))
+	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.95), 2.0 * breath * (1.0 + 0.3 * gold_k))
 	stage.draw_line(Vector2(0, line_y - 0.5), Vector2(w, line_y - 0.5), Color(1, 1, 1, 0.38 * breath), 1.0)
 	# 命中瞬间该轨亮一下：一条向上的短光柱 + 线段提亮，让"打中了哪一条"一眼可见
 	for i in 4:
 		var lf: float = lane_flash[i] if i < lane_flash.size() else 0.0
-		if lf <= 0.01:
-			continue
+		# 按住长条期间该轨保持微亮：手感上是"这条还挂在手上"，松手就灭
+		if bool(held[i]):
+			lf = maxf(lf, 0.40)
 		var lx0 := _x_at(float(i) * lane_w, line_y, line_y, center)
 		var lx1 := _x_at(float(i + 1) * lane_w, line_y, line_y, center)
-		stage.draw_rect(Rect2(lx0, line_y - 54.0, lx1 - lx0, 54.0), Color(accent, 0.15 * lf))
-		stage.draw_line(Vector2(lx0 + 3.0, line_y), Vector2(lx1 - 3.0, line_y), Color(1, 1, 1, 0.55 * lf), 2.5)
+		if lf > 0.01:
+			# 命中光:一个由亮到透的梯形光锥（顶点色渐变），底宽顶窄,
+			# 读起来是"从判定线往上炸出去一束光",不是横着糊一道色带
+			var lh := 62.0 * (1.0 + 0.40 * lf)
+			var bw := (lx1 - lx0) * 0.88
+			var tw := bw * 0.44
+			var cx := (lx0 + lx1) * 0.5
+			var c_bot := Color(accent, 0.38 * lf)
+			var c_top := Color(accent, 0.0)
+			stage.draw_polygon(PackedVector2Array([
+				Vector2(cx - bw * 0.5, line_y), Vector2(cx + bw * 0.5, line_y),
+				Vector2(cx + tw * 0.5, line_y - lh), Vector2(cx - tw * 0.5, line_y - lh),
+			]), PackedColorArray([c_bot, c_bot, c_top, c_top]))
+			stage.draw_line(Vector2(lx0 + 3.0, line_y), Vector2(lx1 - 3.0, line_y), Color(1, 1, 1, 0.55 * lf), 2.5)
+		# 漏击：同一位置压一条暗红短痕，比命中矮、比命中闷，留着让"漏了哪条"看得见
+		var lm: float = lane_miss[i] if i < lane_miss.size() else 0.0
+		if lm > 0.01:
+			# 漏击:同样是个梯形,但暗红、矮、越往上越淡,像判定线被压塌了一块
+			var mh := 34.0 * (1.0 + 0.25 * lm)
+			var mw := (lx1 - lx0) * 0.90
+			var mtw := mw * 0.50
+			var mx := (lx0 + lx1) * 0.5
+			var m_bot := Color(0.40, 0.08, 0.10, 0.26 * lm)
+			var m_top := Color(0.40, 0.08, 0.10, 0.0)
+			stage.draw_polygon(PackedVector2Array([
+				Vector2(mx - mw * 0.5, line_y), Vector2(mx + mw * 0.5, line_y),
+				Vector2(mx + mtw * 0.5, line_y - mh), Vector2(mx - mtw * 0.5, line_y - mh),
+			]), PackedColorArray([m_bot, m_bot, m_top, m_top]))
+			stage.draw_line(Vector2(lx0 + 6.0, line_y + 2.0), Vector2(lx1 - 6.0, line_y + 2.0),
+				Color(0.62, 0.14, 0.16, 0.40 * lm), 2.0)
 	for i in 5:
 		var bx := float(i) * lane_w
 		var tick := Color(accent, 0.85) if (i == 0 or i == 4) else Color(accent, 0.45)
@@ -3565,8 +3619,11 @@ func _draw_stage() -> void:
 		for i in 4:
 			var rx := float(i) * lane_w + lane_w * 0.04
 			var on := bool(held[i])
+			# 命中瞬间键位板横向撑开一点再收回（纯视觉，触控与判定区域不动）
+			var lfp: float = lane_flash[i] if i < lane_flash.size() else 0.0
+			var pw := rw * (1.0 + 0.12 * lfp)
 			# 键位板：比判定线厚一圈，上下各一条边，按下时整块点亮
-			var plate := Rect2(rx, line_y - 6.0, rw, 12.0)
+			var plate := Rect2(rx - (pw - rw) * 0.5, line_y - 6.0, pw, 12.0)
 			stage.draw_rect(plate, Color(0, 0, 0, 0.30 if on else 0.55))
 			if on:
 				stage.draw_rect(plate, Color(accent, 0.34))

@@ -74,10 +74,14 @@ func _run() -> void:
 	if sc.intro_layer != null:
 		sc.intro_layer.visible = false
 	sc.field_motion = 1.0          # 预览用满强度，实际默认 0.7
+	# 把连击顶到 150：判定线与键位板会转金，数字也跟着变色
+	sc.combo = 150
+	sc._refresh_hud()
 	# 连打几下把冲拳和摆向都推起来，再手动推进 8 帧让插值收敛到该有的位置
 	sc._field_punch("perfect", 0)
 	sc._field_punch("perfect", 1)
-	sc._field_punch("good", 2)
+	sc._field_miss(2)              # 漏掉的两轨会压出暗红短痕 + 整板下沉
+	sc._field_miss(3)
 	for i in 8:
 		sc.now += 0.016
 		sc._update_screen_fx(0.016)
@@ -88,5 +92,7 @@ func _run() -> void:
 	img.save_png("res://tools/shot_field_motion.png")
 	print("SHOT_FIELD_MOTION ", img.get_size(), " rot=", rad_to_deg(sc.stage.rotation),
 		" dy=", sc.stage.position.y - sc.stage_base_pos.y,
-		" sx=", sc.stage.scale.x)
+		" sx=", sc.stage.scale.x,
+		" lane_flash=", sc.lane_flash, " lane_miss=", sc.lane_miss,
+		" combo_col=", sc.hud_combo.get_theme_color("font_color"))
 	quit()
