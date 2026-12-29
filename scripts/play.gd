@@ -30,6 +30,8 @@ const NOTE_H := 14.0          ## 所有音符统一厚度，只改宽度
 const NOTE_W_RATIO := 0.92    ## 4K 谱面惯例：音符铺满整列（两侧只留 4% 缝），不是窄条
 const BOSS_RED := Color("#FF2B3A")
 const HIT_RING_TIME := 0.20   ## 命中特效存活时长：Phigros 那套是"一瞬间"，拖长就变成糊屏
+const BOARD_THICK := 16.0     ## 轨道板厚度（判定线处的像素）；越往远处越薄
+const BOARD_SHEAR := 0.075   ## 轨道顶部左右扭动的幅度（按屏幕高度折算）
 const MULTI_RED := Color("#FF3040")   ## 多压描边：红，不用金色避免撞车
 const JAM_RED := Color("#FF3040")     ## 第 3 章 CRT 干扰的 HUD 色
 const JAM_STEP := 0.12                ## 每次信号恶化增加 12%
@@ -466,6 +468,8 @@ var _combo_mark := 0           ## 已触发过的连击里程碑，断连后回�
 var lane_flash := [0.0, 0.0, 0.0, 0.0]   ## 每轨命中亮度（判定线局部点亮），指数回落
 var lane_miss := [0.0, 0.0, 0.0, 0.0]    ## 每轨漏击的暗痕，回得比命中光慢，读起来像"塌了一块"
 var lane_ring_t := [9.0, 9.0, 9.0, 9.0]  ## 每轨命中特效的存活时间（秒），9 = 早就结束了
+var _shear_t := 0.0           ## 剪切的目标值（低频摆动）
+var _shear_now := 0.0         ## 当前实际用在几何上的剪切量
 var field_dip := 0.0          ## 漏击下坠：命中是弹起来，漏击是压下去
 
 var cam_left := 0.0
@@ -1748,6 +1752,16 @@ func _update_screen_fx(delta: float) -> void:
 		field_sway = lerpf(field_sway, sway_target, clampf(delta * 7.0, 0.0, 1.0))
 	else:
 		field_sway = lerpf(field_sway, 0.0, clampf(delta * 9.0, 0.0, 1.0))
+
+	# 轨道自由扭动：两条低频正弦叠加，再被重音摆向推一把。
+	# 两个频率不同（0.31 与 0.117）所以不会形成明显的循环感，听着像板子在随呼吸晃。
+	if field_motion > 0.001:
+		var shear_src := 0.50 * sin(now * 0.31) + 0.32 * sin(now * 0.117 + 1.7) + 0.55 * field_sway
+		_shear_t = lerpf(_shear_t, shear_src, clampf(delta * 2.6, 0.0, 1.0))
+		_shear_now = clampf(_shear_t * BOARD_SHEAR * field_motion, -0.11, 0.11)
+	else:
+		_shear_t = lerpf(_shear_t, 0.0, clampf(delta * 4.0, 0.0, 1.0))
+		_shear_now = _shear_t * BOARD_SHEAR
 
 	if stage != null:
 		stage.pivot_offset = stage.size * 0.5
@@ -3246,8 +3260,11 @@ func _scale_at(y: float, line_y: float) -> float:
 func _horizon(line_y: float) -> float:
 	return -line_y * TOP_SCALE / maxf(1.0 - TOP_SCALE, 0.001)
 
+## 透视 x 坐标 + 轨道顶部左右扭动的剪切项。
+## 剪切项乘的是 (line_y - y)：在判定线上恒为 0，所以音符落点、判定和触控矩形一个像素都不动，
+## 动的只是"板子本身"——越靠屏幕上方扭得越开，看起来像整条轨道在跟着音乐摆。
 func _x_at(base_x: float, y: float, line_y: float, center: float) -> float:
-	return center + (base_x - center) * _scale_at(y, line_y)
+	return center + (base_x - center) * _scale_at(y, line_y) + _shear_now * (line_y - y)
 
 ## 时间 → 屏幕纵坐标：远（上方）慢、近（判定线）快，读起来像往远处看
 ## 判定时刻恰好落在 line_y，和判定线严丝合缝
@@ -3531,6 +3548,24 @@ func _draw_stage() -> void:
 	var gold_k := clampf((float(combo) - 60.0) / 140.0, 0.0, 1.0)
 	var accent := Color(UIKit.ACCENT).lerp(Color(UIKit.GOLD), gold_k * 0.85).lerp(BOSS_RED, red_k)
 
+	# ── 轨道厚度 ──
+	# 板子不是一张贴纸：左右两侧各加一道内向的侧壁，近处厚、远处薄。
+	# 侧壁压暗，靠内的棱边交给 edge_outer 的亮线，读起来是一块有厚度的平台。
+	var t_top := BOARD_THICK * 0.26
+	for side in 2:
+		var bx := 0.0 if side == 0 else w
+		var dir := -1.0 if side == 0 else 1.0
+		var e_top := Vector2(_x_at(bx, top_y, line_y, center), top_y)
+		var e_bot := Vector2(_x_at(bx, bot_y, line_y, center), bot_y)
+		stage.draw_colored_polygon(PackedVector2Array([
+			e_top, e_bot,
+			e_bot + Vector2(dir * BOARD_THICK, 0.0), e_top + Vector2(dir * t_top, 0.0),
+		]), Color(0.055, 0.075, 0.095, 0.96).lerp(Color(0.13, 0.03, 0.035, 0.96), red_k))
+		# 外沿一道受光、内沿一道棱线：两条线夹出的窄带就是"板子的侧壁"，不靠亮色也读得出厚度
+		stage.draw_line(e_top, e_bot, Color(1, 1, 1, 0.10), 1.0)
+		stage.draw_line(e_top + Vector2(dir * t_top, 0.0), e_bot + Vector2(dir * BOARD_THICK, 0.0),
+			Color(1, 1, 1, 0.05), 1.0)
+
 	# 轨道面：四条边界都指向屏幕上方同一个收敛点（_horizon），判定线以下继续张开
 	var board := PackedVector2Array([
 		Vector2(_x_at(0.0, top_y, line_y, center), top_y),
@@ -3558,6 +3593,11 @@ func _draw_stage() -> void:
 	for i in 5:
 		var bx := float(i) * lane_w
 		var edge := edge_outer if (i == 0 or i == 4) else edge_inner
+		# 内部分隔线先垫一条暗边（往右偏 1.5px），再画亮线：两条线错开就有"墙有厚度"的意思
+		if i > 0 and i < 4:
+			stage.draw_line(
+				Vector2(_x_at(bx, top_y, line_y, center) + 1.5, top_y),
+				Vector2(_x_at(bx, bot_y, line_y, center) + 1.5, bot_y), Color(0, 0, 0, 0.34), 2.4)
 		stage.draw_line(
 			Vector2(_x_at(bx, top_y, line_y, center), top_y),
 			Vector2(_x_at(bx, bot_y, line_y, center), bot_y), edge, 1.5 if (i == 0 or i == 4) else 1.0)
@@ -3571,6 +3611,8 @@ func _draw_stage() -> void:
 	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.22 * breath), 5.0 * (1.0 + 0.4 * gold_k))
 	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.95), 2.0 * breath * (1.0 + 0.3 * gold_k))
 	stage.draw_line(Vector2(0, line_y - 0.5), Vector2(w, line_y - 0.5), Color(1, 1, 1, 0.38 * breath), 1.0)
+	# 判定线下方压一道板厚：板子随歌一沉一浮时，这道暗沿会露出来，厚度才看得见
+	stage.draw_rect(Rect2(0.0, line_y + 2.0, w, BOARD_THICK * 0.58), Color(0, 0, 0, 0.30))
 	# 命中瞬间该轨亮一下：一条向上的短光柱 + 线段提亮，让"打中了哪一条"一眼可见
 	for i in 4:
 		var lf: float = lane_flash[i] if i < lane_flash.size() else 0.0

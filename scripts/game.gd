@@ -1645,9 +1645,42 @@ func fake_boss_song(song: Dictionary, diff: String) -> Dictionary:
 var _nav_ms := -100000
 const NAV_LOCK_MS := 350
 
+## 全仓导航的唯一入口。加了过场之后它变成协程：先合拢、再换场景、再张开。
+## 其它地方照常 `Game.goto_scene(...)` 就行，不用 await。
+var _nav_fx: Control = null
+var _nav_busy := false
+
+func _ensure_nav_fx() -> Control:
+	if _nav_fx != null and is_instance_valid(_nav_fx):
+		return _nav_fx
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	var fx: Control = preload("res://scripts/nav_fx.gd").new()
+	layer.add_child(fx)
+	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_nav_fx = fx
+	return fx
+
 func goto_scene(path: String) -> void:
 	var now_ms := Time.get_ticks_msec()
-	if now_ms - _nav_ms < NAV_LOCK_MS:
+	if now_ms - _nav_ms < NAV_LOCK_MS or _nav_busy:
 		return
 	_nav_ms = now_ms
+	# 无头环境（自检脚本、截图工具）不需要动画，别拖慢也不影响断言
+	if DisplayServer.get_name() == "headless" or not nav_transition_on():
+		get_tree().change_scene_to_file(path)
+		return
+	_nav_busy = true
+	var fx := _ensure_nav_fx()
+	fx.play_close(0.13)
+	await fx.covered
 	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame
+	fx.play_open(0.15)
+	await fx.revealed
+	_nav_busy = false
+
+## 过场开关：设置里关掉动效时整段跳过（低配/省电模式）
+func nav_transition_on() -> bool:
+	return true

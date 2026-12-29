@@ -32,6 +32,9 @@ class SongList extends Control:
 	var _drag_base := 0.0
 	var _down_y := 0.0
 	var _moved := false
+	var _anim_t := 0.0
+	var _anim_off := false
+	var _scan: Control
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -47,10 +50,52 @@ class SongList extends Control:
 	func _draw() -> void:
 		var w := size.x
 		var cy := _line_y()
-		draw_line(Vector2(12, cy), Vector2(w - 12, cy), Color(line_color, 0.3), 1.0)
+		# 中线跟着极慢的呼吸涨落一点点，静止画面里有个"心跳"
+		var breath := 0.30 + 0.06 * sin(_anim_t * 1.15)
+		draw_line(Vector2(12, cy), Vector2(w - 12, cy), Color(line_color, breath), 1.0)
 		draw_colored_polygon(PackedVector2Array([
 			Vector2(0, cy - 6), Vector2(12, cy), Vector2(0, cy + 6)
 		]), Color(line_color, 0.75))
+		# 选中行底下跑一道扫描：像谱面光标沿着这一行划过去，2.6 秒一轮。
+		# 这条线画在 _scan 覆盖层里（见 _ensure_scan）：SongList 自己先画、行后画，
+		# 直接画在这儿会被行面板整个盖住，什么都看不见。
+
+	func _process(delta: float) -> void:
+		if _anim_off:
+			return
+		_anim_t += delta
+		queue_redraw()
+		if _scan != null and is_instance_valid(_scan):
+			_scan.queue_redraw()
+
+	## 扫描线覆盖层：必须排在所有行后面（更晚绘制＝更靠前），才画得在行上面
+	func _ensure_scan() -> void:
+		if _scan != null and is_instance_valid(_scan):
+			move_child(_scan, get_child_count() - 1)
+			return
+		_scan = Control.new()
+		_scan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_scan.draw.connect(_draw_scan)
+		add_child(_scan)
+
+	func _draw_scan() -> void:
+		if _anim_off or _scan == null:
+			return
+		if index < 0 or index >= row_nodes.size():
+			return
+		var r: Control = row_nodes[index]
+		if not is_instance_valid(r) or r.size.y <= 2.0:
+			return
+		var ry := r.position.y + r.size.y - 2.5
+		var rx := r.position.x
+		var rw := r.size.x
+		var p := fmod(_anim_t / 2.6, 1.0)
+		var sx := rx + rw * p
+		_scan.draw_line(Vector2(rx, ry), Vector2(sx - 34.0, ry), Color(line_color, 0.12), 1.0)
+		_scan.draw_line(Vector2(sx - 34.0, ry), Vector2(sx, ry), Color(line_color, 0.62), 1.8)
+		# 尾巴上一个亮点，让扫描看得出"往哪边走"
+		_scan.draw_circle(Vector2(sx, ry), 2.2, Color(line_color, 0.75))
 
 	func set_rows(data: Array) -> void:
 		rows = data
@@ -73,6 +118,7 @@ class SongList extends Control:
 			add_child(row)
 			row_nodes.append(row)
 		refresh_styles()
+		_ensure_scan()
 
 	func _make_row(i: int, data: Dictionary) -> PanelContainer:
 		var row := PanelContainer.new()
@@ -175,6 +221,8 @@ class SongList extends Control:
 		i = clampi(i, 0, rows.size() - 1)
 		var changed := i != index
 		index = i
+		# 换行时扫描从头跑一遍，手感上"光标落到新的一行"
+		_anim_t = 0.0
 		var t := float(i) * row_h
 		if animate:
 			if _tween != null and _tween.is_valid():
@@ -348,6 +396,13 @@ func _ready() -> void:
 	AchToast.result_mode = false
 	UIKit.bg_rect(self)
 	UIKit.grid_bg(self, 96, 0.02)
+	# 底层"活气"：网格里有几条线在极慢地漂，加一条巡逻的横向轨道。
+	# 插到最前（先画），UI 全压在它上面，所以不会有任何可点区域被挡到。
+	var amb: Control = preload("res://scripts/ambient_fx.gd").new()
+	add_child(amb)
+	amb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	move_child(amb, 0)
+	amb._motion = clampf(float(Game.settings.get("field_motion", 0.7)), 0.0, 1.0)
 
 	var root_v := UIKit.vbox(self, 8)
 	root_v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
