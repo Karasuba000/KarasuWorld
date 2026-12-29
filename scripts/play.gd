@@ -462,6 +462,7 @@ var field_sway_dir := 1.0
 var field_sway_t := 0.0
 var _sway_cd := 0.0            ## 摆向翻转的冷却，避免连打时每帧抖
 var _combo_mark := 0           ## 已触发过的连击里程碑，断连后回落
+var lane_flash := [0.0, 0.0, 0.0, 0.0]   ## 每轨命中亮度（判定线局部点亮），指数回落
 
 var cam_left := 0.0
 var cam_total := 1.0
@@ -1661,7 +1662,10 @@ func _beat_pulse() -> float:
 
 
 ## 命中冲拳：perfect 满、good 六成；miss 不触发（落空本来就该是"空"，不该有回弹奖励）
-func _field_punch(grade: String) -> void:
+## 顺带点亮该轨（lane_flash），让玩家一眼知道打中了哪一条
+func _field_punch(grade: String, lane: int = -1) -> void:
+	if lane >= 0 and lane < lane_flash.size():
+		lane_flash[lane] = 1.0
 	if field_motion <= 0.001:
 		return
 	field_punch = minf(1.0, field_punch + (1.0 if grade == "perfect" else 0.6))
@@ -1709,6 +1713,8 @@ func _update_screen_fx(delta: float) -> void:
 	# ② punch：命中瞬间整块板收一下再弹回（冲拳），perfect 满、good 六成
 	# ③ sway：每次砸到重音就翻一次方向，左右各摆零点几度
 	field_punch = maxf(field_punch - delta * 7.0, 0.0)
+	for _i in lane_flash.size():
+		lane_flash[_i] = maxf(float(lane_flash[_i]) - delta * 5.5, 0.0)
 	var bp := _beat_pulse()
 	var kick_target := clampf(bp * 1.7, 0.0, 1.0) if field_motion > 0.001 else 0.0
 	field_kick = lerpf(field_kick, kick_target, clampf(delta * 16.0, 0.0, 1.0))
@@ -2774,7 +2780,7 @@ func _press_lane(lane: int) -> void:
 		note["holding"] = true
 		note["head_grade"] = hgrade
 		fx.spawn_hit(lane, hgrade, str(hres["tag"]), now)
-		_field_punch(hgrade)
+		_field_punch(hgrade, lane)
 		_play_sfx(hgrade, lane)
 		if boss_hp:
 			_hp_add(float(note.get("hp", hp_hit)))
@@ -2805,7 +2811,7 @@ func _press_lane(lane: int) -> void:
 	combo += 1
 	max_combo = maxi(max_combo, combo)
 	fx.spawn_hit(lane, grade, str(res["tag"]), now)
-	_field_punch(grade)
+	_field_punch(grade, lane)
 	_play_sfx(grade, lane)
 	_refresh_hud()
 	# 命中回血：音符可带 hp 覆盖，否则用谱面统一值
@@ -2960,7 +2966,7 @@ func _update_catches() -> void:
 			max_combo = maxi(max_combo, combo)
 			hits += 1
 			fx.spawn_hit(lane, "perfect", "", now)
-			_field_punch("perfect")
+			_field_punch("perfect", lane)
 			_play_sfx("perfect", lane)
 			_refresh_hud()
 		elif now > jt + 0.16:
@@ -2994,7 +3000,7 @@ func _complete_hold(n: Dictionary) -> void:
 	max_combo = maxi(max_combo, combo)
 	hits += 1
 	fx.spawn_hit(int(n["lane"]), grade, "", now)
-	_field_punch(grade)
+	_field_punch(grade, int(n["lane"]))
 	# 长条按规则不带音效
 	_refresh_hud()
 
@@ -3525,10 +3531,23 @@ func _draw_stage() -> void:
 			Vector2(_x_at(bx, bot_y, line_y, center), bot_y), edge, 1.5 if (i == 0 or i == 4) else 1.0)
 
 	# 判定线：暗底带 + 4px 柔光 + 2px 主线 + 1px 高光，每轨带刻度
+	# 线本身也跟着拍呼吸：拍点那一瞬加粗变亮，这比让线整体跳动更好读——线不动，只有亮度在动
+	var breath := 1.0
+	if field_motion > 0.001:
+		breath += 0.55 * field_motion * _beat_pulse()
 	stage.draw_rect(Rect2(0, line_y - 3.0, w, 6.0), Color(0, 0, 0, 0.55))
-	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.22), 5.0)
-	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.95), 2.0)
-	stage.draw_line(Vector2(0, line_y - 0.5), Vector2(w, line_y - 0.5), Color(1, 1, 1, 0.38), 1.0)
+	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.22 * breath), 5.0)
+	stage.draw_line(Vector2(0, line_y), Vector2(w, line_y), Color(accent, 0.95), 2.0 * breath)
+	stage.draw_line(Vector2(0, line_y - 0.5), Vector2(w, line_y - 0.5), Color(1, 1, 1, 0.38 * breath), 1.0)
+	# 命中瞬间该轨亮一下：一条向上的短光柱 + 线段提亮，让"打中了哪一条"一眼可见
+	for i in 4:
+		var lf: float = lane_flash[i] if i < lane_flash.size() else 0.0
+		if lf <= 0.01:
+			continue
+		var lx0 := _x_at(float(i) * lane_w, line_y, line_y, center)
+		var lx1 := _x_at(float(i + 1) * lane_w, line_y, line_y, center)
+		stage.draw_rect(Rect2(lx0, line_y - 54.0, lx1 - lx0, 54.0), Color(accent, 0.15 * lf))
+		stage.draw_line(Vector2(lx0 + 3.0, line_y), Vector2(lx1 - 3.0, line_y), Color(1, 1, 1, 0.55 * lf), 2.5)
 	for i in 5:
 		var bx := float(i) * lane_w
 		var tick := Color(accent, 0.85) if (i == 0 or i == 4) else Color(accent, 0.45)

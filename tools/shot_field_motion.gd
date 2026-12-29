@@ -75,8 +75,9 @@ func _run() -> void:
 		sc.intro_layer.visible = false
 	sc.field_motion = 1.0          # 预览用满强度，实际默认 0.7
 	# 连打几下把冲拳和摆向都推起来，再手动推进 8 帧让插值收敛到该有的位置
-	sc._field_punch("perfect")
-	sc._field_punch("perfect")
+	sc._field_punch("perfect", 0)
+	sc._field_punch("perfect", 1)
+	sc._field_punch("good", 2)
 	for i in 8:
 		sc.now += 0.016
 		sc._update_screen_fx(0.016)
