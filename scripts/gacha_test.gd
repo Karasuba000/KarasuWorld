@@ -17,10 +17,10 @@ const DIM := Color("#7C8A90")
 
 const T_WHITE_START := 1.00
 const T_CLAW_START := 3.00
-const T_CLAW_END := 3.58
-const T_INK_START := 3.58
-const T_INK_END := 4.28
-const T_CIRCLE_START := 4.28
+const T_CLAW_END := 3.86
+const T_INK_START := 3.86
+const T_INK_END := 4.36
+const T_CIRCLE_START := 4.36
 const T_TEN_GROW := 0.42
 
 const INK_CENTER := Vector2(1000, 650)
@@ -725,46 +725,65 @@ func _draw_diamond(c: Vector2, r: float, color: Color, width: float) -> void:
 	draw_polyline(pts, color, width, true)
 
 
-## 爪痕：按曲绘位（BossCorruption COVER）的规矩来——黑填充、1px 描边、轴对齐，
-## 方块从中心往外按波前铺开，越老越小、描边越暗。落点排成三道爪的方向。
+## 爪痕：曲绘位（BossCorruption COVER）的绘画原语是——黑底、暖色中心余光、
+## 一堆轴对齐的"细框矩形"（宽高各自随机，长条和方框混着来），1px、半透明、互相穿过；
+## 框的 alpha 随存续时间衰减，尺寸随存续收缩。这里不画任何爪或道具的本体，
+## 只用这三样原语：三道爪 = 九根自上而下从中心往外长出来的长条框。
 var _scar_sqs: Array = []
 
 
 func _build_scar_squares() -> void:
 	if not _scar_sqs.is_empty():
 		return
-	# 三道爪：每道三条平行"槽"，槽上按步长铺方块，越往外越小
-	for b in range(3):
-		var ang: float = float(SCAR_BANDS[b]["ang"])
-		var band_len: float = float(SCAR_BANDS[b]["len"])
-		var dir := Vector2(cos(ang), sin(ang))
-		var nrm := Vector2(-dir.y, dir.x)
-		for k in range(3):
-			var off: float = (float(k) - 1.0) * 0.056
-			var steps := 16
-			for i in range(steps):
-				var u: float = float(i) / float(steps - 1)
-				var seed_v: float = float(b) * 91.0 + float(k) * 37.0 + float(i) * 7.3
-				var jitter := (_hash01(seed_v) - 0.5) * 0.022
-				var pos := SCAR_HUB + dir * (0.10 + u * band_len) + nrm * (off + jitter)
-				var sz: float = (0.115 - 0.055 * u) * (0.86 + 0.34 * _hash01(seed_v + 1.7))
-				_scar_sqs.append({
-					"p": pos,
-					"s": sz,
-					"d": 0.03 + u * 0.62 + 0.035 * absf(float(k) - 1.0),
-					"life": 0.70 + 0.22 * _hash01(seed_v + 3.1),
-				})
-	# 底噪方块：跟曲绘位一样铺满整张，但比爪痕里的小一档，别抢主体
-	for i in range(110):
-		var ang2: float = _hash01(float(i) * 3.17) * TAU
-		var rr: float = pow(_hash01(float(i) * 7.31), 0.52) * 0.80
-		var pos2 := SCAR_HUB + Vector2(cos(ang2), sin(ang2)) * rr
+	# 大框：宽高分开取，长条和方框都能出现（曲绘位那批 0.18–0.50 的块就是这个来源）
+	for i in range(44):
+		var seed_a: float = float(i) * 5.31
+		var pos_a := SCAR_HUB + Vector2(_gauss(seed_a), _gauss(seed_a + 11.7)) * 0.360
 		_scar_sqs.append({
-			"p": pos2,
-			"s": 0.012 + 0.030 * _hash01(float(i) * 2.71),
-			"d": 0.12 + rr * 0.70,
-			"life": 1.40,
+			"p": pos_a,
+			"w": 0.100 + 0.300 * _hash01(seed_a + 2.2),
+			"h": 0.070 + 0.230 * _hash01(seed_a + 8.8),
+			"a": 0.30 + 0.60 * _hash01(seed_a + 12.3),
+			"d": 0.03 + 0.42 * _hash01(seed_a + 4.4),
+			"life": 1.40 + 0.90 * _hash01(seed_a + 6.6),
+			"g": 0.0,
 		})
+	# 中框：把中心压密，靠外散开
+	for i in range(64):
+		var seed_b: float = float(i) * 3.77 + 101.0
+		var pos_b := SCAR_HUB + Vector2(_gauss(seed_b), _gauss(seed_b + 7.3)) * 0.440
+		_scar_sqs.append({
+			"p": pos_b,
+			"w": 0.035 + 0.145 * _hash01(seed_b + 1.9),
+			"h": 0.030 + 0.120 * _hash01(seed_b + 9.4),
+			"a": 0.26 + 0.54 * _hash01(seed_b + 13.7),
+			"d": 0.10 + 0.58 * _hash01(seed_b + 3.3),
+			"life": 1.50 + 0.70 * _hash01(seed_b + 5.1),
+			"g": 0.0,
+		})
+	# 爪：四道并排的细长竖框，从中心往上下同时长出去，一道比一道晚一点（像一次挥爪扫过）。
+	# 每道再陪一根更淡的窄框，贴在同一侧，划痕才有厚度、不是一根发丝线。
+	for k in range(4):
+		var dx: float = (float(k) - 1.5) * 0.092
+		for j in range(2):
+			var seed_c: float = 40.0 + float(k) * 17.0 + float(j) * 5.9
+			var ddx: float = dx + (0.0 if j == 0 else 0.013) + (_hash01(seed_c) - 0.5) * 0.008
+			_scar_sqs.append({
+				"p": Vector2(SCAR_HUB.x + ddx, SCAR_HUB.y),
+				"w": (0.022 + 0.010 * _hash01(seed_c + 2.5)) if j == 0 else (0.006 + 0.004 * _hash01(seed_c + 2.5)),
+				"h": 0.52 + 0.40 * _hash01(seed_c + 4.1),
+				"a": (0.80 + 0.20 * _hash01(seed_c + 6.3)) if j == 0 else (0.28 + 0.18 * _hash01(seed_c + 6.3)),
+				"d": 0.03 + 0.045 * float(k) + (0.0 if j == 0 else 0.01),
+				"life": 1.30,
+				"g": 1.0,
+			})
+
+
+## 均值 0、方差 1 附近的高斯（曲绘位用 randfn 铺中心）
+func _gauss(seed_v: float) -> float:
+	var u1: float = maxf(0.0001, _hash01(seed_v))
+	var u2: float = _hash01(seed_v + 3.7)
+	return sqrt(-2.0 * log(u1)) * cos(TAU * u2)
 
 
 func _draw_scar(progress: float) -> void:
@@ -774,40 +793,31 @@ func _draw_scar(progress: float) -> void:
 	var p: float = clampf(progress, 0.0, 1.0)
 	var hub := Vector2(SCAR_HUB.x * size.x, SCAR_HUB.y * size.y)
 
-	# 黑地先铺上来：曲绘位本来就是黑底，纸在这里被吃掉
-	var diag := Vector2(size.x, size.y).length()
-	var r: float = pow(clampf(p * 1.25, 0.0, 1.0), 0.9) * diag
-	if r > 2.0:
-		var n := 84
-		var edge := PackedVector2Array()
-		for i in range(n + 1):
-			var ang: float = TAU * float(i) / float(n)
-			var wob: float = 1.0 + 0.05 * sin(ang * 3.0 + 1.1) + 0.03 * sin(ang * 7.0 - 0.4)
-			edge.append(hub + Vector2(cos(ang), sin(ang)) * r * wob)
-		var poly := PackedVector2Array()
-		for i in range(edge.size() - 1):
-			poly.append(edge[i])
-		draw_colored_polygon(poly, Color(0.0, 0.0, 0.0))
-		# 边上一圈极淡的色噪，跟曲绘位那层 0.018 的底噪一个作用
-		draw_polyline(edge, Color(col, 0.10), 26.0, true)
-		if p < 0.92:
-			draw_polyline(edge, Color(col, 0.85 * (1.0 - p / 0.92)), 1.0, true)
+	# 纸被吃掉：0.2 秒内压成纯黑，之后全部交给细框
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, clampf(p * 5.0, 0.0, 1.0)), true)
+	# 中心那团暖光，曲绘位也有（黑底上唯一的"亮度源"，让细框有东西可衬）
+	if p > 0.05:
+		var glow: float = clampf((p - 0.05) * 2.2, 0.0, 1.0)
+		for i in range(22):
+			var rr: float = unit * (0.78 - 0.033 * float(i)) * (1.0 + 0.10 * glow)
+			draw_circle(hub, rr, Color(col, 0.0045 * glow))
 
 	for sq in _scar_sqs:
 		var a: float = (p - float(sq["d"])) / maxf(0.001, float(sq["life"]))
 		if a <= 0.0:
 			continue
 		var aa: float = clampf(a, 0.0, 1.0)
-		var s: float = float(sq["s"]) * unit * (1.0 - 0.58 * aa)
-		if s < 1.5:
+		var e: float = 1.0 if float(sq["g"]) < 0.5 else 1.0 - pow(1.0 - minf(1.0, a * 2.4), 2.4)
+		var w: float = float(sq["w"]) * unit * (1.0 - 0.46 * aa)
+		var h: float = float(sq["h"]) * unit * (1.0 - 0.46 * aa) * e
+		if w < 1.5 or h < 1.5:
 			continue
 		var pos: Vector2 = sq["p"]
 		var cx: float = pos.x * size.x
 		var cy: float = pos.y * size.y
-		var rect := Rect2(cx - s * 0.5, cy - s * 0.5, s, s)
-		draw_rect(rect, Color(0.0, 0.0, 0.0), true)
-		# 跟曲绘位同一条曲线：年龄越大边越暗
-		draw_rect(rect, Color(col, 0.96 * (1.0 - 0.55 * aa * aa)), false, 1.0)
+		# 只留 1px 细框、不填黑：框与框互相穿过，才是曲绘位那种"细线叠一张网"的样子
+		draw_rect(Rect2(cx - w * 0.5, cy - h * 0.5, w, h),
+			Color(col, float(sq["a"]) * (1.0 - 0.50 * aa * aa)), false, 1.0)
 
 
 ## 贴图只在第一次真正用到时加载；缺图直接返回 null，画法自动退回纯矢量
@@ -938,14 +948,14 @@ func _draw_darken(progress: float) -> void:
 	var r: float = pow(p, 1.20) * minf(size.x, size.y) * 1.05
 
 	# 色边随黑潮一起熄掉：一圈往外推的余烬，越推越弱
-	if r > 4.0 and p < 0.80:
-		var fade: float = 1.0 - p / 0.80
+	if r > 4.0 and p < 0.96:
+		var fade: float = 1.0 - p / 0.96
 		draw_arc(c, r, 0.0, TAU, 140, Color(col, 0.07 * fade), 18.0, true)
 		draw_arc(c, r, 0.0, TAU, 140, Color(col, 0.34 * fade), 2.0, true)
 		draw_arc(c, r * 0.99, 0.0, TAU, 140, Color(1.0, 0.97, 0.88, 0.45 * fade), 1.1, true)
 
 	# 最后一层黑纱：把还没老死的方块边压进黑里，交棒给法阵
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.016, 0.021, 0.94 * smoothstep(0.0, 0.75, p)), true)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.016, 0.021, 0.96 * smoothstep(0.22, 1.0, p)), true)
 
 
 func _draw_magic_circle(progress: float) -> void:
