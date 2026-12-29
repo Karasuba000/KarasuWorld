@@ -43,13 +43,14 @@ const LANES := [
 	{"y": 492.0, "h": 112.0, "dir": -1.0, "speed": 238.0, "seed": 8.9},
 ]
 
-## 爪痕：三道爪子从白卡正中往外挠开，每道爪落下一组平行窄缝（不是一根光带）。
-## 画法跟魔王曲曲绘一套语言——单色细线、套着的细方框、黑地被划开的切口。
-const SCAR_HUB := Vector2(640.0, 340.0)
-const SCAR_GROUPS := [
-	{"ang": -0.70, "len": 640.0, "curve": 26.0, "w": 10.5, "gap": 40.0, "delay": 0.00},
-	{"ang": 0.34, "len": 700.0, "curve": -22.0, "w": 11.5, "gap": 44.0, "delay": 0.07},
-	{"ang": 2.70, "len": 620.0, "curve": 20.0, "w": 10.0, "gap": 38.0, "delay": 0.03},
+## 爪痕沿用魔王曲曲绘位（BossCorruption COVER）的绘画逻辑：
+## 黑底 + 一堆轴对齐方块，每块先黑填充再压 1px 描边，年龄越大越小、描边越暗。
+## 这里只是把方块的落点排成三道爪的方向，颜色跟着稀有度走。
+const SCAR_HUB := Vector2(0.5, 0.472)
+const SCAR_BANDS := [
+	{"ang": -0.72, "len": 0.88},
+	{"ang": 0.30, "len": 0.94},
+	{"ang": 2.66, "len": 0.84},
 ]
 
 const AUDIO := {
@@ -724,114 +725,89 @@ func _draw_diamond(c: Vector2, r: float, color: Color, width: float) -> void:
 	draw_polyline(pts, color, width, true)
 
 
-func _draw_scar(progress: float) -> void:
-	var col := _rarity_color()
-	var c := SCAR_HUB
-	var core: float = clampf(progress * 3.4, 0.0, 1.0)
+## 爪痕：按曲绘位（BossCorruption COVER）的规矩来——黑填充、1px 描边、轴对齐，
+## 方块从中心往外按波前铺开，越老越小、描边越暗。落点排成三道爪的方向。
+var _scar_sqs: Array = []
 
-	# 中心那一点：纸被指甲顶住的第一下
-	for i in range(3):
-		draw_circle(c, (30.0 + 70.0 * float(i)) * core, Color(col, 0.022 * (1.0 - float(i) / 3.0)))
 
-	for g in SCAR_GROUPS:
-		var delay: float = float(g["delay"])
-		var p: float = clampf((progress - delay) / maxf(0.001, 1.0 - delay), 0.0, 1.0)
-		if p <= 0.0:
-			continue
-		var e: float = 1.0 - pow(1.0 - p, 2.6)
-		var ang: float = float(g["ang"])
+func _build_scar_squares() -> void:
+	if not _scar_sqs.is_empty():
+		return
+	# 三道爪：每道三条平行"槽"，槽上按步长铺方块，越往外越小
+	for b in range(3):
+		var ang: float = float(SCAR_BANDS[b]["ang"])
+		var band_len: float = float(SCAR_BANDS[b]["len"])
 		var dir := Vector2(cos(ang), sin(ang))
 		var nrm := Vector2(-dir.y, dir.x)
-		var length: float = float(g["len"]) * e
-		var gap: float = float(g["gap"])
-		var w: float = float(g["w"])
-		# 一道爪子留下的三道平行窄缝：中间最深最长，两侧短一点
 		for k in range(3):
-			var off: float = (float(k) - 1.0) * gap
-			var kp: float = clampf(p - 0.05 * absf(float(k) - 1.0), 0.0, 1.0)
-			if kp <= 0.0:
-				continue
-			var ke: float = 1.0 - pow(1.0 - kp, 2.8)
-			var mid_slot := k == 1
-			var ka := c + dir * 26.0 + nrm * off
-			var kb := c + dir * (float(g["len"]) * ke * (1.0 if mid_slot else 0.80)) + nrm * (off * 1.14)
-			_draw_scar_slit(ka, kb, float(g["curve"]) * (1.0 if mid_slot else 0.62),
-				w * (1.0 if mid_slot else 0.68), kp, col)
-		# 曲绘的母题：两道细长框套在裂口外面，跟着爪痕一起往外滑
-		if p > 0.15 and length > 80.0:
-			var slide: float = smoothstep(0.15, 1.0, p)
-			_draw_thin_box(c + dir * length * 0.72, dir, nrm,
-				Vector2(length * 0.17, 13.0 + 4.0 * slide), Color(col, 0.40 * (1.0 - 0.45 * slide)))
-			_draw_thin_box(c + dir * length * 0.46, dir, nrm,
-				Vector2(length * 0.11, 7.5), Color(col, 0.26 * (1.0 - 0.45 * slide)))
+			var off: float = (float(k) - 1.0) * 0.056
+			var steps := 16
+			for i in range(steps):
+				var u: float = float(i) / float(steps - 1)
+				var seed_v: float = float(b) * 91.0 + float(k) * 37.0 + float(i) * 7.3
+				var jitter := (_hash01(seed_v) - 0.5) * 0.022
+				var pos := SCAR_HUB + dir * (0.10 + u * band_len) + nrm * (off + jitter)
+				var sz: float = (0.115 - 0.055 * u) * (0.86 + 0.34 * _hash01(seed_v + 1.7))
+				_scar_sqs.append({
+					"p": pos,
+					"s": sz,
+					"d": 0.03 + u * 0.62 + 0.035 * absf(float(k) - 1.0),
+					"life": 0.70 + 0.22 * _hash01(seed_v + 3.1),
+				})
+	# 底噪方块：跟曲绘位一样铺满整张，但比爪痕里的小一档，别抢主体
+	for i in range(110):
+		var ang2: float = _hash01(float(i) * 3.17) * TAU
+		var rr: float = pow(_hash01(float(i) * 7.31), 0.52) * 0.80
+		var pos2 := SCAR_HUB + Vector2(cos(ang2), sin(ang2)) * rr
+		_scar_sqs.append({
+			"p": pos2,
+			"s": 0.012 + 0.030 * _hash01(float(i) * 2.71),
+			"d": 0.12 + rr * 0.70,
+			"life": 1.40,
+		})
 
 
-## 一道窄缝：彩色边缘 + 中间压暗的沟，像纸被划开后两侧渗色、缝里见黑
-func _draw_scar_slit(a: Vector2, b: Vector2, curve: float, width: float, p: float, col: Color) -> void:
-	var n := 36
-	var spine := PackedVector2Array()
-	var norms := PackedVector2Array()
-	var widths := PackedFloat32Array()
-	var path_len := a.distance_to(b)
-	for i in range(n + 1):
-		var tt: float = p * float(i) / float(n)
-		var pt := _quad_point(a, b, curve, tt)
-		var tangent := _quad_tangent(a, b, curve, tt).normalized()
-		var normal := Vector2(-tangent.y, tangent.x)
-		var base: float = width * pow(sin(PI * clampf(tt, 0.0, 1.0)), 0.62)
-		base *= 1.0 + 0.16 * sin(tt * 19.0 + width * 0.7) + 0.07 * sin(tt * 41.0 + 1.1)
-		var head: float = smoothstep(0.0, 1.0, ((p - tt) * path_len) / maxf(0.001, width * 2.2))
-		spine.append(pt)
-		norms.append(normal)
-		widths.append(maxf(0.2, base * head))
+func _draw_scar(progress: float) -> void:
+	_build_scar_squares()
+	var col := _rarity_color()
+	var unit := minf(size.x, size.y)
+	var p: float = clampf(progress, 0.0, 1.0)
+	var hub := Vector2(SCAR_HUB.x * size.x, SCAR_HUB.y * size.y)
 
-	if spine.size() < 3:
-		return
-	# 渗色的边
-	_draw_slit_layer(spine, norms, widths, 1.30, Color(col, 0.26))
-	# 主体
-	_draw_slit_layer(spine, norms, widths, 1.00, Color(col, 0.92))
-	# 缝里的暗沟：这一层是"切口"能不能成立的关键，没有它就只是彩色光条
-	_draw_slit_layer(spine, norms, widths, 0.44, Color(0.015, 0.020, 0.026, 0.90))
-	# 一侧的受光边
-	var rim := PackedVector2Array()
-	for i in range(spine.size()):
-		rim.append(spine[i] + norms[i] * widths[i] * 0.98)
-	draw_polyline(rim, Color(1.0, 1.0, 1.0, 0.26), 1.1, true)
+	# 黑地先铺上来：曲绘位本来就是黑底，纸在这里被吃掉
+	var diag := Vector2(size.x, size.y).length()
+	var r: float = pow(clampf(p * 1.25, 0.0, 1.0), 0.9) * diag
+	if r > 2.0:
+		var n := 84
+		var edge := PackedVector2Array()
+		for i in range(n + 1):
+			var ang: float = TAU * float(i) / float(n)
+			var wob: float = 1.0 + 0.05 * sin(ang * 3.0 + 1.1) + 0.03 * sin(ang * 7.0 - 0.4)
+			edge.append(hub + Vector2(cos(ang), sin(ang)) * r * wob)
+		var poly := PackedVector2Array()
+		for i in range(edge.size() - 1):
+			poly.append(edge[i])
+		draw_colored_polygon(poly, Color(0.0, 0.0, 0.0))
+		# 边上一圈极淡的色噪，跟曲绘位那层 0.018 的底噪一个作用
+		draw_polyline(edge, Color(col, 0.10), 26.0, true)
+		if p < 0.92:
+			draw_polyline(edge, Color(col, 0.85 * (1.0 - p / 0.92)), 1.0, true)
 
-	# 缝口外侧的碎屑：小方块，跟曲绘的细框呼应
-	var tip: Vector2 = spine[spine.size() - 1]
-	var tang := (spine[spine.size() - 1] - spine[spine.size() - 2]).normalized()
-	var tnorm := Vector2(-tang.y, tang.x)
-	for j in range(3):
-		var side := -1.0 if j % 2 == 0 else 1.0
-		var dist: float = 10.0 + 24.0 * _hash01(p * 17.0 + j * 2.3)
-		var chip := tip - tang * dist + tnorm * side * (7.0 + 11.0 * _hash01(j * 5.7)) * smoothstep(0.3, 1.0, p)
-		var sz: float = 1.4 + 2.0 * _hash01(j * 3.1 + p)
-		draw_rect(Rect2(chip.x - sz * 0.5, chip.y - sz * 0.5, sz, sz), Color(col, 0.48 * (1.0 - 0.4 * p)), true)
-
-
-func _draw_slit_layer(spine: PackedVector2Array, norms: PackedVector2Array, widths: PackedFloat32Array, mul: float, col: Color) -> void:
-	var poly := PackedVector2Array()
-	for i in range(spine.size()):
-		poly.append(spine[i] + norms[i] * widths[i] * mul)
-	for i in range(spine.size() - 1, -1, -1):
-		poly.append(spine[i] - norms[i] * widths[i] * mul)
-	draw_colored_polygon(poly, col)
-
-
-## 沿裂缝方向摆一个细长方框（曲绘的母题）
-func _draw_thin_box(center: Vector2, dir: Vector2, nrm: Vector2, half: Vector2, col: Color) -> void:
-	var d := dir * half.x
-	var m := nrm * half.y
-	var pts := PackedVector2Array([
-		center - d - m,
-		center + d - m,
-		center + d + m,
-		center - d + m,
-		center - d - m,
-	])
-	draw_polyline(pts, col, 1.4, true)
+	for sq in _scar_sqs:
+		var a: float = (p - float(sq["d"])) / maxf(0.001, float(sq["life"]))
+		if a <= 0.0:
+			continue
+		var aa: float = clampf(a, 0.0, 1.0)
+		var s: float = float(sq["s"]) * unit * (1.0 - 0.58 * aa)
+		if s < 1.5:
+			continue
+		var pos: Vector2 = sq["p"]
+		var cx: float = pos.x * size.x
+		var cy: float = pos.y * size.y
+		var rect := Rect2(cx - s * 0.5, cy - s * 0.5, s, s)
+		draw_rect(rect, Color(0.0, 0.0, 0.0), true)
+		# 跟曲绘位同一条曲线：年龄越大边越暗
+		draw_rect(rect, Color(col, 0.96 * (1.0 - 0.55 * aa * aa)), false, 1.0)
 
 
 ## 贴图只在第一次真正用到时加载；缺图直接返回 null，画法自动退回纯矢量
@@ -956,40 +932,20 @@ func _quad_tangent(a: Vector2, b: Vector2, curve: float, tt: float) -> Vector2:
 ## 暗下去：黑潮从中心往外压过来，把纸连同爪痕一起吞掉，剩一圈将熄的余烬，
 ## 余烬收掉之后就是法阵。这一段不画画面的"实体"，只画光被收走的过程。
 func _draw_darken(progress: float) -> void:
-	var c := SCAR_HUB
+	var c := Vector2(SCAR_HUB.x * size.x, SCAR_HUB.y * size.y)
 	var p: float = clampf(progress, 0.0, 1.0)
-	var r: float = pow(p, 1.30) * 980.0
-	if r <= 2.0:
-		return
 	var col := _rarity_color()
-	var n := 108
-	var edge := PackedVector2Array()
-	for i in range(n + 1):
-		var ang: float = TAU * float(i) / float(n)
-		var wob: float = 1.0 + 0.075 * sin(ang * 3.0 + 0.8) + 0.045 * sin(ang * 7.0 - 1.4) + 0.028 * sin(ang * 13.0 + 2.7)
-		wob += 0.030 * (_hash01(float(i) * 0.37 + 4.1) - 0.5)
-		edge.append(c + Vector2(cos(ang), sin(ang)) * r * wob)
+	var r: float = pow(p, 1.20) * minf(size.x, size.y) * 1.05
 
-	# 黑潮本体：先把纸吞掉，边缘不规则才不会看成"一个圆"
-	var poly := PackedVector2Array()
-	for i in range(edge.size() - 1):
-		poly.append(edge[i])
-	draw_colored_polygon(poly, Color(0.012, 0.016, 0.021, 1.0))
+	# 色边随黑潮一起熄掉：一圈往外推的余烬，越推越弱
+	if r > 4.0 and p < 0.80:
+		var fade: float = 1.0 - p / 0.80
+		draw_arc(c, r, 0.0, TAU, 140, Color(col, 0.07 * fade), 18.0, true)
+		draw_arc(c, r, 0.0, TAU, 140, Color(col, 0.34 * fade), 2.0, true)
+		draw_arc(c, r * 0.99, 0.0, TAU, 140, Color(1.0, 0.97, 0.88, 0.45 * fade), 1.1, true)
 
-	# 余烬的边：画在黑潮之上，压在边界线上，越往后越薄
-	if p < 0.88:
-		var fade: float = 1.0 - p / 0.88
-		draw_polyline(edge, Color(col, 0.16 * fade), 46.0, true)
-		draw_polyline(edge, Color(col, 0.55 * fade), 12.0, true)
-		draw_polyline(edge, Color(1.0, 0.97, 0.88, 0.85 * fade), 2.2, true)
-		# 再把黑潮按 0.985 缩一圈盖上去：余烬只能留在黑潮外面，才像"光被压在边上"
-		var inner := PackedVector2Array()
-		for i in range(edge.size()):
-			inner.append(c + (edge[i] - c) * 0.985)
-		draw_colored_polygon(inner, Color(0.012, 0.016, 0.021, 1.0))
-
-	# 中心再压一层，把刚才那道爪痕的中心亮核彻底收干净
-	draw_circle(c, r * 0.62, Color(0.010, 0.014, 0.019, 0.94))
+	# 最后一层黑纱：把还没老死的方块边压进黑里，交棒给法阵
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.016, 0.021, 0.94 * smoothstep(0.0, 0.75, p)), true)
 
 
 func _draw_magic_circle(progress: float) -> void:
