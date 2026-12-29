@@ -301,6 +301,9 @@ func _open_chapter(index: int, from_scratch := true) -> void:
 	if from_scratch and player.has_method("clear_resume"):
 		player.call("clear_resume")
 	player.start()
+	# 播放器是盖在列表上的整层：淡进来，否则点进去像被硬切了一下
+	if player is Control:
+		Game.page_in(player, 0.22)
 
 
 func _on_story_finished() -> void:
@@ -319,11 +322,20 @@ func _on_story_exit() -> void:
 
 
 func _close_player() -> void:
+	# 先把引用换下来再淡出：闭包只认这一层的 lay，不会误杀之后新开的播放器
+	var lay := player_layer
 	player = null
 	playing_id = ""
-	if player_layer != null and is_instance_valid(player_layer):
-		player_layer.queue_free()
 	player_layer = null
+	if lay == null or not is_instance_valid(lay):
+		return
+	var body: Node = lay.get_child(0) if lay.get_child_count() > 0 else null
+	if body is Control:
+		var t := (body as Control).create_tween()
+		t.tween_property(body, "modulate:a", 0.0, 0.14)
+		t.tween_callback(Callable(lay, "queue_free"))
+	else:
+		lay.queue_free()
 
 
 # ---------------- 返回 / 提示 ----------------

@@ -1728,8 +1728,12 @@ func _show_record() -> void:
 	foot.add_child(foot_sp)
 	var close := UIKit.button(foot, "关闭", Vector2(120, 40), 15)
 	close.focus_mode = Control.FOCUS_NONE
-	close.pressed.connect(func() -> void: record_pop.visible = false)
+	close.pressed.connect(func() -> void:
+		record_pop.visible = false
+		record_pop.modulate = Color.WHITE
+	)
 	record_pop.visible = true
+	Game.page_in(record_pop, 0.18)
 
 func _record_line(key: String, value: String) -> void:
 	var h := UIKit.hbox(record_box, 16)
@@ -1764,7 +1768,7 @@ func _switch_pack(pack: String) -> void:
 		return
 	Game.current_pack = pack
 	Game.menu_pick[pack] = Game.menu_pick.get(pack, "")
-	get_tree().reload_current_scene()
+	Game.reload_scene_fx()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if record_pop.visible:

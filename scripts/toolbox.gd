@@ -185,6 +185,8 @@ func _select(i: int) -> void:
 	if i == 1:
 		metro_running = false
 		metro_btn.text = "开始"
+	if i >= 0 and i < pages.size():
+		Game.page_in(pages[i] as Control)
 
 func _build_pages() -> void:
 	var panel := UIKit.panel(self)

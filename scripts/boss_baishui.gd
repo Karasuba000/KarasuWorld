@@ -360,7 +360,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not k.pressed or k.echo:
 		return
 	if k.keycode == KEY_ESCAPE:
-		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+		Game.goto_scene("res://scenes/menu.tscn")
 		return
 	if _dead or _clear:
 		return

@@ -256,6 +256,7 @@ func _show_shelf() -> void:
 	title_lbl.text = "收集品"
 	back_btn.text = "返回"
 	_rebuild()
+	Game.page_in(shelf_view)
 
 
 func _open_package(pid: String) -> void:
@@ -266,11 +267,21 @@ func _open_package(pid: String) -> void:
 	title_lbl.text = Collect.void_label() if Collect.is_void_package(pid) else str(p.get("name", pid))
 	back_btn.text = "卷宗架"
 	_rebuild()
+	Game.page_in(pkg_view)
 
 
 func _close_detail() -> void:
 	_stop_glitch()
-	detail_layer.visible = false
+	if detail_layer.visible:
+		# 淡出去再隐藏，不然面板是"啪"地消失
+		var t := detail_layer.create_tween()
+		t.tween_property(detail_layer, "modulate:a", 0.0, 0.12)
+		t.tween_callback(func() -> void:
+			detail_layer.visible = false
+			detail_layer.modulate = Color.WHITE
+		)
+	else:
+		detail_layer.visible = false
 
 
 func _on_back() -> void:
@@ -607,6 +618,7 @@ func _open_entry(e: Dictionary) -> void:
 		detail_text.text = str(e.get("text", ""))
 		_stop_glitch()
 	detail_layer.visible = true
+	Game.page_in(detail_layer, 0.18)
 	if got > 0:
 		_show_toast("Kcoin +%d" % got)
 	_rebuild()

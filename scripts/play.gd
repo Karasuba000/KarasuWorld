@@ -1438,7 +1438,7 @@ func _jam_fail() -> void:
 	UIKit.label(box, "信号失真达到 100%，链路被强制切断。", 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var back := UIKit.button(box, "重试", Vector2(220, 48), 17)
 	back.z_index = 82
-	back.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	back.pressed.connect(func() -> void: Game.reload_scene_fx())
 
 func _jam_purge() -> void:
 	if finale_mode and now >= chart_lead + finale_start:

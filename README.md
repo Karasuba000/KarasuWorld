@@ -288,6 +288,9 @@ Copy-Item export_presets.example.cfg export_presets.cfg
   - 全局加载过渡：`scripts/nav_fx.gd` 两块暗面板上下合拢（0.13s），接缝上亮一条判定线和一排滑过的刻度，换场景后再张开（0.15s）。接在 `Game.goto_scene()` 里，一处接入就覆盖全部 61 处导航；无头环境自动跳过，避免拖慢自检。
   - 主界面活气：`scripts/ambient_fx.gd` 让底层网格里隔一条的竖线极慢漂移（约 5.5px/s），加一条巡逻亮点；歌曲列表的中线跟着呼吸涨落，选中行底边每 2.6 秒划一道带亮点的扫描线，切换行即从头开始。同样受「轨道律动」滑块控制，0% 时全静止。
   - 验收工具：`tools/shot_mit.gd`（厚度 + 扭动 + 音符）、`tools/shot_nav.gd`（过场中段）、`tools/nav_test.gd`（真跑一次导航，确认不被过场卡死）、`tools/shot_menu_fx.gd`（主界面动效）。
+  - **换页全覆盖**：除了 `goto_scene`，原先绕过它的三处硬切（`menu` 换曲包、`play` 重开一首、`settings` 改完语言重载）统一接到 `Game.reload_scene_fx()`，`boss_baishui` 的裸 `change_scene_to_file` 改走 `goto_scene`。页内的换页不再硬切，统一用 `Game.page_in()` 淡入（0.14–0.22s，98.5% 撑开）：设置六个分页、收集品 卷宗架↔卷宗↔详情（关详情是淡出）、抽卡结算列表、剧情中心打开/关闭播放器、工具箱分页、编辑器顶栏分页、新手教程换步、主界面成绩记录弹窗。
+  - 过场保险丝：`nav_fx` 与它所在的 CanvasLayer 都是 `PROCESS_MODE_ALWAYS`，暂停时也能播完；`_nav_busy` 再加 1.5 秒看门狗，万一被打断也不会让后续导航永远没反应。
+  - 验收工具补充：`tools/page_fx_test.gd` 直接断言"切完那一帧 alpha=0、scale=0.985，几帧后到 1"，顺手出 `shot_page_fx.png`。
 - **版本号**：源码 `config/version` 与导出配置升到 `0.10.0A-0001`，Windows 文件 / 产品版本 `0.10.0.1`，Android `versionCode 26` / `versionName 0.10.0A-0001`。
 
 ### 0.9.2 · 2026-12-08

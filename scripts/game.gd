@@ -1649,20 +1649,32 @@ const NAV_LOCK_MS := 350
 ## 其它地方照常 `Game.goto_scene(...)` 就行，不用 await。
 var _nav_fx: Control = null
 var _nav_busy := false
+var _nav_busy_since := 0
 
 func _ensure_nav_fx() -> Control:
 	if _nav_fx != null and is_instance_valid(_nav_fx):
 		return _nav_fx
 	var layer := CanvasLayer.new()
 	layer.layer = 100
+	# 过场要能在 get_tree().paused 时照常跑完，否则一暂停就把 _nav_busy 卡死，
+	# 之后所有导航都会被静默吞掉。
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
 	var fx: Control = preload("res://scripts/nav_fx.gd").new()
+	fx.process_mode = Node.PROCESS_MODE_ALWAYS
 	layer.add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_nav_fx = fx
 	return fx
 
+## 保险丝：过场若因为暂停/切后台/被强拆而没走完，1.5 秒后强制解锁，
+## 宁可少一次动画，也不能让「点了没反应」持续下去
+func _nav_watchdog() -> void:
+	if _nav_busy and Time.get_ticks_msec() - _nav_busy_since > 1500:
+		_nav_busy = false
+
 func goto_scene(path: String) -> void:
+	_nav_watchdog()
 	var now_ms := Time.get_ticks_msec()
 	if now_ms - _nav_ms < NAV_LOCK_MS or _nav_busy:
 		return
@@ -1672,6 +1684,7 @@ func goto_scene(path: String) -> void:
 		get_tree().change_scene_to_file(path)
 		return
 	_nav_busy = true
+	_nav_busy_since = now_ms
 	var fx := _ensure_nav_fx()
 	fx.play_close(0.13)
 	await fx.covered
@@ -1684,3 +1697,43 @@ func goto_scene(path: String) -> void:
 ## 过场开关：设置里关掉动效时整段跳过（低配/省电模式）
 func nav_transition_on() -> bool:
 	return true
+
+## 不换场景、但同样"整页重来"的切换（换曲包、重开一首、改完语言重载）
+## 统一走同一套过场，不然只有 goto_scene 有动画、这些入口还是硬切。
+func reload_scene_fx() -> void:
+	_nav_watchdog()
+	var now_ms := Time.get_ticks_msec()
+	if now_ms - _nav_ms < NAV_LOCK_MS or _nav_busy:
+		return
+	_nav_ms = now_ms
+	if DisplayServer.get_name() == "headless" or not nav_transition_on():
+		get_tree().reload_current_scene()
+		return
+	_nav_busy = true
+	_nav_busy_since = now_ms
+	var fx := _ensure_nav_fx()
+	fx.play_close(0.13)
+	await fx.covered
+	get_tree().reload_current_scene()
+	await get_tree().process_frame
+	fx.play_open(0.15)
+	await fx.revealed
+	_nav_busy = false
+
+## 页内区块切换（设置分页、收集品柜子/详情、抽卡步骤这类不换场景的换页）：
+## 新块淡入 + 从 98.5% 轻微撑开，0.16 秒。旧块由调用处先隐藏。
+## 只改 modulate 和 scale（不动 position），所以塞在 Container 里也不会跟排版打架。
+func page_in(node: Control, dur := 0.16) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if DisplayServer.get_name() == "headless":
+		node.modulate = Color.WHITE
+		node.scale = Vector2.ONE
+		return
+	node.modulate = Color(1, 1, 1, 0)
+	node.pivot_offset = node.size * 0.5
+	node.scale = Vector2(0.985, 0.985)
+	var t := node.create_tween()
+	t.set_parallel(true)
+	t.tween_property(node, "modulate:a", 1.0, dur)
+	t.tween_property(node, "scale", Vector2.ONE, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

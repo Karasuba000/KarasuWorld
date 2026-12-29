@@ -216,6 +216,7 @@ func _show_results(results: Array) -> void:
 		child.queue_free()
 	if results.is_empty():
 		UIKit.label(result_grid, "暂无抽卡记录。", 13, UIKit.DIM)
+		Game.page_in(result_grid, 0.14)
 		return
 	for r in results:
 		var rarity := str(r.get("rarity", "blue"))
@@ -235,6 +236,7 @@ func _show_results(results: Array) -> void:
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var line := UIKit.label(v, str(r.get("display", "")), 12, UIKit.TEXT)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Game.page_in(result_grid, 0.16)
 
 
 func _rates_text() -> String:

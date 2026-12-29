@@ -140,6 +140,10 @@ func _set_cat(key: String) -> void:
 		(cat_pages[k] as Control).visible = (str(k) == key)
 	for k in settings_tabs.keys():
 		UIKit.set_button_active(settings_tabs[k], str(k) == key)
+	# 分页换过去时淡进来，别硬切
+	var page := cat_pages.get(key) as Control
+	if page != null:
+		Game.page_in(page)
 
 func _fill_audio(box: VBoxContainer) -> void:
 	volume_slider = _slider_row(box, "主音量", 0, 100, float(Game.settings.get("volume", 0.8)) * 100.0,
@@ -455,7 +459,7 @@ func _set_bg(hex: String) -> void:
 		return
 	Game.set_setting("bg_color", "#" + hex.trim_prefix("#"))
 	UIKit.BG = Color(hex)
-	get_tree().reload_current_scene()
+	Game.reload_scene_fx()
 
 func _set_language(lang: String) -> void:
 	if Loc.language == lang:

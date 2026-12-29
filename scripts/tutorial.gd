@@ -419,6 +419,9 @@ func _set_phase(i: int) -> void:
 	body_lbl.text = str(data["body"])
 	_refresh_chips()
 	_update_stats()
+	# 换步时文字淡进来，读起来像翻页而不是同一块牌子在闪字
+	Game.page_in(title_lbl, 0.14)
+	Game.page_in(body_lbl, 0.14)
 	if i == 0:
 		state = "keys"
 	else:

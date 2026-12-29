@@ -709,6 +709,10 @@ func _set_tab(key: String) -> void:
 		(tab_pages[k] as Control).visible = (str(k) == key)
 	for k in tab_buttons.keys():
 		UIKit.set_button_active(tab_buttons[k], str(k) == key)
+	# 图层面板/属性面板这类侧栏切换也淡一下，编辑器里全是硬切最累眼睛
+	var pg := tab_pages.get(key) as Control
+	if pg != null:
+		Game.page_in(pg, 0.14)
 
 func _toggle_menu() -> void:
 	if menu_panel == null:
