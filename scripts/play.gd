@@ -29,6 +29,7 @@ const CHART_LEAD := 3.0       ## 开场留白：音频晚这么多秒起播，�
 const NOTE_H := 14.0          ## 所有音符统一厚度，只改宽度
 const NOTE_W_RATIO := 0.92    ## 4K 谱面惯例：音符铺满整列（两侧只留 4% 缝），不是窄条
 const BOSS_RED := Color("#FF2B3A")
+const HIT_RING_TIME := 0.20   ## 命中特效存活时长：Phigros 那套是"一瞬间"，拖长就变成糊屏
 const MULTI_RED := Color("#FF3040")   ## 多压描边：红，不用金色避免撞车
 const JAM_RED := Color("#FF3040")     ## 第 3 章 CRT 干扰的 HUD 色
 const JAM_STEP := 0.12                ## 每次信号恶化增加 12%
@@ -464,6 +465,7 @@ var _sway_cd := 0.0            ## 摆向翻转的冷却，避免连打时每帧�
 var _combo_mark := 0           ## 已触发过的连击里程碑，断连后回落
 var lane_flash := [0.0, 0.0, 0.0, 0.0]   ## 每轨命中亮度（判定线局部点亮），指数回落
 var lane_miss := [0.0, 0.0, 0.0, 0.0]    ## 每轨漏击的暗痕，回得比命中光慢，读起来像"塌了一块"
+var lane_ring_t := [9.0, 9.0, 9.0, 9.0]  ## 每轨命中特效的存活时间（秒），9 = 早就结束了
 var field_dip := 0.0          ## 漏击下坠：命中是弹起来，漏击是压下去
 
 var cam_left := 0.0
@@ -1668,6 +1670,7 @@ func _beat_pulse() -> float:
 func _field_punch(grade: String, lane: int = -1) -> void:
 	if lane >= 0 and lane < lane_flash.size():
 		lane_flash[lane] = 1.0
+		lane_ring_t[lane] = 0.0
 	if field_motion <= 0.001:
 		return
 	field_punch = minf(1.0, field_punch + (1.0 if grade == "perfect" else 0.6))
@@ -1729,6 +1732,10 @@ func _update_screen_fx(delta: float) -> void:
 	for _i in lane_miss.size():
 		lane_miss[_i] = maxf(float(lane_miss[_i]) - delta * 3.2, 0.0)
 	field_dip = maxf(field_dip - delta * 6.0, 0.0)
+	# 命中特效的存活计时：只增不减，超时后停在 9 秒（绘制侧当"已完成"处理）。
+	# 这样连打同一轨时计时器会被重新归零，环永远从最小处重新张开，不会叠成一坨。
+	for _i in lane_ring_t.size():
+		lane_ring_t[_i] = minf(float(lane_ring_t[_i]) + delta, 9.0)
 	var bp := _beat_pulse()
 	var kick_target := clampf(bp * 1.7, 0.0, 1.0) if field_motion > 0.001 else 0.0
 	field_kick = lerpf(field_kick, kick_target, clampf(delta * 16.0, 0.0, 1.0))
@@ -3572,36 +3579,35 @@ func _draw_stage() -> void:
 			lf = maxf(lf, 0.40)
 		var lx0 := _x_at(float(i) * lane_w, line_y, line_y, center)
 		var lx1 := _x_at(float(i + 1) * lane_w, line_y, line_y, center)
-		if lf > 0.01:
-			# 命中光:一个由亮到透的梯形光锥（顶点色渐变），底宽顶窄,
-			# 读起来是"从判定线往上炸出去一束光",不是横着糊一道色带
-			var lh := 62.0 * (1.0 + 0.40 * lf)
-			var bw := (lx1 - lx0) * 0.88
-			var tw := bw * 0.44
-			var cx := (lx0 + lx1) * 0.5
-			var c_bot := Color(accent, 0.38 * lf)
-			var c_top := Color(accent, 0.0)
-			stage.draw_polygon(PackedVector2Array([
-				Vector2(cx - bw * 0.5, line_y), Vector2(cx + bw * 0.5, line_y),
-				Vector2(cx + tw * 0.5, line_y - lh), Vector2(cx - tw * 0.5, line_y - lh),
-			]), PackedColorArray([c_bot, c_bot, c_top, c_top]))
-			stage.draw_line(Vector2(lx0 + 3.0, line_y), Vector2(lx1 - 3.0, line_y), Color(1, 1, 1, 0.55 * lf), 2.5)
-		# 漏击：同一位置压一条暗红短痕，比命中矮、比命中闷，留着让"漏了哪条"看得见
+		var cxr := (lx0 + lx1) * 0.5
+		var ring_t: float = lane_ring_t[i] if i < lane_ring_t.size() else 9.0
+		var rp := clampf(ring_t / HIT_RING_TIME, 0.0, 1.0)
+		if ring_t < HIT_RING_TIME and lf > 0.02:
+			# 命中光按 Phigros 那套语言：小、准、短——正中一个亮点，
+			# 外面一圈极细的环往外撑，四粒火星沿对角散开；不做跨轨的大色块，
+			# 因为把整条轨道刷亮会盖住还在下落的音符，读谱反而变差。
+			var ease := 1.0 - pow(1.0 - rp, 2.0)
+			var unit := (lx1 - lx0) * 0.5
+			var fade := 1.0 - rp
+			stage.draw_circle(Vector2(cxr, line_y), unit * 0.32, Color(accent, 0.09 * fade * lf))
+			stage.draw_circle(Vector2(cxr, line_y), unit * 0.22, Color(accent, 0.20 * fade * lf))
+			stage.draw_circle(Vector2(cxr, line_y), unit * 0.12, Color(1, 1, 1, 0.60 * fade * lf))
+			stage.draw_arc(Vector2(cxr, line_y), unit * (0.16 + 0.30 * ease), 0.0, TAU, 28,
+				Color(accent, 0.65 * fade * lf), 1.6, true)
+			for s in 4:
+				var ang := PI * 0.25 + PI * 0.5 * float(s)
+				var dir := Vector2(cos(ang), sin(ang))
+				stage.draw_line(Vector2(cxr, line_y) + dir * unit * (0.10 + 0.22 * ease),
+					Vector2(cxr, line_y) + dir * unit * (0.20 + 0.44 * ease),
+					Color(1, 1, 1, 0.40 * fade * lf), 1.4)
+		# 漏击不炸光：只在判定线上压一段闷红横痕 + 一点暗点，
+		# "亮"专门留给打中，漏掉的用"暗"来说话，两种语言不打架
 		var lm: float = lane_miss[i] if i < lane_miss.size() else 0.0
 		if lm > 0.01:
-			# 漏击:同样是个梯形,但暗红、矮、越往上越淡,像判定线被压塌了一块
-			var mh := 34.0 * (1.0 + 0.25 * lm)
-			var mw := (lx1 - lx0) * 0.90
-			var mtw := mw * 0.50
-			var mx := (lx0 + lx1) * 0.5
-			var m_bot := Color(0.40, 0.08, 0.10, 0.26 * lm)
-			var m_top := Color(0.40, 0.08, 0.10, 0.0)
-			stage.draw_polygon(PackedVector2Array([
-				Vector2(mx - mw * 0.5, line_y), Vector2(mx + mw * 0.5, line_y),
-				Vector2(mx + mtw * 0.5, line_y - mh), Vector2(mx - mtw * 0.5, line_y - mh),
-			]), PackedColorArray([m_bot, m_bot, m_top, m_top]))
-			stage.draw_line(Vector2(lx0 + 6.0, line_y + 2.0), Vector2(lx1 - 6.0, line_y + 2.0),
-				Color(0.62, 0.14, 0.16, 0.40 * lm), 2.0)
+			var mw := (lx1 - lx0) * 0.66
+			stage.draw_line(Vector2(cxr - mw * 0.5, line_y + 3.0), Vector2(cxr + mw * 0.5, line_y + 3.0),
+				Color(0.52, 0.10, 0.12, 0.55 * lm), 2.0)
+			stage.draw_circle(Vector2(cxr, line_y), (lx1 - lx0) * 0.10, Color(0.55, 0.12, 0.14, 0.30 * lm))
 	for i in 5:
 		var bx := float(i) * lane_w
 		var tick := Color(accent, 0.85) if (i == 0 or i == 4) else Color(accent, 0.45)
@@ -3621,7 +3627,7 @@ func _draw_stage() -> void:
 			var on := bool(held[i])
 			# 命中瞬间键位板横向撑开一点再收回（纯视觉，触控与判定区域不动）
 			var lfp: float = lane_flash[i] if i < lane_flash.size() else 0.0
-			var pw := rw * (1.0 + 0.12 * lfp)
+			var pw := rw * (1.0 + 0.08 * lfp)
 			# 键位板：比判定线厚一圈，上下各一条边，按下时整块点亮
 			var plate := Rect2(rx - (pw - rw) * 0.5, line_y - 6.0, pw, 12.0)
 			stage.draw_rect(plate, Color(0, 0, 0, 0.30 if on else 0.55))
