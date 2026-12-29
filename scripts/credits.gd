@@ -261,7 +261,7 @@ func _build_hud() -> void:
 	progress.z_index = 21
 	add_child(progress)
 
-	skip_btn = UIKit.button(self, "跳过", Vector2(112, 38), 14)
+	skip_btn = UIKit.icon_button(self, "skip-forward", "跳过", 44.0, 25.0)
 	skip_btn.focus_mode = Control.FOCUS_NONE
 	skip_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	skip_btn.offset_left = -140

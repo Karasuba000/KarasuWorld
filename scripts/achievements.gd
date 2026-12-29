@@ -43,7 +43,7 @@ func _build_header() -> void:
 		)
 		filter_buttons[key] = b
 
-	var b_back := UIKit.button(head, "返回", Vector2(96, 38), 14)
+	var b_back := UIKit.icon_button(head, "arrow-left", "返回", 44.0, 25.0)
 	b_back.focus_mode = Control.FOCUS_NONE
 	b_back.pressed.connect(_on_back)
 

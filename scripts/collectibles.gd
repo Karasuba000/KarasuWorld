@@ -60,7 +60,7 @@ func _build_header() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
 
-	back_btn = UIKit.button(head, "返回", Vector2(96, 38), 14)
+	back_btn = UIKit.icon_button(head, "arrow-left", "返回", 44.0, 25.0)
 	back_btn.focus_mode = Control.FOCUS_NONE
 	if not back_btn.pressed.is_connected(_on_back):
 		back_btn.pressed.connect(_on_back)

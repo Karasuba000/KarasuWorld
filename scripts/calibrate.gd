@@ -162,7 +162,7 @@ func _build_main() -> void:
 	slider.value_changed.connect(func(v: float) -> void:
 		slider_value.text = "%+d ms" % int(v)
 	)
-	var b_save := UIKit.button(row, "保存", Vector2(90, 40), 14)
+	var b_save := UIKit.icon_button(row, "save", "保存", 44.0, 25.0)
 	b_save.pressed.connect(func() -> void:
 		Game.set_setting("offset", float(slider.value))
 		Game.set_setting("visual_offset", float(visual_slider.value))

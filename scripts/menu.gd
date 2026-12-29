@@ -424,57 +424,57 @@ func _ready() -> void:
 	var is_single_pack := pack == Game.PACK_SINGLES
 	var is_custom_pack := pack == Game.PACK_CUSTOM
 	if is_single_pack:
-		var btn_gacha := UIKit.button(head, "抽卡", Vector2(80, 42), 15)
+		var btn_gacha := UIKit.icon_button(head, "sparkles", "抽卡", 42.0, 25.0)
 		btn_gacha.tooltip_text = "试运营单曲池：使用 Kcoin 抽取官方单曲。"
 		btn_gacha.pressed.connect(_open_gacha)
 		header_buttons.append(btn_gacha)
-		var btn_custom := UIKit.button(head, "自定义", Vector2(80, 42), 15)
+		var btn_custom := UIKit.icon_button(head, "folder-open", "自定义", 42.0, 25.0)
 		btn_custom.tooltip_text = "切换至自定义曲目：导入与自建曲目均在此处。"
 		btn_custom.pressed.connect(func() -> void: _switch_pack(Game.PACK_CUSTOM))
 		header_buttons.append(btn_custom)
 	if is_custom_pack:
-		var btn_new := UIKit.button(head, "新建曲目", Vector2(100, 42), 15)
+		var btn_new := UIKit.icon_button(head, "plus", "新建曲目", 42.0, 25.0)
 		btn_new.tooltip_text = "选择本地音频，设定难度与等级后进入编辑器制作谱面。"
 		btn_new.pressed.connect(func() -> void:
 			Game.editor_entry = "new"
 			_open_sub("res://scenes/editor.tscn")
 		)
 		header_buttons.append(btn_new)
-		var btn_import := UIKit.button(head, "导入", Vector2(76, 42), 15)
+		var btn_import := UIKit.icon_button(head, "upload", "导入", 42.0, 25.0)
 		btn_import.tooltip_text = "选择一个或多个 .karazip；也可以直接把曲包拖进窗口。"
 		btn_import.pressed.connect(func() -> void: _open_import())
 		header_buttons.append(btn_import)
-		btn_export = UIKit.button(head, "导出", Vector2(76, 42), 15)
+		btn_export = UIKit.icon_button(head, "download", "导出", 42.0, 25.0)
 		btn_export.tooltip_text = "仅导出自定义 / 导入曲目；官方曲目不可导出。"
 		btn_export.pressed.connect(_open_export)
 		header_buttons.append(btn_export)
-		var btn_edit := UIKit.button(head, "编辑器", Vector2(76, 42), 15)
+		var btn_edit := UIKit.icon_button(head, "pencil", "编辑器", 42.0, 25.0)
 		btn_edit.pressed.connect(func() -> void:
 			Game.editor_entry = ""
 			_open_sub("res://scenes/editor.tscn")
 		)
 		header_buttons.append(btn_edit)
-		var btn_official := UIKit.button(head, "官方单曲", Vector2(96, 42), 15)
+		var btn_official := UIKit.icon_button(head, "music", "官方单曲", 42.0, 25.0)
 		btn_official.tooltip_text = "返回单曲精选集：官方试运营曲目可在该处抽卡解锁。"
 		btn_official.pressed.connect(func() -> void: _switch_pack(Game.PACK_SINGLES))
 		header_buttons.append(btn_official)
-	var btn_ach := UIKit.button(head, "成就", Vector2(72, 42), 15)
+	var btn_ach := UIKit.icon_button(head, "trophy", "成就", 42.0, 25.0)
 	btn_ach.tooltip_text = "查看已解锁的成就。"
 	btn_ach.pressed.connect(func() -> void: _open_sub("res://scenes/achievements.tscn"))
 	header_buttons.append(btn_ach)
-	var btn_col := UIKit.button(head, "收集品", Vector2(88, 42), 15)
+	var btn_col := UIKit.icon_button(head, "archive", "收集品", 42.0, 25.0)
 	btn_col.tooltip_text = "《龙陨》档案图鉴"
 	btn_col.pressed.connect(func() -> void: _open_sub("res://scenes/collectibles.tscn"))
 	header_buttons.append(btn_col)
 	if is_single_pack:
-		var btn_all_col := UIKit.button(head, "全收集", Vector2(80, 42), 15)
+		var btn_all_col := UIKit.icon_button(head, "layers", "全收集", 42.0, 25.0)
 		btn_all_col.tooltip_text = "一次性收录全部卷宗与虚无碎片。"
 		btn_all_col.pressed.connect(func() -> void: _unlock_all_collectibles(btn_all_col))
 		header_buttons.append(btn_all_col)
-	var btn_set := UIKit.button(head, "设置", Vector2(76, 42), 15)
+	var btn_set := UIKit.icon_button(head, "settings", "设置", 42.0, 25.0)
 	btn_set.pressed.connect(func() -> void: _open_sub("res://scenes/settings.tscn"))
 	header_buttons.append(btn_set)
-	var btn_back := UIKit.button(head, "章节选择", Vector2(104, 42), 15)
+	var btn_back := UIKit.icon_button(head, "chevron-left", "章节选择", 42.0, 25.0)
 	btn_back.pressed.connect(_back_to_map)
 	header_buttons.append(btn_back)
 	for b in header_buttons:
@@ -1726,7 +1726,7 @@ func _show_record() -> void:
 	var foot_sp := Control.new()
 	foot_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(foot_sp)
-	var close := UIKit.button(foot, "关闭", Vector2(120, 40), 15)
+	var close := UIKit.icon_button(foot, "x", "关闭", 40.0, 25.0)
 	close.focus_mode = Control.FOCUS_NONE
 	close.pressed.connect(func() -> void:
 		record_pop.visible = false

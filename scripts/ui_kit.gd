@@ -24,6 +24,83 @@ const HOLD := Color("#E3B04B")
 const HOLD_TAIL := Color("#FFFFFF")
 
 const PAPER_TEX := "res://assets/tex/paper.jpg"
+
+## 图标：Lucide（ISC 许可），assets/ui/icons 下是 24×24 描边 SVG，导入已放大 3 倍。
+const ICON_DIR := "res://assets/ui/icons/"
+static var _icon_cache: Dictionary = {}
+
+static func icon(name: String) -> Texture2D:
+	if _icon_cache.has(name):
+		return _icon_cache[name]
+	var path := ICON_DIR + name + ".svg"
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path)
+	_icon_cache[name] = tex
+	return tex
+
+## 方形图标按钮：只有图标，文字进 tooltip（桌面对齐、手机长按可见）
+## 图标用 TextureRect 叠在按钮上，而不是 Button.icon —— icon 的尺寸受主题常量影响，
+## 一旦常量没生效就会把 72px 的图标按原尺寸塞进按钮里，只露出左上角一块。
+static func icon_button(parent: Node, icon_name: String, tip := "", size := 44.0, px := 25.0, primary := false) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(size, size)
+	b.tooltip_text = _loc(tip)
+	b.add_theme_font_size_override("font_size", 14)
+	var t := icon(icon_name)
+	if t != null:
+		_mount_icon(b, t, px, primary)
+	else:
+		# 没图标就用文字兜底，绝不出现空白按钮
+		b.text = _loc(tip)
+	_skin_button(b, primary)
+	parent.add_child(b)
+	return b
+
+
+static func _mount_icon(b: Button, t: Texture2D, px: float, primary: bool) -> void:
+	var tr := TextureRect.new()
+	tr.name = "IconGlyph"
+	tr.texture = t
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.anchor_left = 0.5
+	tr.anchor_top = 0.5
+	tr.anchor_right = 0.5
+	tr.anchor_bottom = 0.5
+	tr.offset_left = -px * 0.5
+	tr.offset_top = -px * 0.5
+	tr.offset_right = px * 0.5
+	tr.offset_bottom = px * 0.5
+	tr.self_modulate = BG if primary else TEXT
+	b.add_child(tr)
+
+
+## 换掉已挂上的图标（如静音/取消静音），不重建按钮
+static func set_icon(b: Button, icon_name: String, px := 25.0) -> void:
+	if b == null:
+		return
+	var old := b.get_node_or_null("IconGlyph")
+	if old != null:
+		old.queue_free()
+	var t := icon(icon_name)
+	if t == null:
+		return
+	_mount_icon(b, t, px, false)
+
+
+## 把已有按钮改成图标：原文字转成 tooltip，避免功能变成"看不懂的图标"
+static func to_icon(b: Button, icon_name: String, px := 25.0) -> Button:
+	var t := icon(icon_name)
+	if t == null or b == null:
+		return b
+	var keep := b.text
+	if String(b.tooltip_text).strip_edges().is_empty():
+		b.tooltip_text = keep
+	b.text = ""
+	_mount_icon(b, t, px, false)
+	return b
 static var _paper_tex: Texture2D = null
 
 ## class_name 脚本会在 autoload 注册前被全局类扫描编译，
@@ -91,6 +168,10 @@ static func _skin_button(b: Button, primary: bool) -> void:
 		b.add_theme_color_override("font_hover_color", BG)
 		b.add_theme_color_override("font_pressed_color", TEXT)
 		b.add_theme_color_override("font_focus_color", BG)
+		b.add_theme_color_override("icon_normal_color", BG)
+		b.add_theme_color_override("icon_hover_color", BG)
+		b.add_theme_color_override("icon_pressed_color", TEXT)
+		b.add_theme_color_override("icon_focus_color", BG)
 	else:
 		b.add_theme_stylebox_override("normal", _sb(PANEL, LINE, 0))
 		b.add_theme_stylebox_override("hover", _sb(Color(ACCENT, 0.10), ACCENT, 0))
@@ -100,6 +181,10 @@ static func _skin_button(b: Button, primary: bool) -> void:
 		b.add_theme_color_override("font_hover_color", ACCENT)
 		b.add_theme_color_override("font_pressed_color", BG)
 		b.add_theme_color_override("font_focus_color", TEXT)
+		b.add_theme_color_override("icon_normal_color", TEXT)
+		b.add_theme_color_override("icon_hover_color", ACCENT)
+		b.add_theme_color_override("icon_pressed_color", BG)
+		b.add_theme_color_override("icon_focus_color", TEXT)
 
 static func panel(parent: Node, color := PANEL, _radius := 0) -> PanelContainer:
 	var p := PanelContainer.new()

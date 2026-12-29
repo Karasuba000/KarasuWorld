@@ -1436,7 +1436,7 @@ func _jam_fail() -> void:
 	var box := UIKit.vbox(box_center, 10)
 	UIKit.label(box, "SIGNAL LOST", 42, JAM_RED, HORIZONTAL_ALIGNMENT_CENTER)
 	UIKit.label(box, "信号失真达到 100%，链路被强制切断。", 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	var back := UIKit.button(box, "重试", Vector2(220, 48), 17)
+	var back := UIKit.icon_button(box, "rotate-ccw", "重试", 44.0, 25.0)
 	back.z_index = 82
 	back.pressed.connect(func() -> void: Game.reload_scene_fx())
 

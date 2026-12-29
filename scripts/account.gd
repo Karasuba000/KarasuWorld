@@ -43,7 +43,7 @@ func _build() -> void:
 
 	var v := UIKit.vbox(panel, 14)
 	var top := UIKit.hbox(v, 12)
-	var back := UIKit.button(top, "← 返回选曲", Vector2(126, 38), 14)
+	var back := UIKit.icon_button(top, "arrow-left", "返回选曲", 44.0, 25.0)
 	back.pressed.connect(_back)
 	UIKit.label(top, "账号", 28, UIKit.TEXT)
 	UIKit.label(top, "PLAYER PROFILE", 11, UIKit.DIM)

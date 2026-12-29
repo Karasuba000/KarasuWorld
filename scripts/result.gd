@@ -310,7 +310,7 @@ func _build_content() -> void:
 
 	var row2 := UIKit.hbox(center, 10)
 	row2.alignment = BoxContainer.ALIGNMENT_CENTER
-	var b_cal := UIKit.button(row2, "设置", Vector2(170, 48), 16)
+	var b_cal := UIKit.icon_button(row2, "settings", "设置", 44.0, 25.0)
 	b_cal.pressed.connect(func() -> void: _open_sub("res://scenes/settings.tscn"))
 	var b_edit := UIKit.button(row2, "谱面编辑器", Vector2(180, 48), 16)
 	b_edit.pressed.connect(func() -> void: _open_sub("res://scenes/editor.tscn"))

@@ -47,6 +47,17 @@
 - UI、图标与程序绘制图形 `assets/icon.png`、`assets/star.png`、`assets/boot_bg.jpg`、`assets/boot_splash.png`、`assets/hidden_triquetra.png`：由项目作者制作或整理。
 - `assets/boot_splash.png` 中的 **Furrinist** 字标与版权标识：**©2026 Furrinist**，仅用于开场影像；如无书面授权，发布前应替换或移除。
 - 未标注来源的截图与程序绘制图形由本项目生成。
+
+### 界面图标（v0.10.0A 起）
+
+- `assets/ui/icons/*.svg`（59 个，含 `LICENSE-lucide.txt`）：**Lucide**，**ISC License**，来源 <https://lucide.dev>，包体取自 npm 镜像 `lucide-static@1.96.0`。ISC 允许商用、修改与再分发，仅需保留版权与许可声明（已随目录附 `LICENSE-lucide.txt`）；本项目的每个图标只做了描边颜色（`currentColor` → `#ffffff`）与导入倍率调整，未改动图形本身。
+- 这些图标只承载"返回 / 关闭 / 保存 / 删除 / 播放 / 跳过 / 设置"等动作语义，按钮上不再写汉字；文字说明统一放进 tooltip（手机端长按可见）。
+
+### 抽卡演出贴图（v0.10.0A 起）
+
+- `assets/gacha/{claw_ink, claw_marks, ink_splash, magic_circle}.png`：由本项目用图像生成模型出图，再用 `tools/prep_gacha_assets.gd` 做分位数抠纸、径向淡出与纯白蒙版处理；素材本身属项目原创，与 README 声明的"AI 主导 + 人工审核"口径一致，不需要第三方署名。
+- 生图原始文件保存在 `E:\乌羽世界\build\_gacha_raw`（不入仓库）。
+
 - 第三方曲绘的版权归原作者所有；本项目不声称拥有其版权。
 
 ### 打击特效贴图（2026-12-29 新增）

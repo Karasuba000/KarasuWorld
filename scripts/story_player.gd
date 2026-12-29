@@ -282,23 +282,23 @@ func _build_ui() -> void:
 	_top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_top_bar)
 
-	_btn_auto = UIKit.button(_top_bar, "story.auto", TOOL_BTN_SIZE, TOOL_BTN_FONT)
+	_btn_auto = UIKit.icon_button(_top_bar, "play", "story.auto", 44.0, 25.0)
 	_btn_auto.focus_mode = Control.FOCUS_NONE
 	_btn_auto.pressed.connect(_toggle_auto)
-	_btn_skip = UIKit.button(_top_bar, "story.skip", TOOL_BTN_SIZE, TOOL_BTN_FONT)
+	_btn_skip = UIKit.icon_button(_top_bar, "skip-forward", "story.skip", 44.0, 25.0)
 	_btn_skip.focus_mode = Control.FOCUS_NONE
 	_btn_skip.pressed.connect(_toggle_skip)
-	_btn_log = UIKit.button(_top_bar, "story.log", TOOL_BTN_SIZE, TOOL_BTN_FONT)
+	_btn_log = UIKit.icon_button(_top_bar, "scroll-text", "story.log", 44.0, 25.0)
 	_btn_log.focus_mode = Control.FOCUS_NONE
 	_btn_log.pressed.connect(_open_log)
-	_btn_hide = UIKit.button(_top_bar, "story.hide", TOOL_BTN_SIZE, TOOL_BTN_FONT)
+	_btn_hide = UIKit.icon_button(_top_bar, "eye-off", "story.hide", 44.0, 25.0)
 	_btn_hide.focus_mode = Control.FOCUS_NONE
 	_btn_hide.pressed.connect(_toggle_ui_hidden)
-	_btn_sound = UIKit.button(_top_bar, "story.sound", TOOL_BTN_SIZE, TOOL_BTN_FONT)
+	_btn_sound = UIKit.icon_button(_top_bar, "volume-2", "story.sound", 44.0, 25.0)
 	_btn_sound.focus_mode = Control.FOCUS_NONE
 	_btn_sound.pressed.connect(_toggle_sound)
 
-	_pause_btn = UIKit.button(_top_bar, "story.pause", TOOL_BTN_SIZE, TOOL_BTN_FONT)
+	_pause_btn = UIKit.icon_button(_top_bar, "pause", "story.pause", 44.0, 25.0)
 	_pause_btn.focus_mode = Control.FOCUS_NONE
 	_pause_btn.pressed.connect(_set_paused.bind(true))
 
@@ -1499,15 +1499,16 @@ func _is_muted() -> bool:
 func _update_tool_buttons() -> void:
 	if _btn_auto != null:
 		UIKit.set_button_active(_btn_auto, _auto)
-		_btn_auto.text = _loc("story.auto_on") if _auto else _loc("story.auto")
+		_btn_auto.tooltip_text = _loc("story.auto_on") if _auto else _loc("story.auto")
 	if _btn_skip != null:
 		UIKit.set_button_active(_btn_skip, _skipping)
-		_btn_skip.text = _loc("story.skip_on") if _skipping else _loc("story.skip")
+		_btn_skip.tooltip_text = _loc("story.skip_on") if _skipping else _loc("story.skip")
 	if _btn_hide != null:
 		UIKit.set_button_active(_btn_hide, _ui_hidden)
 	if _btn_sound != null:
 		var muted := _is_muted()
-		_btn_sound.text = _loc("story.muted") if muted else _loc("story.sound")
+		UIKit.set_icon(_btn_sound, "volume-x" if muted else "volume-2", 25.0)
+		_btn_sound.tooltip_text = _loc("story.muted") if muted else _loc("story.sound")
 		UIKit.set_button_active(_btn_sound, muted)
 
 

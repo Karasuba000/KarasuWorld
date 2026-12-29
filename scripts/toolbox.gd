@@ -149,7 +149,7 @@ func _build_header() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var b_back := UIKit.button(head, "返回", Vector2(110, 42), 15)
+	var b_back := UIKit.icon_button(head, "arrow-left", "返回", 42.0, 25.0)
 	b_back.pressed.connect(func() -> void: Game.goto_scene("res://scenes/settings.tscn"))
 
 	var line := ColorRect.new()
@@ -251,7 +251,7 @@ func _build_metro_page() -> Control:
 	var ctl := UIKit.hbox(root, 12)
 	metro_btn = UIKit.primary_button(ctl, "开始", Vector2(160, 54), 18)
 	metro_btn.pressed.connect(_toggle_metro)
-	var b_stop := UIKit.button(ctl, "停止", Vector2(120, 52), 15)
+	var b_stop := UIKit.icon_button(ctl, "pause", "停止", 52.0, 25.0)
 	b_stop.pressed.connect(_stop_metro)
 
 	var spacer := Control.new()

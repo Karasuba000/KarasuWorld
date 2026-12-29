@@ -67,7 +67,7 @@ func _build_header() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var b_back := UIKit.button(head, "返回", Vector2(110, 42), 15)
+	var b_back := UIKit.icon_button(head, "arrow-left", "返回", 44.0, 25.0)
 	b_back.pressed.connect(_on_back)
 
 	var line := ColorRect.new()

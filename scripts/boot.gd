@@ -357,7 +357,7 @@ func _build_bottom() -> void:
 	bottom.offset_top = -60
 	bottom.offset_bottom = -26
 
-	var b_set := UIKit.button(bottom, "设置", Vector2(92, 32), 13)
+	var b_set := UIKit.icon_button(bottom, "settings", "设置", 32.0, 16.0)
 	b_set.pressed.connect(_goto_settings)
 	var b_tut := UIKit.button(bottom, "新手教程", Vector2(104, 32), 13)
 	b_tut.tooltip_text = "四键入门独立练习关，不计成绩。"
@@ -851,7 +851,7 @@ func _open_dev_panel() -> void:
 	secret_row.add_child(dev_secret_input)
 	var b_secret := UIKit.button(secret_row, "确认", Vector2(68, 40), 13)
 	b_secret.pressed.connect(_on_dev_secret_submit)
-	var b_close := UIKit.button(box, "关闭", Vector2(300, 36), 13)
+	var b_close := UIKit.icon_button(box, "x", "关闭", 36.0, 25.0)
 	b_close.pressed.connect(_close_dev_panel)
 	dev_status = UIKit.tag(box, "", 10, UIKit.DIM)
 	_refresh_dev()

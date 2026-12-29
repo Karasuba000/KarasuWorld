@@ -1,8 +1,9 @@
 extends Control
 
 ## 抽卡演出测试场景
-## 数据墙 → 白卡 → 三爪渐显 → 黑墨铺满 → 法阵 → 物品槽/字幕
-## 1280×720 设计，所有图形用 _draw 画，不依赖图片素材。
+## 数据墙 → 白卡 → 龙爪撕纸 → 黑墨铺满 → 法阵 → 物品槽/字幕
+## 1280×720 设计。水墨主体（龙爪 / 墨溅 / 法阵）用 assets/gacha 下的贴图，
+## 其余（数据墙、纸、法阵刻度、光斑）仍用 _draw 画；贴图缺失时自动退回矢量画法。
 
 const BG := Color("#05070A")
 const PAPER := Color("#F2EFE6")
@@ -23,6 +24,18 @@ const T_CIRCLE_START := 4.28
 const T_TEN_GROW := 0.42
 
 const INK_CENTER := Vector2(1000, 650)
+
+const TEX_CLAW := "res://assets/gacha/claw_ink.png"
+const TEX_INK := "res://assets/gacha/ink_splash.png"
+const TEX_CIRCLE := "res://assets/gacha/magic_circle.png"
+const TEX_MARKS := "res://assets/gacha/claw_marks.png"
+
+var _tex_claw: Texture2D
+var _tex_ink: Texture2D
+var _tex_circle: Texture2D
+var _tex_marks: Texture2D
+var _tex_tried := false
+var _glow_layer: Control
 
 const LANES := [
 	{"y": 118.0, "h": 112.0, "dir": -1.0, "speed": 132.0, "seed": 1.7},
@@ -109,6 +122,7 @@ func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_setup_audio()
 	_build_ui()
+	_make_glow_layer()
 	if _ten_mode:
 		title.text = "GACHA / 十连结果"
 		hint.text = "点击继续 · 可跳过并查看全部结果"
@@ -117,6 +131,9 @@ func _ready() -> void:
 		hint.text = "抽卡演出"
 	set_process(true)
 	queue_redraw()
+	_ensure_tex()
+	if _glow_layer != null:
+		_glow_layer.queue_redraw()
 
 
 func _setup_audio() -> void:
@@ -202,10 +219,14 @@ func _process(delta: float) -> void:
 		_trigger_audio()
 		_update_ui()
 		queue_redraw()
+		if _glow_layer != null:
+			_glow_layer.queue_redraw()
 		return
 	_trigger_audio()
 	_update_ui()
 	queue_redraw()
+	if _glow_layer != null:
+		_glow_layer.queue_redraw()
 	if t >= _end_time():
 		playing = false
 		_finished = true
@@ -701,12 +722,88 @@ func _draw_diamond(c: Vector2, r: float, color: Color, width: float) -> void:
 
 
 func _draw_claw(progress: float) -> void:
+	_ensure_tex()
+	# 1) 爪痕：细、快、带尖头，宽度 11px（原来是 32–38px 的实心黑条，就是"长痘黄瓜"的来源）
 	for claw in CLAWS:
 		var delay: float = claw["delay"]
 		var p: float = clampf((progress - delay) / maxf(0.001, 1.0 - delay), 0.0, 1.0)
 		if p <= 0.0:
 			continue
-		_draw_claw_stroke(claw["a"], claw["b"], claw["curve"], claw["w"], p)
+		_draw_claw_stroke(claw["a"], claw["b"], float(claw["curve"]), 11.0, p)
+
+	# 2) 龙爪本体：从右上压下来，四根尖爪压在爪痕上
+	if _tex_claw == null:
+		return
+	var body_p: float = clampf((progress - 0.22) / 0.78, 0.0, 1.0)
+	if body_p <= 0.001:
+		return
+	var e: float = 1.0 - pow(1.0 - body_p, 3.0)
+	var half: Vector2 = _tex_claw.get_size() * 0.5
+	var pos := Vector2(968.0, 336.0) + Vector2(180.0, -190.0) * (1.0 - e)
+	var sc := 0.80 + 0.26 * e
+	var alpha: float = clampf(body_p * 2.4, 0.0, 1.0)
+	# 拖影：三片沿入射方向叠上去，像爪子刚砸下来带起的墨
+	for g in range(3):
+		var ga: float = alpha * (0.13 - 0.035 * float(g))
+		if ga <= 0.004:
+			continue
+		var gpos := pos - Vector2(0.86, -0.51) * (float(g) + 1.0) * 52.0
+		draw_set_transform(gpos, deg_to_rad(16.0), Vector2(sc, sc))
+		draw_texture(_tex_claw, -half, Color(1.0, 1.0, 1.0, ga))
+	draw_set_transform(pos, deg_to_rad(16.0), Vector2(sc, sc))
+	draw_texture(_tex_claw, -half, Color(1.0, 1.0, 1.0, alpha))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 贴图只在第一次真正用到时加载；缺图直接返回 null，画法自动退回纯矢量
+func _ensure_tex() -> void:
+	if _tex_tried:
+		return
+	_tex_tried = true
+	if ResourceLoader.exists(TEX_CLAW):
+		_tex_claw = load(TEX_CLAW)
+	if ResourceLoader.exists(TEX_INK):
+		_tex_ink = load(TEX_INK)
+	if ResourceLoader.exists(TEX_CIRCLE):
+		_tex_circle = load(TEX_CIRCLE)
+	if ResourceLoader.exists(TEX_MARKS):
+		_tex_marks = load(TEX_MARKS)
+
+
+## 法阵贴图（已转成透明底）画在程序绘制的环线下面，两片反向旋转叠出层次，
+## 并按稀有度染色。贴图缺省时这一段直接跳过，不影响原来的矢量法阵。
+func _draw_circle_texture(center: Vector2, radius: float, progress: float, spin: float, col: Color) -> void:
+	_ensure_tex()
+	if _tex_circle == null:
+		return
+	var grow: float = clampf(progress * 1.35, 0.0, 1.0)
+	var dia: float = radius * 2.92 * (0.54 + 0.46 * grow)
+	draw_set_transform(center, spin * 0.42, Vector2.ONE)
+	draw_texture_rect(_tex_circle, Rect2(-dia * 0.5, -dia * 0.5, dia, dia), false, Color(col.r, col.g, col.b, 0.52 * grow))
+	draw_set_transform(center, -spin * 0.80 + 0.6, Vector2.ONE)
+	var d2: float = dia * 0.60
+	draw_texture_rect(_tex_circle, Rect2(-d2 * 0.5, -d2 * 0.5, d2, d2), false, Color(col.r, col.g, col.b, 0.30 * grow))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _make_glow_layer() -> void:
+	return
+
+
+func _draw_glow_layer() -> void:
+	return
+
+
+func _circle_radius() -> float:
+	match rarity:
+		"red":
+			return 304.0
+		"gold":
+			return 278.0
+		"purple":
+			return 254.0
+		_:
+			return 232.0
 
 
 func _draw_claw_stroke(a: Vector2, b: Vector2, curve: float, width: float, p: float) -> void:
@@ -727,7 +824,8 @@ func _draw_claw_stroke(a: Vector2, b: Vector2, curve: float, width: float, p: fl
 		left.append(pt + normal * ww)
 		right.append(pt - normal * ww)
 		# 两侧交错的小毛刺，让边缘像被龙爪撕开，而不是光滑黑条
-		if i > 0 and i < n and tt < p - 0.015 and _hash01(tt * 41.0 + width * 0.7) > 0.80:
+		# 细爪痕（width < 16）不加毛刺，否则 11px 的线上挂一排三角会变成"带倒钩的矛"
+		if width >= 16.0 and i > 0 and i < n and tt < p - 0.015 and _hash01(tt * 41.0 + width * 0.7) > 0.80:
 			var side := 1.0 if _hash01(tt * 17.0 + width) > 0.5 else -1.0
 			var spike := (6.0 + 15.0 * _hash01(tt * 53.0 + width + i * 0.7)) * head
 			var s1 := pt + normal * ww * side * 0.92 - tangent * 7.0
@@ -777,9 +875,17 @@ func _quad_tangent(a: Vector2, b: Vector2, curve: float, tt: float) -> Vector2:
 
 
 func _draw_ink(progress: float) -> void:
+	_ensure_tex()
 	var r := pow(clampf(progress, 0.0, 1.0), 1.55) * 1320.0
 	if r <= 0.5:
 		return
+
+	# 真墨溅贴图：从中心炸开，转到墨迹主体下面当底纹
+	if _tex_ink != null:
+		var dia: float = pow(clampf(progress, 0.0, 1.0), 0.82) * 2360.0
+		draw_set_transform(INK_CENTER, 0.42, Vector2.ONE)
+		draw_texture_rect(_tex_ink, Rect2(-dia * 0.5, -dia * 0.5, dia, dia), false, Color(1.0, 1.0, 1.0, clampf(progress * 2.6, 0.0, 1.0)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 不规则墨团主体
 	var blob := PackedVector2Array()
@@ -817,20 +923,10 @@ func _draw_magic_circle(progress: float) -> void:
 	var col := _rarity_color()
 	var center := Vector2(640, 340)
 	var layers := 2
-	var radius := 238.0
-	match rarity:
-		"red":
-			layers = 6
-			radius = 304.0
-		"gold":
-			layers = 5
-			radius = 278.0
-		"purple":
-			layers = 3
-			radius = 254.0
-		_:
-			layers = 2
-			radius = 232.0
+	var radius := _circle_radius()
+	# 六边形骨架最多两层：法阵贴图本身已经很密，再叠 5–6 层就成了一团乱麻
+	if rarity == "gold" or rarity == "red":
+		layers = 3
 
 	# 极弱的底光，避免法阵浮在黑上
 	draw_circle(center, radius * 1.20, Color(col, 0.022))
@@ -839,6 +935,9 @@ func _draw_magic_circle(progress: float) -> void:
 	var spin := (t - T_CIRCLE_START) * 0.28
 	if _ten_mode:
 		spin = float(_ten_cursor) * 0.92 + _ten_circle_t * 1.30
+
+	# 真正的法阵：符文贴图两片反向旋转（矢量环线只是骨架）
+	_draw_circle_texture(center, radius, progress, spin, col)
 	for i in range(layers):
 		var rr := radius * (0.54 + 0.095 * float(i))
 		var rot := i * PI / 6.0 + spin * (1.0 if i % 2 == 0 else -1.0)
@@ -1030,6 +1129,8 @@ func debug_seek(time_value: float, rarity_value: String) -> void:
 	if _ten_mode:
 		hint.text = _ten_hint()
 	queue_redraw()
+	if _glow_layer != null:
+		_glow_layer.queue_redraw()
 
 
 ## 截图/调试用：直接摆到十连的第 N 个法阵

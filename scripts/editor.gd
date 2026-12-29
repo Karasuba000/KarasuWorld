@@ -286,7 +286,7 @@ func _build_ui() -> void:
 
 	# ---------- 顶栏：返回 · 曲目 · 难度 | 撤销重做 | 试听 试玩 保存 菜单 ----------
 	var head := UIKit.hbox(root, 8)
-	var b_back := UIKit.button(head, "返回", Vector2(64, 38), 13)
+	var b_back := UIKit.icon_button(head, "arrow-left", "返回", 38.0, 25.0)
 	b_back.pressed.connect(func() -> void: _back_to_menu())
 
 	song_option = OptionButton.new()
@@ -299,10 +299,10 @@ func _build_ui() -> void:
 	diff_row.custom_minimum_size = Vector2(160, 0)
 	_build_diff_buttons()
 
-	var b_undo := UIKit.button(head, "撤销", Vector2(56, 38), 13)
+	var b_undo := UIKit.icon_button(head, "undo-2", "撤销", 38.0, 25.0)
 	b_undo.tooltip_text = "撤销（Ctrl+Z）"
 	b_undo.pressed.connect(_undo)
-	var b_redo := UIKit.button(head, "重做", Vector2(56, 38), 13)
+	var b_redo := UIKit.icon_button(head, "redo-2", "重做", 38.0, 25.0)
 	b_redo.tooltip_text = "重做（Ctrl+Y）"
 	b_redo.pressed.connect(_redo)
 
@@ -316,10 +316,10 @@ func _build_ui() -> void:
 	var b_test := UIKit.button(head, "试玩", Vector2(66, 38), 13)
 	b_test.tooltip_text = "用当前谱面试玩"
 	b_test.pressed.connect(_playtest)
-	var b_save := UIKit.button(head, "保存", Vector2(66, 38), 13)
+	var b_save := UIKit.icon_button(head, "save", "保存", 38.0, 25.0)
 	b_save.tooltip_text = "保存（Ctrl+S）"
 	b_save.pressed.connect(_on_save_pressed)
-	var b_menu := UIKit.button(head, "菜单 ▾", Vector2(74, 38), 13)
+	var b_menu := UIKit.icon_button(head, "list", "菜单", 44.0, 25.0)
 	b_menu.pressed.connect(_toggle_menu)
 
 	toast = UIKit.label(root, "", 13, UIKit.ACCENT)
@@ -574,7 +574,7 @@ func _build_side(side: VBoxContainer) -> void:
 	var b_free := UIKit.button(motion_btns, "新建自由层", Vector2(0, 32), 12)
 	b_free.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_free.pressed.connect(_create_free_space)
-	var b_del := UIKit.button(motion_btns, "删除", Vector2(0, 32), 12)
+	var b_del := UIKit.icon_button(motion_btns, "trash-2", "删除", 32.0, 15.0)
 	b_del.pressed.connect(_delete_motion_space)
 
 	var b_bind := UIKit.button(motion_box, "应用到选中音符", Vector2(0, 32), 12)
