@@ -732,56 +732,49 @@ func _draw_diamond(c: Vector2, r: float, color: Color, width: float) -> void:
 var _scar_sqs: Array = []
 
 
+## 照第一章魔王曲（Black Wings）曲绘位那层真实画法重建：
+## 大块 + 小块两批，围绕中心高斯散布（大块 std 0.16、小块 0.24，纵向再压 0.88），
+## 方块是正方形，越活越缩，边缘框慢慢暗下去；画面四边留得住黑。
+## 抽卡里多一层时间：按到中心的距离排队出生，爪子只决定"谁先出生"。
 func _build_scar_squares() -> void:
 	if not _scar_sqs.is_empty():
 		return
-	# 网：铺满整张，允许探出画面被裁；越靠中心出现越早（铺开的方向）
-	for i in range(230):
+	# 大块 67 + 小块 110，和曲绘层的数量一致
+	for i in range(67):
 		var s0: float = float(i) * 6.71 + 7.0
-		var x: float = -0.07 + 1.14 * _hash01(s0 + 1.1)
-		var y: float = -0.07 + 1.14 * _hash01(s0 + 2.9)
-		var w: float = 0.035 + 0.230 * pow(_hash01(s0 + 4.3), 1.55)
-		var h: float = 0.030 + 0.200 * pow(_hash01(s0 + 6.1), 1.55)
-		if _hash01(s0 + 8.7) < 0.55:
-			h = w * (0.70 + 0.75 * _hash01(s0 + 9.9))
-		var dv := Vector2(x - SCAR_HUB.x, (y - SCAR_HUB.y) * 0.72)
-		_scar_sqs.append({
-			"p": Vector2(x, y),
-			"w": w,
-			"h": h,
-			"a": 0.40 + 0.45 * _hash01(s0 + 12.3),
-			"d": clampf(dv.length() * 1.30, 0.0, 0.84),
-			"life": 1.30 + 0.90 * _hash01(s0 + 14.7),
-			"g": 0.0,
-		})
-	# 双线：同一位置再压一帧错开 2–6px，曲绘位那些"描了两遍"的框就是这么来的
-	for i in range(75):
+		var sz: float = 0.18 + 0.32 * _hash01(s0 + 4.3)
+		var off := Vector2(_gauss(s0 + 1.1), _gauss(s0 + 2.9) * 0.88)
+		_scar_sqs.append(_scar_sq(_scar_hub_v() + off * 0.16, sz, s0))
+	for i in range(110):
 		var s1: float = float(i) * 4.13 + 401.0
-		var base: Dictionary = _scar_sqs[int(_hash01(s1) * 229.0)]
-		var off := Vector2((_hash01(s1 + 2.3) - 0.5) * 0.010, (_hash01(s1 + 3.7) - 0.5) * 0.008)
-		_scar_sqs.append({
-			"p": (base["p"] as Vector2) + off,
-			"w": float(base["w"]) * (0.92 + 0.16 * _hash01(s1 + 5.1)),
-			"h": float(base["h"]) * (0.92 + 0.16 * _hash01(s1 + 6.9)),
-			"a": float(base["a"]) * (0.45 + 0.35 * _hash01(s1 + 8.3)),
-			"d": float(base["d"]) + 0.02,
-			"life": float(base["life"]),
-			"g": 0.0,
-		})
-	# 四道爪：每道是一条竖着的小框链，从中心上下同时往外长，一道比一道晚
-	# 爪不单独长成一条柱子：整张网按四道爪的横坐标先亮、先显形，最后才是满屏均匀的一片网。
-	# 静态就是魔王曲那张曲绘，动起来才是四道爪从中心往外挠开。
-	for i in range(_scar_sqs.size()):
-		var sqx: Dictionary = _scar_sqs[i]
-		var pxx: float = (sqx["p"] as Vector2).x
-		var dxs: float = 9.0
-		for k in range(4):
-			dxs = minf(dxs, absf(pxx - (SCAR_HUB.x + (float(k) - 1.5) * 0.092)))
-		var boost: float = clampf(1.0 - dxs / 0.055, 0.0, 1.0)
-		if boost > 0.0:
-			sqx["a"] = minf(1.0, float(sqx["a"]) + 0.22 * boost)
-			sqx["d"] = maxf(0.0, float(sqx["d"]) - 0.30 * boost)
+		var sz: float = 0.045 + 0.135 * _hash01(s1 + 4.3)
+		var off := Vector2(_gauss(s1 + 1.1), _gauss(s1 + 2.9) * 0.88)
+		_scar_sqs.append(_scar_sq(_scar_hub_v() + off * 0.24, sz, s1))
 
+
+## 中心点（归一化）
+func _scar_hub_v() -> Vector2:
+	return Vector2(SCAR_HUB.x, SCAR_HUB.y)
+
+
+## 一块曲绘方块：正方形，出生时刻按离中心的距离排队，四道爪的位置再抢跑一点
+func _scar_sq(pos: Vector2, sz: float, sd: float) -> Dictionary:
+	var dv := Vector2(pos.x - SCAR_HUB.x, (pos.y - SCAR_HUB.y) * 0.88)
+	var delay: float = clampf(dv.length() / 0.42, 0.0, 1.0) * 0.46
+	var dxs: float = 9.0
+	for k in range(4):
+		dxs = minf(dxs, absf(pos.x - (SCAR_HUB.x + (float(k) - 1.5) * 0.092)))
+	var boost: float = clampf(1.0 - dxs / 0.050, 0.0, 1.0)
+	delay = maxf(0.0, delay - 0.26 * boost)
+	return {
+		"p": Vector2(clampf(pos.x, -0.10, 1.10), clampf(pos.y, -0.10, 1.10)),
+		"s": sz,
+		"a": 0.96,
+		"d": delay,
+		"life": 0.34 + 0.30 * _hash01(sd + 14.7) - 0.10 * boost,
+		"shrink": 0.45 + 0.27 * _hash01(sd + 22.1),
+		"boost": boost,
+	}
 
 ## 均值 0、方差 1 附近的高斯
 func _gauss(seed_v: float) -> float:
@@ -796,24 +789,23 @@ func _draw_scar(progress: float) -> void:
 	var unit := minf(size.x, size.y)
 	var p: float = clampf(progress, 0.0, 1.0)
 
-	# 魔王曲那张曲绘就是纯黑，没有余光、没有渐变：0.2 秒内把纸压黑，剩下的全交给细框
+	# 曲绘就是纯黑：0.2 秒压满，剩下的全交给黑填充 + 1px 细框的方块自己叠
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, clampf(p * 5.0, 0.0, 1.0)), true)
 
 	for sq in _scar_sqs:
-		var a: float = (p - float(sq["d"])) / maxf(0.001, float(sq["life"]))
-		if a <= 0.0:
+		var born: float = float(sq["d"])
+		if p <= born:
 			continue
-		var aa: float = clampf(a, 0.0, 1.0)
-		var w: float = float(sq["w"]) * unit * (1.0 - 0.20 * aa)
-		var h: float = float(sq["h"]) * unit * (1.0 - 0.20 * aa)
-		if w < 1.5 or h < 1.5:
+		var ratio: float = clampf((p - born) / maxf(0.001, float(sq["life"])), 0.0, 1.0)
+		var s: float = float(sq["s"]) * unit * (1.0 - float(sq["shrink"]) * ratio)
+		if s < 1.5:
 			continue
 		var pos: Vector2 = sq["p"]
-		var cx: float = pos.x * size.x
-		var cy: float = pos.y * size.y
-		# 只画 1px 框、不填黑：框与框互相穿过，才是那张网的画法
-		draw_rect(Rect2(cx - w * 0.5, cy - h * 0.5, w, h),
-			Color(col, float(sq["a"]) * (1.0 - 0.42 * aa * aa)), false, 1.0)
+		var rect := Rect2(pos.x * size.x - s * 0.5, pos.y * size.y - s * 0.5, s, s)
+		# 先黑填充，再压 1px 边：后画的方块自然吃掉前面的边，这就是曲绘那种"块堆块"
+		draw_rect(rect, Color(0.0, 0.0, 0.0), true)
+		var alpha: float = 0.96 * (1.0 - 0.55 * ratio * ratio)
+		draw_rect(rect, Color(col, alpha), false, 1.0)
 
 
 ## 贴图只在第一次真正用到时加载；缺图直接返回 null，画法自动退回纯矢量

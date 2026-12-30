@@ -2,7 +2,7 @@ extends SceneTree
 
 ## 抽卡演出的验收器（不是"截两张图看看"）
 ## 1) 整段 claw→darken 时间轴逐帧采样，拼成一张联络表（看动势是否连续）
-## 2) 与真实曲绘 assets/cover_heishan.png 并排 A/B，尺寸同高
+## 2) 与真实曲绘位渲染（tools/cover_lang_01.png = BossCorruption COVER 620x520 实跑）并排 A/B
 ## 3) 像素统计：黑占比 / 彩色描边像素占比 / 16 格密度分布（看是否中心密、是否铺得开）
 ## 4) 竖屏 720×1280 复采 3 帧，抓移动端布局问题
 ## 运行（不要加 --headless）：
@@ -67,7 +67,7 @@ func _make_sheet(frames: Array) -> void:
 func _make_ab(frame: Image) -> void:
 	var canvas := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
 	canvas.fill(Color(0.06, 0.06, 0.06))
-	var cover := Image.load_from_file(ProjectSettings.globalize_path("res://content/songs/_black_wings_src/cover.jpg"))
+	var cover := Image.load_from_file(ProjectSettings.globalize_path("res://tools/cover_lang_01.png"))
 	if cover != null:
 		cover.convert(Image.FORMAT_RGBA8)
 		cover.resize(640, 495, Image.INTERPOLATE_BILINEAR)
