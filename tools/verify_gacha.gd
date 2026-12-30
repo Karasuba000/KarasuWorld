@@ -67,13 +67,13 @@ func _make_sheet(frames: Array) -> void:
 func _make_ab(frame: Image) -> void:
 	var canvas := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
 	canvas.fill(Color(0.06, 0.06, 0.06))
-	var cover := Image.load_from_file(ProjectSettings.globalize_path("res://assets/cover_heishan.png"))
+	var cover := Image.load_from_file(ProjectSettings.globalize_path("res://content/songs/_black_wings_src/cover.jpg"))
 	if cover != null:
 		cover.convert(Image.FORMAT_RGBA8)
-		cover.resize(640, 720, Image.INTERPOLATE_BILINEAR)
-		canvas.blit_rect(cover, Rect2i(0, 0, 640, 720), Vector2i(0, 0))
+		cover.resize(640, 495, Image.INTERPOLATE_BILINEAR)
+		canvas.blit_rect(cover, Rect2i(0, 0, 640, 495), Vector2i(0, 112))
 		var cs := _stats(cover)
-		print("COVER black=%.3f edge=%.4f luma=%.3f grid=%s" % [
+		print("BOSS_COVER black=%.3f edge=%.4f luma=%.3f grid=%s" % [
 			float(cs["black"]), float(cs["edge"]), float(cs["luma"]), _grid(cs)])
 	var f2 := frame.duplicate()
 	f2.resize(640, 720, Image.INTERPOLATE_BILINEAR)

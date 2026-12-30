@@ -725,61 +725,65 @@ func _draw_diamond(c: Vector2, r: float, color: Color, width: float) -> void:
 	draw_polyline(pts, color, width, true)
 
 
-## 爪痕：曲绘位（BossCorruption COVER）的绘画原语是——黑底、暖色中心余光、
-## 一堆轴对齐的"细框矩形"（宽高各自随机，长条和方框混着来），1px、半透明、互相穿过；
-## 框的 alpha 随存续时间衰减，尺寸随存续收缩。这里不画任何爪或道具的本体，
-## 只用这三样原语：三道爪 = 九根自上而下从中心往外长出来的长条框。
+## 魔王曲（Black Wings）曲绘的绘画逻辑，照抄：纯黑底、没有任何余光、没有渐变，
+## 满屏铺一层 1px 的细框矩形（宽高各自随机，方框和长条混着来），框之间互相穿过不填黑，
+## 经常一对框错开几像素叠成"双线"，靠画面边缘的框直接裁掉。
+## 这里不画爪的本体，只让这层网按四道爪痕的顺序从中心往外长。
 var _scar_sqs: Array = []
 
 
 func _build_scar_squares() -> void:
 	if not _scar_sqs.is_empty():
 		return
-	# 大框：宽高分开取，长条和方框都能出现（曲绘位那批 0.18–0.50 的块就是这个来源）
-	for i in range(44):
-		var seed_a: float = float(i) * 5.31
-		var pos_a := SCAR_HUB + Vector2(_gauss(seed_a), _gauss(seed_a + 11.7)) * 0.360
+	# 网：铺满整张，允许探出画面被裁；越靠中心出现越早（铺开的方向）
+	for i in range(230):
+		var s0: float = float(i) * 6.71 + 7.0
+		var x: float = -0.07 + 1.14 * _hash01(s0 + 1.1)
+		var y: float = -0.07 + 1.14 * _hash01(s0 + 2.9)
+		var w: float = 0.035 + 0.230 * pow(_hash01(s0 + 4.3), 1.55)
+		var h: float = 0.030 + 0.200 * pow(_hash01(s0 + 6.1), 1.55)
+		if _hash01(s0 + 8.7) < 0.55:
+			h = w * (0.70 + 0.75 * _hash01(s0 + 9.9))
+		var dv := Vector2(x - SCAR_HUB.x, (y - SCAR_HUB.y) * 0.72)
 		_scar_sqs.append({
-			"p": pos_a,
-			"w": 0.100 + 0.300 * _hash01(seed_a + 2.2),
-			"h": 0.070 + 0.230 * _hash01(seed_a + 8.8),
-			"a": 0.30 + 0.60 * _hash01(seed_a + 12.3),
-			"d": 0.03 + 0.42 * _hash01(seed_a + 4.4),
-			"life": 1.40 + 0.90 * _hash01(seed_a + 6.6),
+			"p": Vector2(x, y),
+			"w": w,
+			"h": h,
+			"a": 0.40 + 0.45 * _hash01(s0 + 12.3),
+			"d": clampf(dv.length() * 1.30, 0.0, 0.84),
+			"life": 1.30 + 0.90 * _hash01(s0 + 14.7),
 			"g": 0.0,
 		})
-	# 中框：把中心压密，靠外散开
-	for i in range(64):
-		var seed_b: float = float(i) * 3.77 + 101.0
-		var pos_b := SCAR_HUB + Vector2(_gauss(seed_b), _gauss(seed_b + 7.3)) * 0.440
+	# 双线：同一位置再压一帧错开 2–6px，曲绘位那些"描了两遍"的框就是这么来的
+	for i in range(75):
+		var s1: float = float(i) * 4.13 + 401.0
+		var base: Dictionary = _scar_sqs[int(_hash01(s1) * 229.0)]
+		var off := Vector2((_hash01(s1 + 2.3) - 0.5) * 0.010, (_hash01(s1 + 3.7) - 0.5) * 0.008)
 		_scar_sqs.append({
-			"p": pos_b,
-			"w": 0.035 + 0.145 * _hash01(seed_b + 1.9),
-			"h": 0.030 + 0.120 * _hash01(seed_b + 9.4),
-			"a": 0.26 + 0.54 * _hash01(seed_b + 13.7),
-			"d": 0.10 + 0.58 * _hash01(seed_b + 3.3),
-			"life": 1.50 + 0.70 * _hash01(seed_b + 5.1),
+			"p": (base["p"] as Vector2) + off,
+			"w": float(base["w"]) * (0.92 + 0.16 * _hash01(s1 + 5.1)),
+			"h": float(base["h"]) * (0.92 + 0.16 * _hash01(s1 + 6.9)),
+			"a": float(base["a"]) * (0.45 + 0.35 * _hash01(s1 + 8.3)),
+			"d": float(base["d"]) + 0.02,
+			"life": float(base["life"]),
 			"g": 0.0,
 		})
-	# 爪：四道并排的细长竖框，从中心往上下同时长出去，一道比一道晚一点（像一次挥爪扫过）。
-	# 每道再陪一根更淡的窄框，贴在同一侧，划痕才有厚度、不是一根发丝线。
-	for k in range(4):
-		var dx: float = (float(k) - 1.5) * 0.092
-		for j in range(2):
-			var seed_c: float = 40.0 + float(k) * 17.0 + float(j) * 5.9
-			var ddx: float = dx + (0.0 if j == 0 else 0.013) + (_hash01(seed_c) - 0.5) * 0.008
-			_scar_sqs.append({
-				"p": Vector2(SCAR_HUB.x + ddx, SCAR_HUB.y),
-				"w": (0.022 + 0.010 * _hash01(seed_c + 2.5)) if j == 0 else (0.006 + 0.004 * _hash01(seed_c + 2.5)),
-				"h": 0.52 + 0.40 * _hash01(seed_c + 4.1),
-				"a": (0.80 + 0.20 * _hash01(seed_c + 6.3)) if j == 0 else (0.28 + 0.18 * _hash01(seed_c + 6.3)),
-				"d": 0.03 + 0.045 * float(k) + (0.0 if j == 0 else 0.01),
-				"life": 1.30,
-				"g": 1.0,
-			})
+	# 四道爪：每道是一条竖着的小框链，从中心上下同时往外长，一道比一道晚
+	# 爪不单独长成一条柱子：整张网按四道爪的横坐标先亮、先显形，最后才是满屏均匀的一片网。
+	# 静态就是魔王曲那张曲绘，动起来才是四道爪从中心往外挠开。
+	for i in range(_scar_sqs.size()):
+		var sqx: Dictionary = _scar_sqs[i]
+		var pxx: float = (sqx["p"] as Vector2).x
+		var dxs: float = 9.0
+		for k in range(4):
+			dxs = minf(dxs, absf(pxx - (SCAR_HUB.x + (float(k) - 1.5) * 0.092)))
+		var boost: float = clampf(1.0 - dxs / 0.055, 0.0, 1.0)
+		if boost > 0.0:
+			sqx["a"] = minf(1.0, float(sqx["a"]) + 0.22 * boost)
+			sqx["d"] = maxf(0.0, float(sqx["d"]) - 0.30 * boost)
 
 
-## 均值 0、方差 1 附近的高斯（曲绘位用 randfn 铺中心）
+## 均值 0、方差 1 附近的高斯
 func _gauss(seed_v: float) -> float:
 	var u1: float = maxf(0.0001, _hash01(seed_v))
 	var u2: float = _hash01(seed_v + 3.7)
@@ -791,33 +795,25 @@ func _draw_scar(progress: float) -> void:
 	var col := _rarity_color()
 	var unit := minf(size.x, size.y)
 	var p: float = clampf(progress, 0.0, 1.0)
-	var hub := Vector2(SCAR_HUB.x * size.x, SCAR_HUB.y * size.y)
 
-	# 纸被吃掉：0.2 秒内压成纯黑，之后全部交给细框
+	# 魔王曲那张曲绘就是纯黑，没有余光、没有渐变：0.2 秒内把纸压黑，剩下的全交给细框
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, clampf(p * 5.0, 0.0, 1.0)), true)
-	# 中心那团暖光，曲绘位也有（黑底上唯一的"亮度源"，让细框有东西可衬）
-	if p > 0.05:
-		var glow: float = clampf((p - 0.05) * 2.2, 0.0, 1.0)
-		for i in range(22):
-			var rr: float = unit * (0.78 - 0.033 * float(i)) * (1.0 + 0.10 * glow)
-			draw_circle(hub, rr, Color(col, 0.0045 * glow))
 
 	for sq in _scar_sqs:
 		var a: float = (p - float(sq["d"])) / maxf(0.001, float(sq["life"]))
 		if a <= 0.0:
 			continue
 		var aa: float = clampf(a, 0.0, 1.0)
-		var e: float = 1.0 if float(sq["g"]) < 0.5 else 1.0 - pow(1.0 - minf(1.0, a * 2.4), 2.4)
-		var w: float = float(sq["w"]) * unit * (1.0 - 0.46 * aa)
-		var h: float = float(sq["h"]) * unit * (1.0 - 0.46 * aa) * e
+		var w: float = float(sq["w"]) * unit * (1.0 - 0.20 * aa)
+		var h: float = float(sq["h"]) * unit * (1.0 - 0.20 * aa)
 		if w < 1.5 or h < 1.5:
 			continue
 		var pos: Vector2 = sq["p"]
 		var cx: float = pos.x * size.x
 		var cy: float = pos.y * size.y
-		# 只留 1px 细框、不填黑：框与框互相穿过，才是曲绘位那种"细线叠一张网"的样子
+		# 只画 1px 框、不填黑：框与框互相穿过，才是那张网的画法
 		draw_rect(Rect2(cx - w * 0.5, cy - h * 0.5, w, h),
-			Color(col, float(sq["a"]) * (1.0 - 0.50 * aa * aa)), false, 1.0)
+			Color(col, float(sq["a"]) * (1.0 - 0.42 * aa * aa)), false, 1.0)
 
 
 ## 贴图只在第一次真正用到时加载；缺图直接返回 null，画法自动退回纯矢量
